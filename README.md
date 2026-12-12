@@ -1,6 +1,6 @@
 ![logo](public/images/logo.png)
 
-`tw2-stats` is a tool that provides statistics for the online browser game "Tribal Wars 2". You can find a working version of the tool at: [tw2-stats.com](https://tw2-stats.com/). For information about how to set it up locally visit our [wiki page](https://github.com/VMormoris/tw2-stats/wiki). If you are looking for development environment instruction check [DEVELOPMENT.md](./DEVELOPMENT.md)<br>
+`tw2-stats` is a tool that provides statistics for the online browser game "Tribal Wars 2". You can find a working version of the tool at: [tw2-stats.com](https://tw2-stats.com/). For information about how to set it up locally visit our [wiki page](https://github.com/VMormoris/tw2-stats/wiki). For development environment instructions, see [DEVELOPMENT.md](./DEVELOPMENT.md).<br>
 
 > [!NOTE]
 > _Although I'm not against people using it locally for themselves. I will highly encourage you to either help me host it or host it yourself so other community members can benefit from it as well._
