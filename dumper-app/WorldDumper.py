@@ -72,7 +72,9 @@ class WorldDumper:
         self.__startX = 500 - 2 * 125
         self.__startY = 500 - 2 * 125
         self.__endX = 500 + 2 * 125
-        self.__client = tw2c(settings['server'], settings['token'])
+        #Connects in start(), within the dump's deadline
+        self.__server = settings['server']
+        self.__client = tw2c(token=settings['token'])
         self.__name = settings['name']
         self.__pass = settings['pass']
         self.__world = settings['world']
@@ -96,7 +98,8 @@ class WorldDumper:
         '''Take a dump, retrying until it's finished or has taken longer than TIMEOUT
         '''
         deadline = time.monotonic() + TIMEOUT
-        while True:
+        connected = self.__client.connect(self.__server, deadline)
+        while connected:
             ts = time.localtime()
             self.__state = False
             self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)

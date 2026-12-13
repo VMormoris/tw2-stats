@@ -57,14 +57,18 @@ class tw2Client:
         Parameters: 
             url (str): String containing the url of the specified server
             deadline (float): time.monotonic() after which it stops trying
+
+        Returns:
+            bool: Whether it connected before the deadline
         '''
         self.__url = url
         while time.monotonic() < deadline:
             try:
                 self.__sio.connect(url, transports = ["websocket", "polling", "polling-jsonp", "polling-xhr"])
-                return
+                return True
             except socketio.exceptions.ConnectionError:
-                time.sleep(60.0)
+                time.sleep(max(min(60.0, deadline - time.monotonic()), 0.0))
+        return False
 
     def disconnect(self):
         '''Disconects from the server that was last connected to
