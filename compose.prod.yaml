@@ -16,7 +16,7 @@ name: tw2-stats
 
 # The settings of Laravel, shared by the app and cli services
 x-laravel-env: &laravel-env
-  TZ: Europe/London
+  TZ: ${TZ:-Europe/London}
   APP_NAME: tw2-stats
   APP_URL: ${APP_URL:?set APP_URL in .env.production}
   APP_KEY: ${APP_KEY:?set APP_KEY in .env.production}
@@ -35,7 +35,7 @@ services:
       POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env.production}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.production}
       DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?set DB_ADMIN_PASSWORD in .env.production}
-      TZ: Europe/London
+      TZ: ${TZ:-Europe/London}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -92,7 +92,7 @@ services:
     sysctls:
       net.ipv4.ip_unprivileged_port_start: 0
     environment:
-      TZ: Europe/London
+      TZ: ${TZ:-Europe/London}
     # Renders the home page, so it checks PHP and the Vite manifest too, but not the database
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
@@ -129,6 +129,7 @@ services:
     profiles: [dumper]
     restart: unless-stopped
     environment:
+      TZ: ${TZ:-Europe/London}
       PGHOST: db
       PGDATABASE: tw2-stats
       PGUSER: tw2-stats
@@ -146,7 +147,7 @@ services:
     restart: unless-stopped
     command: ["/backup.sh"]
     environment:
-      TZ: Europe/London
+      TZ: ${TZ:-Europe/London}
       PGHOST: db
       PGUSER: postgres
       PGPASSWORD: ${DB_ROOT_PASSWORD}
