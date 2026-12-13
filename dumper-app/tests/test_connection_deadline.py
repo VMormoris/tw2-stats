@@ -1,4 +1,4 @@
-'''Outage and timeout handling, with a fake clock and no network
+'''Retry, outage and timeout handling, with a fake clock and no network
 '''
 import importlib.util
 import os
@@ -17,6 +17,12 @@ dumper_app_spec = importlib.util.spec_from_file_location(
     'dumper_app', os.path.join(os.path.dirname(__file__), '..', 'dumper-app.py'))
 dumper_app = importlib.util.module_from_spec(dumper_app_spec)
 dumper_app_spec.loader.exec_module(dumper_app)
+
+URL = 'wss://en1.example.test'
+#When attempts start if each one fails at once: waits of 15, 30, 60, 120 and 240 seconds
+CONNECT_ATTEMPTS = [0.0, 15.0, 45.0, 105.0, 225.0, 465.0]
+#The same, with the 10 seconds every login waits for an answer
+LOGIN_ATTEMPTS = [0.0, 25.0, 65.0, 135.0, 265.0, 515.0]
 
 
 class RetriedForever(BaseException):
@@ -65,11 +71,22 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.connections = []
         self.sio.connect.side_effect = self.connect
         self.down = set()
+        #The game server: message type -> answer, unanswered when missing
+        self.answers = {}
+        self.handlers = {}
+        self.sio.on.side_effect = lambda event: lambda handler: self.handlers.setdefault(event, handler)
+        self.sio.emit.side_effect = self.emit
 
     def connect(self, url, **kwargs):
-        self.connections.append((url, self.clock.now))
+        self.connections.append(self.clock.now)
         if url in self.down:
             raise socketio.exceptions.ConnectionError('Connection error')
+
+    def emit(self, event, msg):
+        #tw2Client registers the message's callback right before each emit
+        handler = self.handlers.pop('msg')
+        if msg['type'] in self.answers:
+            handler(self.answers[msg['type']])
 
     def dumper(self, world='en1'):
         return WorldDumper.WorldDumper({
@@ -80,60 +97,85 @@ class ConnectionDeadlineTest(unittest.TestCase):
             'world': world,
         })
 
-    def logins(self):
-        return [c for c in self.sio.emit.call_args_list if c.args[1]['type'] == 'Authentication/login']
+    def emitted(self, type):
+        return [c.args[1] for c in self.sio.emit.call_args_list if c.args[1]['type'] == type]
 
     def test_constructor_does_not_connect(self):
-        self.down.add('wss://en1.example.test')
+        self.down.add(URL)
         self.dumper()
         self.assertEqual(self.connections, [])
         self.assertEqual(self.clock.now, 0.0)
 
-    def test_outage_gives_up_at_the_deadline(self):
-        self.down.add('wss://en1.example.test')
+    def test_outage_backs_off_and_gives_up_before_the_deadline(self):
+        self.down.add(URL)
         dumper = self.dumper()
         dumper.start()
-        self.assertEqual(self.clock.now, TIMEOUT)
-        self.assertEqual(len(self.connections), TIMEOUT / 60.0)
-        self.assertEqual(self.logins(), [])
+        self.assertEqual(self.connections, CONNECT_ATTEMPTS)
+        self.assertLessEqual(self.clock.now, TIMEOUT)
+        self.assertEqual(self.emitted('Authentication/login'), [])
         self.assertFalse(dumper.isFinished())
 
-    def test_retry_sleep_stops_at_the_deadline(self):
-        self.down.add('wss://en1.example.test')
-        client = tw2client.tw2Client()
-        self.assertFalse(client.connect('wss://en1.example.test', 90.0))
-        self.assertEqual(self.clock.now, 90.0)
-        self.assertEqual([at for (_, at) in self.connections], [0.0, 60.0])
-
     def test_logs_in_once_the_server_is_back(self):
-        failures = iter(range(3))
+        failures = iter(range(2))
         def connect(url, **kwargs):
-            self.connections.append((url, self.clock.now))
+            self.connections.append(self.clock.now)
             if next(failures, None) is not None:
                 raise socketio.exceptions.ConnectionError('Connection error')
         self.sio.connect.side_effect = connect
+        login_times = []
+        self.sio.emit.side_effect = lambda event, msg: login_times.append(self.clock.now)
         self.dumper().start()
-        self.assertEqual(self.logins()[0].args[1]['data']['name'], 'user')
-        self.assertEqual([at for (_, at) in self.connections[:4]], [0.0, 60.0, 120.0, 180.0])
+        self.assertEqual(self.connections[:3], CONNECT_ATTEMPTS[:3])
+        self.assertEqual(login_times[0], CONNECT_ATTEMPTS[2])
 
-    def test_unanswered_login_gives_up_at_the_deadline(self):
+    def test_rejected_login_backs_off_and_gives_up_before_the_deadline(self):
+        #As during the game's maintenance
+        self.answers['Authentication/login'] = {'type': 'System/error', 'data': {}}
+        login_times = []
+        emit = self.emit
+        def record(event, msg):
+            login_times.append(self.clock.now)
+            emit(event, msg)
+        self.sio.emit.side_effect = record
         dumper = self.dumper()
         dumper.start()
-        self.assertGreaterEqual(self.clock.now, TIMEOUT)
-        self.assertLessEqual(self.clock.now, TIMEOUT + 10.0)
-        self.assertGreater(len(self.logins()), 1)
+        self.assertEqual(login_times, LOGIN_ATTEMPTS)
+        self.assertLessEqual(self.clock.now, TIMEOUT)
+        self.assertFalse(dumper.isFinished())
+
+    def test_unanswered_login_backs_off_and_gives_up_before_the_deadline(self):
+        login_times = []
+        self.sio.emit.side_effect = lambda event, msg: login_times.append(self.clock.now)
+        dumper = self.dumper()
+        dumper.start()
+        self.assertEqual(login_times, LOGIN_ATTEMPTS)
+        self.assertLessEqual(self.clock.now, TIMEOUT)
         self.assertFalse(dumper.isFinished())
         self.assertEqual(self.sio.method_calls[-1], mock.call.disconnect())
+
+    def test_failed_dump_backs_off_and_resumes_where_it_stopped(self):
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            'Map/getVillagesByArea': {'type': 'System/error', 'data': {}},
+        })
+        with mock.patch('builtins.open', mock.mock_open()):
+            dumper = self.dumper()
+            dumper.start()
+        requests = self.emitted('Map/getVillagesByArea')
+        self.assertEqual(len(requests), len(LOGIN_ATTEMPTS))
+        self.assertEqual({(r['data']['x'], r['data']['y']) for r in requests}, {(250, 250)})
+        self.assertEqual(self.connections, [0.0, 26.0, 67.0, 138.0, 269.0, 520.0])
+        self.assertLessEqual(self.clock.now, TIMEOUT)
+        self.assertFalse(dumper.isFinished())
 
     def test_outage_does_not_stop_later_worlds(self):
         self.down.update({'wss://en1.example.test', 'wss://en2.example.test'})
         accounts = {'en': {'username': 'user', 'password': 'pass'}}
         worlds = [('en1', 'en', 'en1.example.test'), ('en2', 'en', 'en2.example.test')]
         dumper_app.dump_worlds(worlds, accounts)
-        urls = [url for (url, _) in self.connections]
-        self.assertEqual(urls.count('wss://en1.example.test'), TIMEOUT / 60.0)
-        self.assertEqual(urls.count('wss://en2.example.test'), TIMEOUT / 60.0)
-        self.assertEqual(self.clock.now, 2 * TIMEOUT)
+        self.assertEqual(self.connections, CONNECT_ATTEMPTS + [CONNECT_ATTEMPTS[-1] + t for t in CONNECT_ATTEMPTS])
+        self.assertLessEqual(self.clock.now, 2 * TIMEOUT)
 
     def test_failed_world_does_not_stop_later_worlds(self):
         started = []

@@ -4,7 +4,10 @@ import threading
 import time
 
 #A dump that takes longer is given up until the next hour
-TIMEOUT = 30 * 60.0
+TIMEOUT = 10 * 60.0
+#Waits between attempts, doubling from the first up to the max
+FIRST_RETRY = 15.0
+MAX_RETRY = 4 * 60.0
 
 upsert_tribes = '''
 INSERT INTO tribes(wid, id, name, nname, tag, active, members, points, offbash, defbash, totalbash, rankno, villages, vp, timestamp)
@@ -95,33 +98,35 @@ class WorldDumper:
         return self.__state
 
     def start(self):
-        '''Take a dump, retrying until it's finished or has taken longer than TIMEOUT
+        '''Take a dump, retrying with backoff until it's finished or no retry
+        would start before TIMEOUT
         '''
         deadline = time.monotonic() + TIMEOUT
-        connected = self.__client.connect(self.__server, deadline)
-        while connected:
-            ts = time.localtime()
+        retry = FIRST_RETRY
+        connected = self.__client.connect(self.__server)
+        while True:
+            if connected:
+                ts = time.localtime()
+                self.__state = False
+                self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
+                self.__done.clear()
+                self.__failed = False
+                print('Attempting loggin')
+                self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
+                time.sleep(10)
+                if self.__client.totalEmits() <= 2 and not self.__done.is_set():
+                    print('Queue empty!!!')
+                elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
+                    break
+                elif not self.__failed:
+                    return
+            if time.monotonic() + retry >= deadline:
+                break
+            print('Retrying', self.__world, 'in', retry, 'seconds')
+            time.sleep(retry)
+            retry = min(2 * retry, MAX_RETRY)
             self.__state = False
-            self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
-            self.__done.clear()
-            self.__failed = False
-            print('Attempting loggin')
-            self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
-            time.sleep(10)
-            if self.__client.totalEmits() <= 2 and not self.__done.is_set():
-                print('Queue empty!!!')
-                self.__state = False
-                self.__client.restart(deadline)
-            elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
-                break
-            elif not self.__failed:
-                return
-            else:
-                time.sleep(120.0)
-                self.__state = False
-                self.__client.restart(deadline)
-            if time.monotonic() >= deadline:
-                break
+            connected = self.__client.restart()
         print('Giving up on', self.__world, 'until the next hour')
         self.__client.disconnect()
 
@@ -138,7 +143,7 @@ class WorldDumper:
             self.__player_id = obj['data']['player_id']
             self.__client.emit('Authentication/selectCharacter', { 'id': self.__player_id, 'world_id': self.__world }, self.__onworld_selection)
         elif obj['type'] == 'System/error' or obj['type'] == 'Exception/ErrorException':
-            print('Login failed')
+            print('Login failed:', obj)
             self.__client.disconnect()
         else:
             print('Ignoring:', obj)

@@ -51,24 +51,22 @@ class tw2Client:
         })
         self.__id += 1
 
-    def connect(self, url: str, deadline: float = float('inf')):
-        '''Create a connection with the given tw2 - server
+    def connect(self, url: str):
+        '''Create a connection with the given tw2 - server, the caller retries
 
         Parameters: 
             url (str): String containing the url of the specified server
-            deadline (float): time.monotonic() after which it stops trying
 
         Returns:
-            bool: Whether it connected before the deadline
+            bool: Whether it connected
         '''
         self.__url = url
-        while time.monotonic() < deadline:
-            try:
-                self.__sio.connect(url, transports = ["websocket", "polling", "polling-jsonp", "polling-xhr"])
-                return True
-            except socketio.exceptions.ConnectionError:
-                time.sleep(max(min(60.0, deadline - time.monotonic()), 0.0))
-        return False
+        try:
+            self.__sio.connect(url, transports = ["websocket", "polling", "polling-jsonp", "polling-xhr"])
+            return True
+        except socketio.exceptions.ConnectionError as error:
+            print('Could not connect to', url + ':', error)
+            return False
 
     def disconnect(self):
         '''Disconects from the server that was last connected to
@@ -115,9 +113,9 @@ class tw2Client:
         '''
         self.__tokenEmit = token
 
-    def restart(self, deadline: float = float('inf')):
+    def restart(self):
         self.disconnect()
-        self.connect(self.__url, deadline)
+        return self.connect(self.__url)
 
     def totalEmits(self):
         return self.__id - 1
