@@ -24,7 +24,7 @@ FROM php-build AS vendor
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/tw2-stats
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction
+RUN composer install --prefer-dist --no-dev --no-scripts --no-autoloader --no-interaction
 COPY . .
 # Also runs package:discover, which writes bootstrap/cache/packages.php and services.php
 RUN composer dump-autoload --optimize --no-dev
