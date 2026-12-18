@@ -6,10 +6,10 @@ use App\Models\Conquer;
 use App\Models\Player;
 use App\Models\Tribe;
 use App\Models\TribeHistory;
-use App\Models\TribeChange;
 use App\Models\Village;
 use App\Models\VillageHistory;
 use App\Repositories\History;
+use App\Repositories\TribeChangeRepository;
 
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TribeService
 {
+    public function __construct(private TribeChangeRepository $tribeChanges) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -88,11 +89,7 @@ class TribeService
         )->where('id', '=', $id)->get()[0];
 
         //Extra information
-        $tribe['tchanges'] = TribeChange::where('tribe_changes.wid', $world)->whereColumn('prevtid', '!=', 'nexttid')
-            ->where(function($query) use ($id){
-                $query->where('prevtid', '=', $id)
-                ->orWhere('nexttid', '=', $id);
-            })->count();
+        $tribe['tchanges'] = $this->tribeChanges->countMovesOfTribe($world, $id);
 
         $losses = Conquer::where('conquers.wid', $world)
             ->where('prevtid', '=', $id)
@@ -445,26 +442,7 @@ class TribeService
      */
     public function changes(string $world, int $id, int $page, int $items)
     {
-        //"Prepare" query for tribe's changes
-        $changes = TribeChange::where('tribe_changes.wid', $world)->select(
-            'tribe_changes.pid', 'pl.name AS player',
-            'tribe_changes.nexttid', 'tr.name AS new tribe',
-            'tribe_changes.villages',
-            'tribe_changes.points',
-            'tribe_changes.offbash', 'tribe_changes.defbash', 'tribe_changes.totalbash',
-            'tribe_changes.rankno',
-            'tribe_changes.vp',
-            'tribe_changes.timestamp'
-        )->join('players AS pl', fn ($join) => $join->on('tribe_changes.pid', '=', 'pl.id')->where('pl.wid', '=', $world))
-            ->join('tribes AS tr', fn ($join) => $join->on('tribe_changes.nexttid', '=', 'tr.id')->where('tr.wid', '=', $world))
-            ->where(function($query) use ($id){
-                $query->where('tribe_changes.prevtid', '=', $id)
-                    ->orWhere('tribe_changes.nexttid', '=', $id);
-            })
-            ->orderBy('tribe_changes.timestamp', 'DESC');
-        
-        //Execute queries
-        return $changes->paginate($items, ['*'], 'page', $page)->toArray();
+        return $this->tribeChanges->ofTribe($world, $id, $page, $items)->toArray();
     }
 
     /**
