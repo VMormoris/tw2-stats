@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Conquer;
+use App\Repositories\ConquerRepository;
 use App\Repositories\VillageRepository;
 
 /**
@@ -10,7 +10,7 @@ use App\Repositories\VillageRepository;
  */
 class VillageService
 {
-    public function __construct(private VillageRepository $villages) {}
+    public function __construct(private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
      * Getter for a subset of all conquers in the world
@@ -22,36 +22,7 @@ class VillageService
      */
     public function global_conquers(string $world, string $filter, int $page, int $items)
     {
-        //"Prepare" global conquers queries
-        $conquers = Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid',
-            'conquers.name AS name',
-            'villages.x', 'villages.y',
-            'conquers.prevpid', 'pl1.name AS old owner',
-            'conquers.nextpid', 'pl2.name AS new owner',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.points',
-            'conquers.timestamp'
-        )->join('players AS pl1', fn ($join) => $join->on('pl1.id', '=', 'conquers.prevpid')->where('pl1.wid', '=', $world))
-            ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
-            ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter)
-                    ->orWhere('tr1.nname', 'like', $filter)
-                    ->orWhere('tr2.nname', 'like', $filter);
-            })
-            ->orderBy('conquers.timestamp', 'DESC')
-            ->orderBy('conquers.id', 'ASC');
-
-        //Execute queries
-        return $conquers->paginate($items, ['*'], 'page', $page)->toArray();
+        return $this->conquers->ofWorld($world, $filter, $page, $items)->toArray();
     }
 
     /**
@@ -65,7 +36,7 @@ class VillageService
         $village = $this->villages->overview($world, $id);
         
         //Extra information
-        $village['conquers'] = Conquer::where('conquers.wid', $world)->where('vid', '=', $id)->whereColumn('prevpid', '!=', 'nextpid')->where('nextpid', '!=', 0)->count();
+        $village['conquers'] = $this->conquers->countTakeoversOfVillage($world, $id);
         //History data for the graph: the village's points at every hour of the past 3 days,
         //the last held value carried forward up to the last dump the village was in
         $history = $this->villages->hourly($world, $id, now()->subDays(3));
@@ -100,28 +71,7 @@ class VillageService
      */
     public function conquers(string $world, int $id, string $filter, int $page, int $items)
     {        
-        //"Prepare" village's conquers query
-        $conquers = Conquer::where('conquers.wid', $world)->select(
-            'conquers.name',
-            'villages.x', 'villages.y',
-            'conquers.prevpid', 'pl1.name AS old owner',
-            'conquers.nextpid', 'pl2.name AS new owner',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.points',
-            'conquers.timestamp'
-        )->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->join('players AS pl1', fn ($join) => $join->on('pl1.id', '=', 'conquers.prevpid')->where('pl1.wid', '=', $world))
-            ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->where('conquers.vid', '=', $id)
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->orderBy('conquers.timestamp', 'DESC')
-            ->orderBy('conquers.id', 'ASC');
-        
-        //Execute queries
-        return $conquers->paginate($items, ['*'], 'page', $page)->toArray();
+        return $this->conquers->ofVillage($world, $id, $page, $items)->toArray();
     }
 
     /**

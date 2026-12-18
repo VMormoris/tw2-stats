@@ -2,19 +2,17 @@
 
 namespace App\Services;
 
-use App\Models\Conquer;
+use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
-
-use Illuminate\Support\Facades\DB;
 
 /**
  * Class for handling player logic on our app
  */
 class PlayerService
 {
-    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
+    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
      * Getter for a subset of players' leaderboard
@@ -48,8 +46,8 @@ class PlayerService
         
         //Extra information
         $player['tchanges'] = $this->tribeChanges->countMovesOfPlayer($world, $id);
-        $losses = Conquer::where('conquers.wid', $world)->where('prevpid', '=', $id)->count();
-        $gains = Conquer::where('conquers.wid', $world)->where('nextpid', '=', $id)->count();
+        $losses = $this->conquers->countLostByPlayer($world, $id);
+        $gains = $this->conquers->countGainedByPlayer($world, $id);
         $player['conquers'] = array('losses' => $losses, 'gains' => $gains);
 
         //Get history data for graphs: the values at every hour of the past 3 days (the
@@ -96,11 +94,11 @@ class PlayerService
     public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items)
     {        
         if($show === 'all')
-            return $this->all($world, $id, $filter, $page, $items);
+            return array('all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items)->toArray());
         else if($show === 'losses')
-            return $this->losses($world, $id, $filter, $page, $items);
+            return array('losses' => $this->conquers->lossesOfPlayer($world, $id, $filter, $page, $items)->toArray());
         else if($show === 'gains')
-            return $this->gains($world, $id, $filter, $page, $items);
+            return array('gains' => $this->conquers->gainsOfPlayer($world, $id, $filter, $page, $items)->toArray());
         else
             return array('error' => 'Use of unrecognized show parameter');
     }
@@ -117,131 +115,6 @@ class PlayerService
     public function villages(string $world, int $id, string $filter, int $page, int $items) : array
     {
         return $this->villages->ofPlayer($world, $id, $filter, $page, $items)->toArray();
-    }
-
-    /**
-     * Getter for player's conquers of all types
-     * @param string $world Name of the world we are intrested
-     * @param int $id Player's id
-     * @param string $filter Filter to check for matching village's or player's name
-     * @param int $page Number of the page that will be returned
-     * @param int $items Number of records that will be returned 
-     * @return array json object containing conquers of all types
-     */
-    private function all(string $world, int $id, string $filter, int $page, int $items): array
-    {
-        //"Prepare" conquers query
-        $conquers = Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid',
-            'conquers.name',
-            'villages.x', 'villages.y',
-            'conquers.prevpid', 'pl1.name AS old owner',
-            'conquers.nextpid', 'pl2.name AS new owner',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.points',
-            'conquers.timestamp'
-        )->join('players AS pl1', fn ($join) => $join->on('pl1.id', '=', 'conquers.prevpid')->where('pl1.wid', '=', $world))
-            ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->where('conquers.nextpid', '!=', 0)
-            ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                ->orWhere('pl1.nname', 'like', $filter)
-                ->orWhere('pl2.nname', 'like', $filter);
-            })
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where(function($query) use ($id){
-                $query->where('conquers.nextpid', '=', $id)
-                    ->orWhere('conquers.prevpid', '=', $id);
-            })
-            ->orderBy('conquers.timestamp', 'DESC')
-            ->orderBy('conquers.id', 'ASC');
-        
-        //Execute queries
-        return array('all' => $conquers->paginate($items, ['*'], 'page', $page)->toArray());
-    }
-
-    /**
-     * Getter for player's losses
-     * @param string $world Name of the world we are intrested
-     * @param int $id Player's id
-     * @param string $filter Filter to check for matching village's or player's name
-     * @param int $page Number of the page that will be returned
-     * @param int $items Number of records that will be returned 
-     * @return array json object containing losses
-     */
-    private function losses(string $world, int $id, string $filter, int $page, int $items): array
-    {
-        //"Prepare" losses query
-        $losses = Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid',
-            'conquers.name',
-            'villages.x', 'villages.y',
-            'conquers.prevpid',
-            'conquers.nextpid', 'players.name AS new owner',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.points',
-            'conquers.timestamp'
-        )->join('players', fn ($join) => $join->on('players.id', '=', 'conquers.nextpid')->where('players.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->where('conquers.nextpid', '!=', 0)
-            ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('players.nname', 'like', $filter);
-            })
-            ->where('conquers.prevpid', '=', $id)
-            ->where('conquers.nextpid', '!=', $id)
-            ->where('conquers.nextpid', '!=', 0)
-            ->orderBy('conquers.timestamp', 'DESC')
-            ->orderBy('conquers.id', 'ASC');
-        
-        //Executre queries
-        return array('losses' => $losses->paginate($items, ['*'], 'page', $page)->toArray());
-    }
-
-    /**
-     * Getter for player's gains
-     * @param string $world Name of the world we are intrested
-     * @param int $id Player's id
-     * @param string $filter Filter to check for matching village's or player's name
-     * @param int $page Number of the page that will be returned
-     * @param int $items Number of records that will be returned 
-     * @return array json object containing gains
-     */
-    private function gains(string $world, int $id, string $filter, int $page, int $items): array
-    {
-        //"Prepare" gains query
-        $gains = Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid',
-            'conquers.name',
-            'villages.x', 'villages.y',
-            'conquers.prevpid', 'players.name AS old owner',
-            'conquers.nextpid',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.points',
-            'conquers.timestamp'
-        )->join('players', fn ($join) => $join->on('players.id', '=', 'conquers.prevpid')->where('players.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('players.nname', 'like', $filter);
-            })
-            ->where('conquers.prevpid', '!=', $id)
-            ->where('conquers.nextpid', '=', $id)
-            ->orderBy('conquers.timestamp', 'DESC')
-            ->orderBy('conquers.id', 'ASC');
-        
-        //Execute queries
-        return array('gains' => $gains->paginate($items, ['*'], 'page', $page)->toArray());
     }
 
     /**
@@ -267,361 +140,17 @@ class PlayerService
     public function stats(string $world, int $id, string $spec)
     {
         if($spec === 'gvt')
-            return $this->pvt_gains($world, $id);
+            return array('gvt' => $this->conquers->playerVsTribeGains($world, $id));
         else if($spec === 'lvt')
-            return $this->pvt_losses($world, $id);
+            return array('lvt' => $this->conquers->playerVsTribeLosses($world, $id));
         else if($spec === 'gvp')
-            return $this->pvp_gains($world, $id);
+            return array('gvp' => $this->conquers->playerVsPlayerGains($world, $id));
         else if($spec === 'lvp')
-            return $this->pvp_losses($world, $id);
+            return array('lvp' => $this->conquers->playerVsPlayerLosses($world, $id));
         else
             return array('error' => 'Use of unrecognized stats specification');
     }
-
-    /**
-     * Getter for Player VS Tribe gains stats
-     * @param string $world Name of the world we intrested
-     * @param int $id Player's id
-     * @return array json object containing stats
-     */
-    private function pvt_gains(string $world, int $id)
-    {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes the player conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvt_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevtid AS tid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nextpid = :id
-         *       GROUP BY prevtid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvt_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvt_gains AS (...)
-         *   SELECT pvt_gains.num AS num, tr.id AS id, tr.name AS name, pvt_gains.gains AS gains
-         *   FROM pvt_gains
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvt_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_gains.gains) AS gains
-         *   FROM pvt_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvt_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevtid AS tid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nextpid', '=', $id)
-            ->groupBy('prevtid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('pvt_gains')
-        ->select(
-            'pvt_gains.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'pvt_gains.gains AS gains'
-        )->withExpression('pvt_gains', $pvt_gains)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('pvt_gains')->withExpression('pvt_gains', $pvt_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvt_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvt_gains.gains) AS gains
-                    ')
-                )->withExpression('pvt_gains', $pvt_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return array('gvt' => $result->get());
-    }
-
-    /**
-     * Getter for Player VS Tribe losses stats
-     * @param string $world Name of the world we intrested
-     * @param int $id Player's id
-     * @return array json object containing stats
-     */
-    private function pvt_losses(string $world, int $id)
-    {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes that conquered the player's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvt_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nexttid AS tid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevpid = :id
-         *       GROUP BY nexttid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvt_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvt_losses AS (...)
-         *   SELECT pvt_losses.num AS num, tr.id AS id, tr.name AS name, pvt_losses.losses AS losses
-         *   FROM pvt_losses
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvt_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_losses.losses) AS losses
-         *   FROM pvt_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvt_losses = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nexttid AS tid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevpid', '=', $id)
-            ->groupBy('nexttid')
-            ->orderBy('losses', 'DESC');
-
-        $best6 = DB::table('pvt_losses')
-        ->select(
-            'pvt_losses.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'pvt_losses.losses AS losses'
-        )->withExpression('pvt_losses', $pvt_losses)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-            $total = DB::table('pvt_losses')->withExpression('pvt_losses', $pvt_losses)->count();
-            if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvt_losses')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvt_losses.losses) AS losses
-                    ')
-                )->withExpression('pvt_losses', $pvt_losses)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }        
-        return array('lvt' => $result->get());
-    }
-
-    /**
-     * Getter for Player VS Player gains stats
-     * @param string $world Name of the world we intrested
-     * @param int $id Player's id
-     * @return array json object containing stats
-     */
-    private function pvp_gains(string $world, int $id)
-    {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players the player conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvp_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevpid AS pid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nextpid = :id
-         *       GROUP BY prevpid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvp_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvp_gains AS (...)
-         *   SELECT pvp_gains.num AS num, pl.id AS id, pl.name AS name, pvp_gains.gains AS gains
-         *   FROM pvp_gains
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvp_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvp_gains.gains) AS gains
-         *   FROM pvp_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-        
-        $pvp_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevpid AS pid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nextpid', '=', $id)
-            ->groupBy('prevpid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('pvp_gains')
-            ->select(
-                'pvp_gains.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'pvp_gains.gains AS gains'
-            )->withExpression('pvp_gains', $pvp_gains)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
-                ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('pvp_gains')->withExpression('pvp_gains', $pvp_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvp_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvp_gains.gains) AS gains
-                    ')
-                )->withExpression('pvp_gains', $pvp_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-        return array('gvp' => $result->get());
-    }
     
-    /**
-     * Getter for Player VS Player losses stats
-     * @param string $world Name of the world we intrested
-     * @param int $id Player's id
-     * @return array json object containing stats
-     */
-    private function pvp_losses(string $world, int $id)
-    {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players that conquered the player's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvp_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nextpid AS pid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevpid = :id
-         *       GROUP BY nextpid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvp_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvp_losses AS (...)
-         *   SELECT pvp_losses.num AS num, pl.id AS id, pl.name AS name, pvp_losses.losses AS losses
-         *   FROM pvp_losses
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvp_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvp_losses.losses) AS losses
-         *   FROM pvp_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvp_losses = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nextpid AS pid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevpid', '=', $id)
-            ->groupBy('nextpid')
-            ->orderBy('losses', 'DESC');
-        
-        $best6 = DB::table('pvp_losses')
-            ->select(
-                'pvp_losses.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'pvp_losses.losses AS losses'
-            )->withExpression('pvp_losses', $pvp_losses)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
-                ->whereBetween('num', [1, 6]);
-
-        $total = DB::table('pvp_losses')->withExpression('pvp_losses', $pvp_losses)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvp_losses')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvp_losses.losses) AS losses
-                    ')
-                )->withExpression('pvp_losses', $pvp_losses)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-        return array('lvp' => $result->get());
-    }
 
     /**
      * Getter for player's name

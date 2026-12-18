@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Conquer;
+use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
@@ -13,7 +13,7 @@ use App\Repositories\WorldRepository;
  */
 class WorldService
 {
-    public function __construct(private WorldRepository $worlds, private TribeRepository $tribes, private PlayerRepository $players, private VillageRepository $villages) {}
+    public function __construct(private WorldRepository $worlds, private TribeRepository $tribes, private PlayerRepository $players, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
      * Getter for all data that need from tw2-stats Db for world Overview
@@ -70,21 +70,7 @@ class WorldService
     public function villages(string $world): array
     {
         //Last 5 conquers
-        $best5 = Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid', 'villages.name AS vname',
-            'conquers.prevpid', 'pl1.name AS old owner',
-            'conquers.nextpid', 'pl2.name AS new owner',
-            'conquers.prevtid', 'tr1.name AS old tribe',
-            'conquers.nexttid', 'tr2.name AS new tribe',
-            'conquers.timestamp',
-        )->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->join('players AS pl1', fn ($join) => $join->on('pl1.id', '=', 'conquers.prevpid')->where('pl1.wid', '=', $world))
-            ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
-            ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
-            ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->orderBy('timestamp', 'DESC')
-            ->take(5)
-            ->get();
+        $best5 = $this->conquers->latest5($world);
 
         return array(
             'top5' => $best5
