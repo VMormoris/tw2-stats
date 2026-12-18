@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Village;
 use App\Models\VillageHistory;
+use App\Repositories\Concerns\MatchesNames;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -14,6 +15,8 @@ use Illuminate\Support\Collection;
  */
 class VillageRepository
 {
+    use MatchesNames;
+
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
@@ -92,13 +95,15 @@ class VillageRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $pid Player's id
-     * @param string $filter LIKE pattern for the villages' names
+     * @param string $filter Text to look for in villages' names
      * @param int $page Number of the page
      * @param int $items Number of villages per page
      * @return LengthAwarePaginator The player's villages, by id
      */
     public function ofPlayer(string $world, int $pid, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Village::where('villages.wid', $world)->select(
             'id',
             'name',
@@ -114,13 +119,15 @@ class VillageRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $tid Tribe's id
-     * @param string $filter LIKE pattern for the villages' names
+     * @param string $filter Text to look for in villages' names
      * @param int $page Number of the page
      * @param int $items Number of villages per page
      * @return LengthAwarePaginator The tribe's villages, by id
      */
     public function ofTribe(string $world, int $tid, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Village::where('villages.wid', $world)->select(
             'id',
             'name',

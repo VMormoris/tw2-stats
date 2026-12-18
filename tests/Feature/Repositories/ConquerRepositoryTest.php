@@ -77,7 +77,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     #[DataProvider('lists')]
     public function test_list_returns_the_conquers_newest_first(string $method, array $args, array $days): void
     {
-        $this->assertSame($days, $this->days($this->repository->$method(self::WORLD, ...$args, ...['%%', 1, 12])));
+        $this->assertSame($days, $this->days($this->repository->$method(self::WORLD, ...$args, ...['', 1, 12])));
     }
 
     public static function lists(): array
@@ -105,7 +105,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         Conquer::factory()->create(['vid' => 101, 'name' => 'Later', 'prevpid' => 10, 'nextpid' => 20, 'prevtid' => 1, 'nexttid' => 2, 'timestamp' => '2026-01-07 12:00:00']);
 
-        $names = array_column($this->rows($this->repository->ofWorld(self::WORLD, '%%', 1, 2), ['name']), 'name');
+        $names = array_column($this->rows($this->repository->ofWorld(self::WORLD, '', 1, 2), ['name']), 'name');
         $this->assertSame(['Fort_One', 'Later'], $names);
     }
 
@@ -134,14 +134,14 @@ class ConquerRepositoryTest extends RepositoryTestCase
     public static function firstRows(): array
     {
         return [
-            'ofWorld' => ['ofWorld', ['%%', 1, 12], 7, []],
-            'ofPlayer' => ['ofPlayer', [10, '%%', 1, 12], 7, []],
-            'lossesOfPlayer' => ['lossesOfPlayer', [10, '%%', 1, 12], 7, ['old owner']],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10, '%%', 1, 12], 4, ['new owner']],
-            'ofTribe' => ['ofTribe', [1, '%%', 1, 12], 7, []],
-            'lossesOfTribe' => ['lossesOfTribe', [1, '%%', 1, 12], 7, ['old tribe']],
-            'gainsOfTribe' => ['gainsOfTribe', [1, '%%', 1, 12], 4, ['new tribe']],
-            'internalsOfTribe' => ['internalsOfTribe', [1, '%%', 1, 12], 4, ['old tribe', 'new tribe']],
+            'ofWorld' => ['ofWorld', ['', 1, 12], 7, []],
+            'ofPlayer' => ['ofPlayer', [10, '', 1, 12], 7, []],
+            'lossesOfPlayer' => ['lossesOfPlayer', [10, '', 1, 12], 7, ['old owner']],
+            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12], 4, ['new owner']],
+            'ofTribe' => ['ofTribe', [1, '', 1, 12], 7, []],
+            'lossesOfTribe' => ['lossesOfTribe', [1, '', 1, 12], 7, ['old tribe']],
+            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12], 4, ['new tribe']],
+            'internalsOfTribe' => ['internalsOfTribe', [1, '', 1, 12], 4, ['old tribe', 'new tribe']],
             'ofVillage' => ['ofVillage', [100, 1, 12], 7, ['vid']],
         ];
     }
@@ -149,7 +149,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     #[DataProvider('pages')]
     public function test_list_pages(string $method, array $args, int $total): void
     {
-        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['%%', $page, $items]), $total);
+        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['', $page, $items]), $total);
     }
 
     public static function pages(): array
@@ -181,25 +181,25 @@ class ConquerRepositoryTest extends RepositoryTestCase
     public static function filters(): array
     {
         return [
-            'ofWorld, village' => ['ofWorld', [], '%camp%', [3]],
-            'ofWorld, _ matches any character' => ['ofWorld', [], '%fort_one%', [7, 2, 1]],
-            'ofWorld, case' => ['ofWorld', [], '%Camp%', []],
-            'ofWorld, players' => ['ofWorld', [], '%bob%', [4]],
-            'ofWorld, tribes' => ['ofWorld', [], '%beta%', [7, 3, 2]],
-            'ofWorld, none' => ['ofWorld', [], '%zzz%', []],
-            'ofPlayer, players' => ['ofPlayer', [10], '%cid%', [7, 3, 2]],
-            'ofPlayer, not tribes' => ['ofPlayer', [10], '%beta%', []],
-            'lossesOfPlayer, new owner' => ['lossesOfPlayer', [10], '%cid%', [7, 3]],
-            'lossesOfPlayer, not old owner' => ['lossesOfPlayer', [10], '%ann%', []],
-            'gainsOfPlayer, old owner' => ['gainsOfPlayer', [10], '%bob%', [4]],
-            'gainsOfPlayer, not new owner' => ['gainsOfPlayer', [10], '%ann%', []],
-            'ofTribe, tribes' => ['ofTribe', [1], '%beta%', [7, 3, 2]],
-            'lossesOfTribe, new tribe' => ['lossesOfTribe', [1], '%beta%', [7, 3]],
-            'lossesOfTribe, players' => ['lossesOfTribe', [1], '%bob%', [4]],
-            'gainsOfTribe, old tribe' => ['gainsOfTribe', [1], '%beta%', [2]],
-            'gainsOfTribe, village' => ['gainsOfTribe', [1], '%keep%', [4]],
-            'internalsOfTribe, players' => ['internalsOfTribe', [1], '%bob%', [4]],
-            'internalsOfTribe, not tribes' => ['internalsOfTribe', [1], '%alpha%', []],
+            'ofWorld, village' => ['ofWorld', [], 'camp', [3]],
+            'ofWorld, _ matches any character' => ['ofWorld', [], 'fort_one', [7, 2, 1]],
+            'ofWorld, case' => ['ofWorld', [], 'Camp', []],
+            'ofWorld, players' => ['ofWorld', [], 'bob', [4]],
+            'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 3, 2]],
+            'ofWorld, none' => ['ofWorld', [], 'zzz', []],
+            'ofPlayer, players' => ['ofPlayer', [10], 'cid', [7, 3, 2]],
+            'ofPlayer, not tribes' => ['ofPlayer', [10], 'beta', []],
+            'lossesOfPlayer, new owner' => ['lossesOfPlayer', [10], 'cid', [7, 3]],
+            'lossesOfPlayer, not old owner' => ['lossesOfPlayer', [10], 'ann', []],
+            'gainsOfPlayer, old owner' => ['gainsOfPlayer', [10], 'bob', [4]],
+            'gainsOfPlayer, not new owner' => ['gainsOfPlayer', [10], 'ann', []],
+            'ofTribe, tribes' => ['ofTribe', [1], 'beta', [7, 3, 2]],
+            'lossesOfTribe, new tribe' => ['lossesOfTribe', [1], 'beta', [7, 3]],
+            'lossesOfTribe, players' => ['lossesOfTribe', [1], 'bob', [4]],
+            'gainsOfTribe, old tribe' => ['gainsOfTribe', [1], 'beta', [2]],
+            'gainsOfTribe, village' => ['gainsOfTribe', [1], 'keep', [4]],
+            'internalsOfTribe, players' => ['internalsOfTribe', [1], 'bob', [4]],
+            'internalsOfTribe, not tribes' => ['internalsOfTribe', [1], 'alpha', []],
         ];
     }
 
@@ -322,14 +322,14 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         // The stats subjects have a single counterpart, so the order is fixed
         return [
-            'ofWorld' => ['ofWorld', ['%%', 1, 12]],
-            'ofPlayer' => ['ofPlayer', [10, '%%', 1, 12]],
-            'lossesOfPlayer' => ['lossesOfPlayer', [10, '%%', 1, 12]],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10, '%%', 1, 12]],
-            'ofTribe' => ['ofTribe', [1, '%%', 1, 12]],
-            'lossesOfTribe' => ['lossesOfTribe', [1, '%%', 1, 12]],
-            'gainsOfTribe' => ['gainsOfTribe', [1, '%%', 1, 12]],
-            'internalsOfTribe' => ['internalsOfTribe', [1, '%%', 1, 12]],
+            'ofWorld' => ['ofWorld', ['', 1, 12]],
+            'ofPlayer' => ['ofPlayer', [10, '', 1, 12]],
+            'lossesOfPlayer' => ['lossesOfPlayer', [10, '', 1, 12]],
+            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12]],
+            'ofTribe' => ['ofTribe', [1, '', 1, 12]],
+            'lossesOfTribe' => ['lossesOfTribe', [1, '', 1, 12]],
+            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12]],
+            'internalsOfTribe' => ['internalsOfTribe', [1, '', 1, 12]],
             'ofVillage' => ['ofVillage', [100, 1, 12]],
             'countLostByPlayer' => ['countLostByPlayer', [10]],
             'countGainedByPlayer' => ['countGainedByPlayer', [10]],

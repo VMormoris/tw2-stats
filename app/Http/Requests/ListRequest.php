@@ -33,7 +33,7 @@ class ListRequest extends FormRequest
     public function page(): int { return (int) ($this->validated('page') ?? 1); }
 
     /**
-     * @return string LIKE pattern matching names that contain the filter
+     * @return string Text to look for in names
      */
-    public function filter(): string { return '%' . $this->validated('filter') . '%'; }
+    public function filter(): string { return (string) $this->validated('filter'); }
 }

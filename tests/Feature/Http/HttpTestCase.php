@@ -34,13 +34,13 @@ abstract class HttpTestCase extends TestCase
     public static function paging(): array
     {
         return [
-            'defaults' => ['', '%%', 1, 12],
-            'empty arguments' => ['?page=&items=&filter=', '%%', 1, 12],
-            'second page' => ['?page=2', '%%', 2, 12],
-            'third page of 25' => ['?page=3&items=25', '%%', 3, 25],
-            'first page of 100' => ['?items=100', '%%', 1, 100],
-            'filter' => ['?filter=ab', '%ab%', 1, 12],
-            'fourth page of 50 with filter' => ['?page=4&items=50&filter=ab', '%ab%', 4, 50],
+            'defaults' => ['', '', 1, 12],
+            'empty arguments' => ['?page=&items=&filter=', '', 1, 12],
+            'second page' => ['?page=2', '', 2, 12],
+            'third page of 25' => ['?page=3&items=25', '', 3, 25],
+            'first page of 100' => ['?items=100', '', 1, 100],
+            'filter' => ['?filter=ab', 'ab', 1, 12],
+            'fourth page of 50 with filter' => ['?page=4&items=50&filter=ab', 'ab', 4, 50],
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Player;
 use App\Models\PlayerHistory;
+use App\Repositories\Concerns\MatchesNames;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -15,15 +16,19 @@ use Illuminate\Support\Facades\DB;
  */
 class PlayerRepository
 {
+    use MatchesNames;
+
     /**
      * @param string $world Name of the world (in game ID)
-     * @param string $filter LIKE pattern for the players' names
+     * @param string $filter Text to look for in players' names
      * @param int $page Number of the page
      * @param int $items Number of players per page
      * @return LengthAwarePaginator The players by rank, with their tribe's name, Barbarians left out
      */
     public function leaderboard(string $world, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Player::where('players.wid', $world)->select(
             'players.rankno',
             'players.id',
@@ -45,7 +50,7 @@ class PlayerRepository
      * the values the player held from $start to $end, the value carried in from before
      * $start included, so the fields are not one snapshot
      * @param string $world Name of the world (in game ID)
-     * @param string $filter LIKE pattern for the players' names
+     * @param string $filter Text to look for in players' names
      * @param int $page Number of the page
      * @param int $items Number of players per page
      * @param string $start Start of the period
@@ -54,6 +59,8 @@ class PlayerRepository
      */
     public function leaderboardYesterday(string $world, string $filter, int $page, int $items, string $start, string $end): Collection
     {
+        $filter = $this->contains($filter);
+
         $ids = DB::table('players')->select('id')->where('players.wid', $world)
             ->where('nname', 'like', $filter)
             ->where('id', '!=', 0)
@@ -146,13 +153,15 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $tid Tribe's id
-     * @param string $filter LIKE pattern for the players' names
+     * @param string $filter Text to look for in players' names
      * @param int $page Number of the page
      * @param int $items Number of players per page
      * @return LengthAwarePaginator The tribe's members by rank
      */
     public function ofTribe(string $world, int $tid, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Player::where('players.wid', $world)->select(
             'id',
             'name',

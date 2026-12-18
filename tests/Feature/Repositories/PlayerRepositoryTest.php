@@ -46,7 +46,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_leaderboard_lists_the_players_by_rank_with_their_tribe_without_the_barbarians(): void
     {
-        $page = $this->repository->leaderboard(self::WORLD, '%%', 1, 12);
+        $page = $this->repository->leaderboard(self::WORLD, '', 1, 12);
 
         $this->assertSame([10, 11, 12, 13, 14, 15, 16], array_column($this->rows($page, ['id']), 'id'));
         $this->assertSame(
@@ -61,13 +61,13 @@ class PlayerRepositoryTest extends RepositoryTestCase
         // The row of the 9th carries in rank 2, the change at 14:00 brings 300 points
         $this->assertSame(
             [['id' => 10, 'oldrank' => 2, 'oldpoints' => 300, 'oldvillages' => 3, 'oldoffbash' => 5, 'olddefbash' => 6, 'oldtotalbash' => 11, 'oldvp' => 7]],
-            json_decode(json_encode($this->repository->leaderboardYesterday(self::WORLD, '%ann%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')), true)
+            json_decode(json_encode($this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')), true)
         );
     }
 
     public function test_leaderboard_yesterday_ignores_the_changes_after_the_end(): void
     {
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '%ann%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
 
         $this->assertSame([[10, 200, 2]], $rows->map(fn ($row) => [$row->id, $row->oldpoints, $row->oldvillages])->all());
     }
@@ -75,7 +75,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
     public function test_leaderboard_yesterday_leaves_out_players_whose_last_dump_is_before_the_start(): void
     {
         // Players 11 to 16 were last dumped at 12:00
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '%%', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
 
         $this->assertSame([10], $rows->pluck('id')->all());
     }
@@ -86,9 +86,9 @@ class PlayerRepositoryTest extends RepositoryTestCase
             ->leaderboardYesterday(self::WORLD, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
 
-        $this->assertSame([10, 11], $ids('%%', 1, 2));
-        $this->assertSame([12, 13], $ids('%%', 2, 2));
-        $this->assertSame([11, 12], $ids('%bo%', 1, 12));
+        $this->assertSame([10, 11], $ids('', 1, 2));
+        $this->assertSame([12, 13], $ids('', 2, 2));
+        $this->assertSame([11, 12], $ids('bo', 1, 12));
     }
 
     public function test_overview_joins_the_tribe(): void
@@ -142,20 +142,20 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_of_tribe_lists_the_members_by_rank(): void
     {
-        $page = $this->repository->ofTribe(self::WORLD, 1, '%%', 1, 12);
+        $page = $this->repository->ofTribe(self::WORLD, 1, '', 1, 12);
 
         $this->assertSame([10, 11, 12], array_column($this->rows($page, ['id']), 'id'));
         $this->assertSame(
             ['id' => 10, 'name' => 'Ann', 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'villages' => 3, 'vp' => 7],
             $page->items()[0]->toArray()
         );
-        $this->assertSame([0, 13, 14, 15, 16], array_column($this->rows($this->repository->ofTribe(self::WORLD, 0, '%%', 1, 12), ['id']), 'id'));
+        $this->assertSame([0, 13, 14, 15, 16], array_column($this->rows($this->repository->ofTribe(self::WORLD, 0, '', 1, 12), ['id']), 'id'));
     }
 
     #[DataProvider('pages')]
     public function test_list_pages(string $method, array $args, int $total): void
     {
-        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['%%', $page, $items]), $total);
+        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['', $page, $items]), $total);
     }
 
     #[DataProvider('lists')]
@@ -163,11 +163,11 @@ class PlayerRepositoryTest extends RepositoryTestCase
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->$method(self::WORLD, ...$args, ...[$filter, 1, 12]), ['id']), 'id');
 
-        $this->assertSame([10], $ids('%ann%'));
-        $this->assertSame([], $ids('%Ann%'));
+        $this->assertSame([10], $ids('ann'));
+        $this->assertSame([], $ids('Ann'));
         // _ matches any character
-        $this->assertSame([11, 12], $ids('%bo_b%'));
-        $page = $this->repository->$method(self::WORLD, ...$args, ...['%zzz%', 1, 12]);
+        $this->assertSame([11, 12], $ids('bo_b'));
+        $page = $this->repository->$method(self::WORLD, ...$args, ...['zzz', 1, 12]);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());
     }
@@ -235,14 +235,14 @@ class PlayerRepositoryTest extends RepositoryTestCase
     public static function methods(): array
     {
         return [
-            'leaderboard' => ['leaderboard', ['%%', 1, 12]],
-            'leaderboardYesterday' => ['leaderboardYesterday', ['%ann%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
+            'leaderboard' => ['leaderboard', ['', 1, 12]],
+            'leaderboardYesterday' => ['leaderboardYesterday', ['ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
             'overview' => ['overview', [10]],
             'hourly' => ['hourly', [10, CarbonImmutable::parse('2026-01-10 11:30:00')]],
             'dailyVillages' => ['dailyVillages', [10]],
             'history' => ['history', [10, 0, 4]],
             'countHistory' => ['countHistory', [10]],
-            'ofTribe' => ['ofTribe', [1, '%%', 1, 12]],
+            'ofTribe' => ['ofTribe', [1, '', 1, 12]],
             'top5' => ['top5', []],
             'top5RankHistory' => ['top5RankHistory', [CarbonImmutable::parse('2026-01-10 11:30:00')]],
             'name' => ['name', [10]],

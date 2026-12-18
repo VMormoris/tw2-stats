@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Conquer;
+use App\Repositories\Concerns\MatchesNames;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -12,15 +13,19 @@ use Illuminate\Support\Facades\DB;
  */
 class ConquerRepository
 {
+    use MatchesNames;
+
     /**
      * @param string $world Name of the world (in game ID)
-     * @param string $filter LIKE pattern for the village, player and tribe names
+     * @param string $filter Text to look for in village, player and tribe names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator The world's takeovers, newest first
      */
     public function ofWorld(string $world, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name AS name',
@@ -53,13 +58,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator The player's takeovers, newest first, matched on the village and player names
      */
     public function ofPlayer(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -94,13 +101,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator Villages other players took from the player, newest first, matched on the village and new owner names
      */
     public function lossesOfPlayer(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -131,13 +140,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator Villages the player took from others, newest first, matched on the village and old owner names
      */
     public function gainsOfPlayer(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -166,13 +177,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator The tribe's takeovers, newest first, matched on the village, player and tribe names
      */
     public function ofTribe(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -209,13 +222,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator Villages taken from the tribe, newest first, matched on the village, player and new tribe names
      */
     public function lossesOfTribe(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -247,13 +262,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator Villages the tribe took, newest first, matched on the village, player and old tribe names
      */
     public function gainsOfTribe(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
@@ -285,13 +302,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param string $filter LIKE pattern for the names
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
      * @return LengthAwarePaginator Takeovers inside the tribe, newest first, matched on the village and player names
      */
     public function internalsOfTribe(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',

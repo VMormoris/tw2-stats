@@ -43,7 +43,7 @@ class TribeRepositoryTest extends RepositoryTestCase
 
     public function test_leaderboard_lists_the_active_tribes_by_rank(): void
     {
-        $page = $this->repository->leaderboard(self::WORLD, '%%', 1, 12);
+        $page = $this->repository->leaderboard(self::WORLD, '', 1, 12);
 
         $this->assertSame([1, 2, 3, 4, 5, 6, 7], array_column($this->rows($page, ['id']), 'id'));
         $this->assertSame(
@@ -57,13 +57,13 @@ class TribeRepositoryTest extends RepositoryTestCase
         // The row of the 9th carries in rank 2, the change at 14:00 brings 300 points
         $this->assertSame(
             [['id' => 1, 'oldrank' => 2, 'oldpoints' => 300, 'oldmembers' => 3, 'oldvillages' => 3, 'oldoffbash' => 5, 'olddefbash' => 6, 'oldtotalbash' => 11, 'oldvp' => 7]],
-            json_decode(json_encode($this->repository->leaderboardYesterday(self::WORLD, '%alpha%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')), true)
+            json_decode(json_encode($this->repository->leaderboardYesterday(self::WORLD, 'alpha', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')), true)
         );
     }
 
     public function test_leaderboard_yesterday_ignores_the_changes_after_the_end(): void
     {
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '%alpha%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, 'alpha', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
 
         $this->assertSame([[1, 200, 2]], $rows->map(fn ($row) => [$row->id, $row->oldpoints, $row->oldmembers])->all());
     }
@@ -71,7 +71,7 @@ class TribeRepositoryTest extends RepositoryTestCase
     public function test_leaderboard_yesterday_leaves_out_tribes_whose_last_dump_is_before_the_start(): void
     {
         // Tribes 2 to 8 were last dumped at 12:00
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '%%', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
 
         $this->assertSame([1], $rows->pluck('id')->all());
     }
@@ -82,10 +82,10 @@ class TribeRepositoryTest extends RepositoryTestCase
             ->leaderboardYesterday(self::WORLD, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
 
-        $this->assertSame([1, 2], $ids('%%', 1, 2));
+        $this->assertSame([1, 2], $ids('', 1, 2));
         // The inactive tribe 8 is left out of the pages
-        $this->assertSame([4, 5, 6], $ids('%%', 2, 3));
-        $this->assertSame([2, 3], $ids('%be%', 1, 12));
+        $this->assertSame([4, 5, 6], $ids('', 2, 3));
+        $this->assertSame([2, 3], $ids('be', 1, 12));
     }
 
     public function test_overview_returns_the_current_values(): void
@@ -138,18 +138,18 @@ class TribeRepositoryTest extends RepositoryTestCase
 
     public function test_leaderboard_pages(): void
     {
-        $this->assertPages(fn ($page, $items) => $this->repository->leaderboard(self::WORLD, '%%', $page, $items), 7);
+        $this->assertPages(fn ($page, $items) => $this->repository->leaderboard(self::WORLD, '', $page, $items), 7);
     }
 
     public function test_leaderboard_filters_on_the_lowercase_name(): void
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->leaderboard(self::WORLD, $filter, 1, 12), ['id']), 'id');
 
-        $this->assertSame([1], $ids('%alpha%'));
-        $this->assertSame([], $ids('%Alpha%'));
+        $this->assertSame([1], $ids('alpha'));
+        $this->assertSame([], $ids('Alpha'));
         // _ matches any character
-        $this->assertSame([2, 3], $ids('%be_ta%'));
-        $page = $this->repository->leaderboard(self::WORLD, '%zzz%', 1, 12);
+        $this->assertSame([2, 3], $ids('be_ta'));
+        $page = $this->repository->leaderboard(self::WORLD, 'zzz', 1, 12);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());
     }
@@ -199,8 +199,8 @@ class TribeRepositoryTest extends RepositoryTestCase
     public static function methods(): array
     {
         return [
-            'leaderboard' => ['leaderboard', ['%%', 1, 12]],
-            'leaderboardYesterday' => ['leaderboardYesterday', ['%alpha%', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
+            'leaderboard' => ['leaderboard', ['', 1, 12]],
+            'leaderboardYesterday' => ['leaderboardYesterday', ['alpha', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
             'overview' => ['overview', [1]],
             'hourly' => ['hourly', [1, CarbonImmutable::parse('2026-01-10 11:30:00')]],
             'dailyVillages' => ['dailyVillages', [1]],

@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Tribe;
 use App\Models\TribeHistory;
+use App\Repositories\Concerns\MatchesNames;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -15,15 +16,19 @@ use Illuminate\Support\Facades\DB;
  */
 class TribeRepository
 {
+    use MatchesNames;
+
     /**
      * @param string $world Name of the world (in game ID)
-     * @param string $filter LIKE pattern for the tribes' names
+     * @param string $filter Text to look for in tribes' names
      * @param int $page Number of the page
      * @param int $items Number of tribes per page
      * @return LengthAwarePaginator The active tribes by rank, tribe 0 left out
      */
     public function leaderboard(string $world, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Tribe::where('tribes.wid', $world)->select(
             'rankno',
             'id',
@@ -46,7 +51,7 @@ class TribeRepository
      * the values the tribe held from $start to $end, the value carried in from before
      * $start included, so the fields are not one snapshot
      * @param string $world Name of the world (in game ID)
-     * @param string $filter LIKE pattern for the tribes' names
+     * @param string $filter Text to look for in tribes' names
      * @param int $page Number of the page
      * @param int $items Number of tribes per page
      * @param string $start Start of the period
@@ -55,6 +60,8 @@ class TribeRepository
      */
     public function leaderboardYesterday(string $world, string $filter, int $page, int $items, string $start, string $end): Collection
     {
+        $filter = $this->contains($filter);
+
         $ids = DB::table('tribes')->select('id')->where('tribes.wid', $world)
             ->where('nname', 'like', $filter)
             ->where('active', '=', true)

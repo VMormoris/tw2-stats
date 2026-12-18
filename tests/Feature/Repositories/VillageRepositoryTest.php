@@ -86,24 +86,24 @@ class VillageRepositoryTest extends RepositoryTestCase
 
     public function test_of_player_lists_the_villages_by_id(): void
     {
-        $this->assertSame([100, 101, 102], array_column($this->rows($this->repository->ofPlayer(self::WORLD, 10, '%%', 1, 12), ['id']), 'id'));
-        $this->assertSame([103], array_column($this->rows($this->repository->ofPlayer(self::WORLD, 0, '%%', 1, 12), ['id']), 'id'));
+        $this->assertSame([100, 101, 102], array_column($this->rows($this->repository->ofPlayer(self::WORLD, 10, '', 1, 12), ['id']), 'id'));
+        $this->assertSame([103], array_column($this->rows($this->repository->ofPlayer(self::WORLD, 0, '', 1, 12), ['id']), 'id'));
         $this->assertSame(
             [['id' => 100, 'name' => 'Alpha Fort', 'x' => 500, 'y' => 501, 'points' => 200, 'provname' => null]],
-            $this->rows($this->repository->ofPlayer(self::WORLD, 10, '%alpha%', 1, 12), ['id', 'name', 'x', 'y', 'points', 'provname'])
+            $this->rows($this->repository->ofPlayer(self::WORLD, 10, 'alpha', 1, 12), ['id', 'name', 'x', 'y', 'points', 'provname'])
         );
     }
 
     public function test_of_tribe_lists_the_villages_by_id(): void
     {
-        $this->assertSame([100, 101, 102], array_column($this->rows($this->repository->ofTribe(self::WORLD, 1, '%%', 1, 12), ['id']), 'id'));
-        $this->assertSame([103], array_column($this->rows($this->repository->ofTribe(self::WORLD, 0, '%%', 1, 12), ['id']), 'id'));
+        $this->assertSame([100, 101, 102], array_column($this->rows($this->repository->ofTribe(self::WORLD, 1, '', 1, 12), ['id']), 'id'));
+        $this->assertSame([103], array_column($this->rows($this->repository->ofTribe(self::WORLD, 0, '', 1, 12), ['id']), 'id'));
     }
 
     #[DataProvider('lists')]
     public function test_list_pages(string $method, int $id): void
     {
-        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, $id, '%%', $page, $items), 3);
+        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, $id, '', $page, $items), 3);
     }
 
     #[DataProvider('lists')]
@@ -111,11 +111,11 @@ class VillageRepositoryTest extends RepositoryTestCase
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->$method(self::WORLD, $id, $filter, 1, 12), ['id']), 'id');
 
-        $this->assertSame([100], $ids('%fort%'));
-        $this->assertSame([], $ids('%Fort%'));
+        $this->assertSame([100], $ids('fort'));
+        $this->assertSame([], $ids('Fort'));
         // _ matches any character
-        $this->assertSame([101, 102], $ids('%beta_t%'));
-        $page = $this->repository->$method(self::WORLD, $id, '%zzz%', 1, 12);
+        $this->assertSame([101, 102], $ids('beta_t'));
+        $page = $this->repository->$method(self::WORLD, $id, 'zzz', 1, 12);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());
     }
@@ -153,8 +153,8 @@ class VillageRepositoryTest extends RepositoryTestCase
             'history' => ['history', [100, 0, 3]],
             'countHistory' => ['countHistory', [100]],
             'name' => ['name', [100]],
-            'ofPlayer' => ['ofPlayer', [10, '%%', 1, 12]],
-            'ofTribe' => ['ofTribe', [1, '%%', 1, 12]],
+            'ofPlayer' => ['ofPlayer', [10, '', 1, 12]],
+            'ofTribe' => ['ofTribe', [1, '', 1, 12]],
             'countOwnedByTop10Tribes' => ['countOwnedByTop10Tribes', []],
         ];
     }
