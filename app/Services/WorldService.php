@@ -3,20 +3,17 @@
 namespace App\Services;
 
 use App\Models\Conquer;
-use App\Models\Tribe;
-use App\Repositories\History;
 use App\Repositories\PlayerRepository;
+use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\WorldRepository;
-
-use Illuminate\Support\Facades\DB;
 
 /**
  * Class for handling player logic on our app
  */
 class WorldService
 {
-    public function __construct(private WorldRepository $worlds, private PlayerRepository $players, private VillageRepository $villages) {}
+    public function __construct(private WorldRepository $worlds, private TribeRepository $tribes, private PlayerRepository $players, private VillageRepository $villages) {}
 
     /**
      * Getter for all data that need from tw2-stats Db for world Overview
@@ -36,26 +33,10 @@ class WorldService
     public function tribes(string $world): array
     {
         //Top 5 tribes
-        $best5 = Tribe::where('tribes.wid', $world)->select(
-            'rankno',
-            'id',
-            'name',
-            'points',
-            'members',
-            'villages',
-            'vp'
-        )->where('active', '=', true)
-            ->where('id', '<>', 0)
-            ->orderBy('rankno')
-            ->take(5)
-            ->get();
+        $best5 = $this->tribes->top5($world);
         //History data for graphs: the rank at every hour of the past 7 days of the tribes
-        //ranked 5 or better now, rebuilt from their history (carried forward up to the last
-        //dump each was in). Only rankno <= 5 is checked, not the filters of the top 5 above
-        $top5 = DB::table('tribes')->select('id')->where('tribes.wid', $world)->where('rankno', '<=', 5);
-        $history = History::tribes($world)->hourly($top5, ['tid AS id', 'rankno'], now()->subDays(7))
-            ->orderBy('timestamp')
-            ->get();
+        //ranked 5 or better now
+        $history = $this->tribes->top5RankHistory($world, now()->subDays(7));
 
         return array(
             'top5' => $best5,

@@ -3,10 +3,8 @@
 namespace App\Services;
 
 use App\Models\Conquer;
-use App\Models\Tribe;
-use App\Models\TribeHistory;
-use App\Repositories\History;
 use App\Repositories\PlayerRepository;
+use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
 
@@ -17,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TribeService
 {
-    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
+    public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -29,41 +27,12 @@ class TribeService
      */
     public function leaderboard(string $world, string $filter, int $page, int $items): array
     {
-        //"Prepare" query for future use
-        $tribes = Tribe::where('tribes.wid', $world)->select(
-            'rankno',
-            'id',
-            'name',
-            'tag',
-            'members',
-            'villages',
-            'points',
-            'offbash', 'defbash', 'totalbash',
-            'vp'
-        )->where('nname', 'like', $filter)
-            ->where('active', '=', true)
-            ->where('id', '!=', 0)
-            ->orderBy('rankno', 'ASC');
-        
-        //Execute query and get the required results
-        $tribes = $tribes->paginate($items, ['*'], 'page', $page);
-        
-        //Yesterday's comparison values: every field is its own MAX over the values the
-        //tribe held from yesterday 00:00 to 23:00, the value carried in from before 00:00
-        //included, so the fields are not one snapshot
+        $tribes = $this->tribes->leaderboard($world, $filter, $page, $items);
+
+        //Yesterday's comparison values, from 00:00 to 23:00
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $ids = DB::table('tribes')->select('id')->where('tribes.wid', $world)
-            ->where('nname', 'like', $filter)
-            ->where('active', '=', true)
-            ->where('id', '!=', 0)
-            ->orderBy('rankno', 'ASC')
-            ->forPage($page, $items);
-        $details = History::tribes($world)->held($ids, ['rankno', 'points', 'members', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
-            'tid AS id',
-            DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(members) AS oldmembers, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')
-        )->groupBy('tid')
-            ->get();
+        $details = $this->tribes->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -77,15 +46,7 @@ class TribeService
     public function overview(string $world, int $id): array
     {
         //Basic tribe's information
-        $tribe = Tribe::where('tribes.wid', $world)->select(
-            'rankno',
-            'name',
-            'points',
-            'members',
-            'villages',
-            'offbash', 'defbash', 'totalbash',
-            'vp'
-        )->where('id', '=', $id)->get()[0];
+        $tribe = $this->tribes->overview($world, $id);
 
         //Extra information
         $tribe['tchanges'] = $this->tribeChanges->countMovesOfTribe($world, $id);
@@ -104,18 +65,11 @@ class TribeService
         //AUB = A+B-(A^B)
         $all = $gains + $losses - $internals;
         
-        //History data for graphs: the values at every hour of the past 3 days, the last held
-        //value carried forward up to the last dump the tribe was in
-        $history = History::tribes($world)->hourly([$id], [
-            'points',
-            'rankno',
-            'offbash', 'defbash', 'totalbash'
-        ], now()->subDays(3))
-            ->orderBy('timestamp')
-            ->get();
+        //History data for graphs: the values at every hour of the past 3 days
+        $history = $this->tribes->hourly($world, $id, now()->subDays(3));
 
-        //The villages at the last 8 midnights, carried forward the same way
-        $villages = History::tribes($world)->daily($id, ['villages'], 8);
+        //The villages at the last 8 midnights
+        $villages = $this->tribes->dailyVillages($world, $id);
         
         $tribe['conquers'] = array(
             'all' => $all,
@@ -143,23 +97,8 @@ class TribeService
      */
     public function history(string $world, int $id, int $page, int $items): array
     {
-        //"Prepare" query for tribe's history
-        $history = TribeHistory::where('tribes_history.wid', $world)->select(
-            'tid',
-            'members',
-            'villages',
-            'points',
-            'offbash', 'defbash', 'totalbash',
-            'rankno',
-            'vp',
-            'timestamp'
-        )->where('tid', '=', $id)
-            ->orderBy('timestamp', 'DESC')
-            ->orderBy('id', 'ASC');
-        
-        //Execute queries
-        $count = $history->count();
-        $history = $history->skip(($page - 1) * $items)->take($items + 1)->get();
+        $count = $this->tribes->countHistory($world, $id);
+        $history = $this->tribes->history($world, $id, ($page - 1) * $items, $items + 1);
 
         return array('total' => $count, 'data' => $history);
     }
@@ -781,7 +720,6 @@ class TribeService
      */
     public function name(string $world, int $id)
     {
-        $result = Tribe::where('tribes.wid', $world)->select('name')->where('id', '=', $id)->get()[0];
-        return array('name' => $result['name']);
+        return array('name' => $this->tribes->name($world, $id));
     }
 }
