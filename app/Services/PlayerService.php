@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Conquer;
 use App\Models\Player;
 use App\Models\PlayerHistory;
-use App\Models\Village;
 use App\Repositories\History;
+use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
 
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PlayerService
 {
-    public function __construct(private TribeChangeRepository $tribeChanges) {}
+    public function __construct(private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
 
     /**
      * Getter for a subset of players' leaderboard
@@ -175,19 +175,7 @@ class PlayerService
      */
     public function villages(string $world, int $id, string $filter, int $page, int $items) : array
     {
-        //"Prepare" query for player's villages
-        $villages = Village::where('villages.wid', $world)->select(
-            'id',
-            'name',
-            'x', 'y',
-            'points',
-            'provname'
-        )->where('nname', 'like', $filter)
-            ->where('pid', '=', $id)
-            ->orderBy('id', 'ASC');
-        
-        //Execute queries
-        return $villages->paginate($items, ['*'], 'page', $page)->toArray();
+        return $this->villages->ofPlayer($world, $id, $filter, $page, $items)->toArray();
     }
 
     /**

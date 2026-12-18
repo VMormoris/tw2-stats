@@ -6,9 +6,8 @@ use App\Models\Conquer;
 use App\Models\Player;
 use App\Models\Tribe;
 use App\Models\TribeHistory;
-use App\Models\Village;
-use App\Models\VillageHistory;
 use App\Repositories\History;
+use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
 
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TribeService
 {
-    public function __construct(private TribeChangeRepository $tribeChanges) {}
+    public function __construct(private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -245,19 +244,7 @@ class TribeService
      */
     public function villages(string $world, int $id, string $filter, int $page, int $items) : array
     {
-        //"Prepare" query for tribe's villages
-        $villages = Village::where('villages.wid', $world)->select(
-            'id',
-            'name',
-            'x', 'y',
-            'points',
-            'provname'
-        )->where('nname', 'like', $filter)
-            ->where('tid', '=', $id)
-            ->orderBy('id', 'ASC');
-        
-        //Execute queries
-        return $villages->paginate($items, ['*'], 'page', $page)->toArray();
+        return $this->villages->ofTribe($world, $id, $filter, $page, $items)->toArray();
     }
 
     /**

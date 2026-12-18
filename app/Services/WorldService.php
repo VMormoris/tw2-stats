@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Conquer;
 use App\Models\Tribe;
 use App\Models\Player;
-use App\Models\Village;
 use App\Repositories\History;
+use App\Repositories\VillageRepository;
 use App\Repositories\WorldRepository;
 
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class WorldService
 {
-    public function __construct(private WorldRepository $worlds) {}
+    public function __construct(private WorldRepository $worlds, private VillageRepository $villages) {}
 
     /**
      * Getter for all data that need from tw2-stats Db for world Overview
@@ -60,7 +60,7 @@ class WorldService
         return array(
             'top5' => $best5,
             'history' => $history,
-            'count' => $this->domination_villages($world)
+            'count' => $this->villages->countOwnedByTop10Tribes($world)
         );
     }
 
@@ -94,7 +94,7 @@ class WorldService
         return array(
             'top5' => $best5,
             'history' => $history,
-            'count' => $this->domination_villages($world)
+            'count' => $this->villages->countOwnedByTop10Tribes($world)
         );
     }
 
@@ -125,18 +125,6 @@ class WorldService
         return array(
             'top5' => $best5
         );
-    }
-
-    /**
-     * Getter for the village owned by the 10 top tribes on a specified world
-     * @param string $world Name of the world (in game ID)
-     * @return int Number of the villages
-     */
-    private function domination_villages(string $world)
-    {
-        return Village::where('villages.wid', $world)->whereIn('tid', function($query) use ($world){
-            $query->select('id')->from('tribes')->where('tribes.wid', $world)->where('rankno', '<=', 10)->where('active', '=', true);
-        })->count();
     }
 
     /**
