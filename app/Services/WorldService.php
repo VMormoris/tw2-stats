@@ -6,8 +6,8 @@ use App\Models\Conquer;
 use App\Models\Tribe;
 use App\Models\Player;
 use App\Models\Village;
-use App\Models\World;
 use App\Repositories\History;
+use App\Repositories\WorldRepository;
 
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 class WorldService
 {
+    public function __construct(private WorldRepository $worlds) {}
+
     /**
      * Getter for all data that need from tw2-stats Db for world Overview
      * @param string $world Name of the world that we are intrested
@@ -23,14 +25,7 @@ class WorldService
      */
     public function overview(string $world): array
     {
-        $world = World::on('tw2-stats')->select(
-            'win_condition', 'win_ammount',
-            'tribes', 'players', 'villages',
-            'start', 'end'
-        )->where('wid', '=', $world)
-            ->get()[0];
-        
-        return array('world' => $world);
+        return array('world' => $this->worlds->overview($world));
     }
 
     /**
@@ -149,5 +144,5 @@ class WorldService
      * @param string $world Name of the world (in game ID)
      * @return string object containing the actual world name
      */
-    public function name(string $world): string { return World::on('tw2-stats')->select('name')->where('wid', '=', $world)->get()[0]['name']; }
+    public function name(string $world): string { return $this->worlds->name($world); }
 }
