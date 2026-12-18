@@ -21,11 +21,11 @@ class PlayerService
      * Getter for a subset of players' leaderboard
      * @param string $world Name of the world we are intrested
      * @param string $filter The filter that will be use to check for matching name
-     * @param int $offset Number of top players that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of players that will be showned on the leaderboard
      * @return array json object containing the leaderboards records
      */
-    public function leaderboard(string $world, string $filter, int $offset, int $items): array
+    public function leaderboard(string $world, string $filter, int $page, int $items): array
     {
         //"Prepare" query for future use
         $players = Player::where('players.wid', $world)->select(
@@ -43,8 +43,7 @@ class PlayerService
             ->orderBy('players.rankno', 'ASC');
         
         //Execute query and get the required results
-        $count = $players->count();
-        $players = $players->skip($offset)->take($items)->get();
+        $players = $players->paginate($items, ['*'], 'page', $page);
 
         //Yesterday's comparison values: every field is its own MAX over the values the
         //player held from yesterday 00:00 to 23:00, the value carried in from before 00:00
@@ -55,15 +54,14 @@ class PlayerService
             ->where('nname', 'like', $filter)
             ->where('id', '!=', 0)
             ->orderBy('rankno', 'ASC')
-            ->skip($offset)
-            ->take($items);
+            ->forPage($page, $items);
         $details = History::players($world)->held($ids, ['rankno', 'points', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
             'pid AS id',
             DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')
         )->groupBy('pid')
             ->get();
 
-        return array('total' => $count, 'data' => $players, 'details' => $details);
+        return $players->toArray() + ['details' => $details];
     }
 
     /**
@@ -117,11 +115,11 @@ class PlayerService
      * Getter for a subset of player's history
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
-     * @param int $offset Number of history records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of history records that will be returned
      * @return array json object containing records of player's history
      */
-    public function history(string $world, int $id, int $offset, int $items): array
+    public function history(string $world, int $id, int $page, int $items): array
     {
         //"Prepare" query for player's history
         $history = PlayerHistory::where('players_history.wid', $world)->select(
@@ -138,7 +136,7 @@ class PlayerService
         
         //Execute query
         $count = $history->count();
-        $history = $history->skip($offset)->take($items + 1)->get();
+        $history = $history->skip(($page - 1) * $items)->take($items + 1)->get();
 
         return array('total' => $count, 'data' => $history);
     }
@@ -149,18 +147,18 @@ class PlayerService
      * @param int $id Player's id
      * @param string $show Type of conquers that must be returned
      * @param string $filter Filter for to check for matching village's or player's name
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned
      * @return array json object containing player's conquers
      */
-    public function conquers(string $world, int $id, string $show, string $filter, int $offset, int $items)
+    public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items)
     {        
         if($show === 'all')
-            return $this->all($world, $id, $filter, $offset, $items);
+            return $this->all($world, $id, $filter, $page, $items);
         else if($show === 'losses')
-            return $this->losses($world, $id, $filter, $offset, $items);
+            return $this->losses($world, $id, $filter, $page, $items);
         else if($show === 'gains')
-            return $this->gains($world, $id, $filter, $offset, $items);
+            return $this->gains($world, $id, $filter, $page, $items);
         else
             return array('error' => 'Use of unrecognized show parameter');
     }
@@ -170,11 +168,11 @@ class PlayerService
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
      * @param string $filter Filter that will be use to check for matching village name
-     * @param int $offset Number of villages that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of villages that will be returned
      * @return array json object containing villages records
      */
-    public function villages(string $world, int $id, string $filter, int $offset, int $items) : array
+    public function villages(string $world, int $id, string $filter, int $page, int $items) : array
     {
         //"Prepare" query for player's villages
         $villages = Village::where('villages.wid', $world)->select(
@@ -188,10 +186,7 @@ class PlayerService
             ->orderBy('id', 'ASC');
         
         //Execute queries
-        $total = $villages->count();
-        $villages = $villages->skip($offset)->take($items)->get();
-    
-        return array('total' => $total, 'data' => $villages);
+        return $villages->paginate($items, ['*'], 'page', $page)->toArray();
     }
 
     /**
@@ -199,11 +194,11 @@ class PlayerService
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
      * @param string $filter Filter to check for matching village's or player's name
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned 
      * @return array json object containing conquers of all types
      */
-    private function all(string $world, int $id, string $filter, int $offset, int $items): array
+    private function all(string $world, int $id, string $filter, int $page, int $items): array
     {
         //"Prepare" conquers query
         $conquers = Conquer::where('conquers.wid', $world)->select(
@@ -236,10 +231,7 @@ class PlayerService
             ->orderBy('conquers.id', 'ASC');
         
         //Execute queries
-        $count = $conquers->count();
-        $conquers = $conquers->skip($offset)->take($items)->get();
-
-        return array('all' => array('total' => $count, 'data' => $conquers));
+        return array('all' => $conquers->paginate($items, ['*'], 'page', $page)->toArray());
     }
 
     /**
@@ -247,11 +239,11 @@ class PlayerService
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
      * @param string $filter Filter to check for matching village's or player's name
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned 
      * @return array json object containing losses
      */
-    private function losses(string $world, int $id, string $filter, int $offset, int $items): array
+    private function losses(string $world, int $id, string $filter, int $page, int $items): array
     {
         //"Prepare" losses query
         $losses = Conquer::where('conquers.wid', $world)->select(
@@ -280,10 +272,7 @@ class PlayerService
             ->orderBy('conquers.id', 'ASC');
         
         //Executre queries
-        $count = $losses->count();
-        $losses = $losses->skip($offset)->take($items)->get();
-
-        return array('losses' => array('total' => $count, 'data' => $losses));
+        return array('losses' => $losses->paginate($items, ['*'], 'page', $page)->toArray());
     }
 
     /**
@@ -291,11 +280,11 @@ class PlayerService
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
      * @param string $filter Filter to check for matching village's or player's name
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned 
      * @return array json object containing gains
      */
-    private function gains(string $world, int $id, string $filter, int $offset, int $items): array
+    private function gains(string $world, int $id, string $filter, int $page, int $items): array
     {
         //"Prepare" gains query
         $gains = Conquer::where('conquers.wid', $world)->select(
@@ -322,21 +311,18 @@ class PlayerService
             ->orderBy('conquers.id', 'ASC');
         
         //Execute queries
-        $count = $gains->count();
-        $gains = $gains->skip($offset)->take($items)->get();
-
-        return array('gains' => array('total' => $count, 'data' => $gains));
+        return array('gains' => $gains->paginate($items, ['*'], 'page', $page)->toArray());
     }
 
     /**
      * Getter for tribe changes
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned
      * @return array json object containing Tribe Change's of players
      */
-    public function changes(string $world, int $id, int $offset, int $items)
+    public function changes(string $world, int $id, int $page, int $items)
     {
         //"Prepare" tribe changes query
         $changes = TribeChange::where('tribe_changes.wid', $world)->select(
@@ -354,10 +340,7 @@ class PlayerService
             ->orderBy('tribe_changes.timestamp', 'DESC');
         
         //Execute queries
-        $count = $changes->count();
-        $changes = $changes->skip($offset)->take($items)->get();
-
-        return array('total' => $count, 'data' => $changes);
+        return $changes->paginate($items, ['*'], 'page', $page)->toArray();
     }
 
     /**

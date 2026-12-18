@@ -31,7 +31,7 @@ class VillagesControllerTest extends HttpTestCase
     }
 
     #[DataProvider('paging')]
-    public function test_global_conquers_calls_service(string $query, string $filter, int $offset, int $items): void
+    public function test_global_conquers_calls_service(string $query, string $filter, int $page, int $items): void
     {
         $service = $this->spyService(VillageService::class);
 
@@ -40,7 +40,7 @@ class VillagesControllerTest extends HttpTestCase
 
         $service->shouldHaveReceived('global_conquers')
             ->once()
-            ->with('en109', $filter, $offset, $items);
+            ->with('en109', $filter, $page, $items);
     }
 
     #[DataProvider('views')]
@@ -60,10 +60,10 @@ class VillagesControllerTest extends HttpTestCase
         return [
             'default' => ['id=7', 'overview', [7]],
             'overview' => ['id=7&view=overview', 'overview', [7]],
-            'history' => ['id=7&view=history', 'history', [7, 0, 12]],
-            'history second page of 25' => ['id=7&view=history&page=2&items=25', 'history', [7, 25, 25]],
-            'conquers' => ['id=7&view=conquers', 'conquers', [7, '%%', 0, 12]],
-            'conquers third page with filter' => ['id=7&view=conquers&page=3&filter=ab', 'conquers', [7, '%ab%', 24, 12]],
+            'history' => ['id=7&view=history', 'history', [7, 1, 12]],
+            'history second page of 25' => ['id=7&view=history&page=2&items=25', 'history', [7, 2, 25]],
+            'conquers' => ['id=7&view=conquers', 'conquers', [7, '%%', 1, 12]],
+            'conquers third page with filter' => ['id=7&view=conquers&page=3&filter=ab', 'conquers', [7, '%ab%', 3, 12]],
             'name' => ['id=7&view=name', 'name', [7]],
         ];
     }

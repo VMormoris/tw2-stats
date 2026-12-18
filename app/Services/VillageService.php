@@ -16,11 +16,11 @@ class VillageService
      * Getter for a subset of all conquers in the world
      * @param string $world Name of the world we are intrested
      * @param string $filter The filter that will be use to check for matching village, player or tribe name
-     * @param int $offset Number of last conquered villages that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of last conquered villages that will be showned on the table
      * @return array json object containing the conquers records
      */
-    public function global_conquers(string $world, string $filter, int $offset, int $items)
+    public function global_conquers(string $world, string $filter, int $page, int $items)
     {
         //"Prepare" global conquers queries
         $conquers = Conquer::where('conquers.wid', $world)->select(
@@ -51,10 +51,7 @@ class VillageService
             ->orderBy('conquers.id', 'ASC');
 
         //Execute queries
-        $count = $conquers->count();
-        $conquers = $conquers->skip($offset)->take($items)->get();
-
-        return array('total' => $count, 'data' => $conquers);
+        return $conquers->paginate($items, ['*'], 'page', $page)->toArray();
     }
 
     /**
@@ -90,11 +87,11 @@ class VillageService
      * Getter for a subset of village's history
      * @param string $world Name of the world we are intrested
      * @param int $id Village's id
-     * @param int $offset Number of history records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of history records that will be returned
      * @return array json object containing records of village's history
      */
-    public function history(string $world, int $id, int $offset, int $items): array
+    public function history(string $world, int $id, int $page, int $items): array
     {
         //"Prepare" query for village's history
         $history = VillageHistory::where('villages_history.wid', $world)->select(
@@ -110,7 +107,7 @@ class VillageService
         
         //Execute query
         $count = $history->count();
-        $history = $history->skip($offset)->take($items + 1)->get();
+        $history = $history->skip(($page - 1) * $items)->take($items + 1)->get();
 
         return array('total' => $count, 'data' => $history);
     }
@@ -120,11 +117,11 @@ class VillageService
      * @param string $world Name of the world that we are intrested for
      * @param int $id Village's id
      * @param string $filter Filter for to check for matching village's, player's or tribe's name
-     * @param int $offset Number of records that will be skipped
+     * @param int $page Number of the page that will be returned
      * @param int $items Number of records that will be returned
      * @return array json object containing village's conquers
      */
-    public function conquers(string $world, int $id, string $filter, int $offset, int $items)
+    public function conquers(string $world, int $id, string $filter, int $page, int $items)
     {        
         //"Prepare" village's conquers query
         $conquers = Conquer::where('conquers.wid', $world)->select(
@@ -147,10 +144,7 @@ class VillageService
             ->orderBy('conquers.id', 'ASC');
         
         //Execute queries
-        $count = $conquers->count();
-        $conquers = $conquers->skip($offset)->take($items)->get();
-
-        return array('total' => $count, 'data' => $conquers);
+        return $conquers->paginate($items, ['*'], 'page', $page)->toArray();
     }
 
     /**
