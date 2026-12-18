@@ -182,7 +182,9 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         return [
             'ofWorld, village' => ['ofWorld', [], 'camp', [3]],
-            'ofWorld, _ matches any character' => ['ofWorld', [], 'fort_one', [7, 2, 1]],
+            'ofWorld, _ matches literally' => ['ofWorld', [], 'fort_one', [7, 1]],
+            'ofWorld, % matches literally' => ['ofWorld', [], '%', []],
+            'ofWorld, \\ matches literally' => ['ofWorld', [], 'fort\\_one', []],
             'ofWorld, case' => ['ofWorld', [], 'Camp', []],
             'ofWorld, players' => ['ofWorld', [], 'bob', [4]],
             'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 3, 2]],

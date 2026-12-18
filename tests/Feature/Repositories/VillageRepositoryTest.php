@@ -113,8 +113,10 @@ class VillageRepositoryTest extends RepositoryTestCase
 
         $this->assertSame([100], $ids('fort'));
         $this->assertSame([], $ids('Fort'));
-        // _ matches any character
-        $this->assertSame([101, 102], $ids('beta_t'));
+        // %, _ and \ match literally
+        $this->assertSame([101], $ids('beta_t'));
+        $this->assertSame([], $ids('%'));
+        $this->assertSame([], $ids('beta\\_t'));
         $page = $this->repository->$method(self::WORLD, $id, 'zzz', 1, 12);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());

@@ -147,8 +147,10 @@ class TribeRepositoryTest extends RepositoryTestCase
 
         $this->assertSame([1], $ids('alpha'));
         $this->assertSame([], $ids('Alpha'));
-        // _ matches any character
-        $this->assertSame([2, 3], $ids('be_ta'));
+        // %, _ and \ match literally
+        $this->assertSame([2], $ids('be_ta'));
+        $this->assertSame([], $ids('%'));
+        $this->assertSame([], $ids('be\\_ta'));
         $page = $this->repository->leaderboard(self::WORLD, 'zzz', 1, 12);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());

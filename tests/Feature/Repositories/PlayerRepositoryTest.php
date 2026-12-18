@@ -165,8 +165,10 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
         $this->assertSame([10], $ids('ann'));
         $this->assertSame([], $ids('Ann'));
-        // _ matches any character
-        $this->assertSame([11, 12], $ids('bo_b'));
+        // %, _ and \ match literally
+        $this->assertSame([11], $ids('bo_b'));
+        $this->assertSame([], $ids('%'));
+        $this->assertSame([], $ids('bo\\_b'));
         $page = $this->repository->$method(self::WORLD, ...$args, ...['zzz', 1, 12]);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());

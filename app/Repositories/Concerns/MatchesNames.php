@@ -6,10 +6,10 @@ trait MatchesNames
 {
     /**
      * @param string $text Text to look for
-     * @return string LIKE pattern matching names that contain the text
+     * @return string LIKE pattern matching names that contain the text, with %, _ and \ in it matched literally
      */
     private function contains(string $text): string
     {
-        return '%' . $text . '%';
+        return '%' . addcslashes($text, '\\%_') . '%';
     }
 }
