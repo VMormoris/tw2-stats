@@ -19,13 +19,16 @@ class EnsureWorldExistsTest extends HttpTestCase
 
     public function test_known_world_passes(): void
     {
-        $this->mock(PlayerService::class)->shouldReceive('leaderboard')->once()->andReturn([]);
+        $service = $this->spyService(PlayerService::class);
 
         $this->get('/api/en109/players')->assertOk();
+
+        $service->shouldHaveReceived('leaderboard')->once();
     }
 
     public function test_privacy_page_is_not_a_world(): void
     {
+        // Strict mock: any call to the service fails the request
         $this->mock(WorldService::class);
 
         $this->get('/privacy')->assertOk()->assertViewIs('privacy');

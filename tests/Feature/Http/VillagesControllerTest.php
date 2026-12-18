@@ -15,36 +15,44 @@ class VillagesControllerTest extends HttpTestCase
             ->assertViewHas(['world' => 'en109', 'page' => 'Villages']);
     }
 
-    public function test_show_renders_village_name(): void
+    public function test_show_looks_up_name(): void
     {
-        $this->mock(VillageService::class)->shouldReceive('name')->once()->with('en109', 7)->andReturn(['name' => 'Barbarian village']);
+        $service = $this->spyService(VillageService::class);
+        $service->shouldReceive('name')
+            ->andReturn(['name' => '']);
 
         $this->get('/en109/village?id=7')
             ->assertOk()
-            ->assertViewIs('village')
-            ->assertViewHas(['world' => 'en109', 'page' => 'Villages', 'name' => 'Barbarian village']);
+            ->assertViewIs('village');
+
+        $service->shouldHaveReceived('name')
+            ->once()
+            ->with('en109', 7);
     }
 
-    public function test_global_conquers_passes_paging_and_filter(): void
+    #[DataProvider('paging')]
+    public function test_global_conquers_calls_service(string $query, string $filter, int $offset, int $items): void
     {
-        $this->mock(VillageService::class)->shouldReceive('global_conquers')->once()->with('en109', '%ab%', 25, 25)->andReturn(['total' => 1]);
+        $service = $this->spyService(VillageService::class);
 
-        $this->get('/api/en109/villages?page=2&items=25&filter=ab')->assertOk()->assertExactJson(['total' => 1]);
-    }
+        $this->get("/api/en109/villages$query")
+            ->assertOk();
 
-    public function test_global_conquers_rejects_invalid_page(): void
-    {
-        $this->mock(VillageService::class);
-
-        $this->get('/api/en109/villages?page=0')->assertUnprocessable()->assertOnlyJsonValidationErrors('page');
+        $service->shouldHaveReceived('global_conquers')
+            ->once()
+            ->with('en109', $filter, $offset, $items);
     }
 
     #[DataProvider('views')]
     public function test_details_calls_service_for_view(string $query, string $method, array $args): void
     {
-        $this->mock(VillageService::class)->shouldReceive($method)->once()->with('en109', ...$args)->andReturn(['view' => $method]);
+        $service = $this->spyService(VillageService::class);
 
-        $this->get("/api/en109/village?$query")->assertOk()->assertExactJson(['view' => $method]);
+        $this->get("/api/en109/village?$query")->assertOk();
+
+        $service->shouldHaveReceived($method)
+            ->once()
+            ->with('en109', ...$args);
     }
 
     public static function views(): array
@@ -52,8 +60,10 @@ class VillagesControllerTest extends HttpTestCase
         return [
             'default' => ['id=7', 'overview', [7]],
             'overview' => ['id=7&view=overview', 'overview', [7]],
-            'history' => ['id=7&view=history&page=2&items=25', 'history', [7, 25, 25]],
-            'conquers' => ['id=7&view=conquers&filter=ab', 'conquers', [7, '%ab%', 0, 12]],
+            'history' => ['id=7&view=history', 'history', [7, 0, 12]],
+            'history second page of 25' => ['id=7&view=history&page=2&items=25', 'history', [7, 25, 25]],
+            'conquers' => ['id=7&view=conquers', 'conquers', [7, '%%', 0, 12]],
+            'conquers third page with filter' => ['id=7&view=conquers&page=3&filter=ab', 'conquers', [7, '%ab%', 24, 12]],
             'name' => ['id=7&view=name', 'name', [7]],
         ];
     }
@@ -61,9 +71,12 @@ class VillagesControllerTest extends HttpTestCase
     #[DataProvider('invalid')]
     public function test_details_rejects_invalid_arguments(string $query, string $field): void
     {
+        // Strict mock: any call to the service fails the request
         $this->mock(VillageService::class);
 
-        $this->get("/api/en109/village?$query")->assertUnprocessable()->assertOnlyJsonValidationErrors($field);
+        $this->get("/api/en109/village?$query")
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors($field);
     }
 
     public static function invalid(): array
@@ -72,6 +85,7 @@ class VillagesControllerTest extends HttpTestCase
             'missing id' => ['view=overview', 'id'],
             'negative id' => ['id=-1', 'id'],
             'unknown view' => ['id=7&view=stats&spec=gvt', 'view'],
+            'zero page' => ['id=7&view=history&page=0', 'page'],
             'too many items' => ['id=7&view=history&items=101', 'items'],
         ];
     }

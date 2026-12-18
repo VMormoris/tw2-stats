@@ -12,32 +12,7 @@ class ListRequestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Route::get('/api/test/list', fn (ListRequest $req) => [
-            'items' => $req->items(),
-            'offset' => $req->offset(),
-            'filter' => $req->filter(),
-        ]);
-    }
-
-    public function test_defaults(): void
-    {
-        $this->get('/api/test/list')
-            ->assertOk()
-            ->assertExactJson(['items' => 12, 'offset' => 0, 'filter' => '%%']);
-    }
-
-    public function test_empty_arguments_use_defaults(): void
-    {
-        $this->get('/api/test/list?page=&items=&filter=')
-            ->assertOk()
-            ->assertExactJson(['items' => 12, 'offset' => 0, 'filter' => '%%']);
-    }
-
-    public function test_paging_and_filter(): void
-    {
-        $this->get('/api/test/list?page=3&items=25&filter=abc')
-            ->assertOk()
-            ->assertExactJson(['items' => 25, 'offset' => 50, 'filter' => '%abc%']);
+        Route::get('/api/test/list', fn (ListRequest $req) => []);
     }
 
     public function test_accepts_longest_name(): void

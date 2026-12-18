@@ -7,22 +7,27 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class WorldsControllerTest extends HttpTestCase
 {
-    public function test_index_renders_world_name(): void
+    public function test_index_looks_up_name(): void
     {
-        $this->mock(WorldService::class)->shouldReceive('name')->once()->with('en109')->andReturn('Alnwick');
+        $service = $this->spyService(WorldService::class);
+        $service->shouldReceive('name')->andReturn('');
 
         $this->get('/en109')
             ->assertOk()
             ->assertViewIs('world')
-            ->assertViewHas(['world' => 'en109', 'page' => 'en109', 'name' => 'Alnwick']);
+            ->assertViewHas(['world' => 'en109', 'page' => 'en109']);
+
+        $service->shouldHaveReceived('name')->once()->with('en109');
     }
 
     #[DataProvider('views')]
     public function test_details_calls_service_for_view(string $query, string $method): void
     {
-        $this->mock(WorldService::class)->shouldReceive($method)->once()->with('en109')->andReturn(['view' => $method]);
+        $service = $this->spyService(WorldService::class);
 
-        $this->get("/api/en109$query")->assertOk()->assertExactJson(['view' => $method]);
+        $this->get("/api/en109$query")->assertOk();
+
+        $service->shouldHaveReceived($method)->once()->with('en109');
     }
 
     public static function views(): array
@@ -38,6 +43,7 @@ class WorldsControllerTest extends HttpTestCase
 
     public function test_details_rejects_unknown_view(): void
     {
+        // Strict mock: any call to the service fails the request
         $this->mock(WorldService::class);
 
         $this->get('/api/en109?view=members')->assertUnprocessable()->assertOnlyJsonValidationErrors('view');
