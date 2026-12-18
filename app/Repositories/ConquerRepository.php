@@ -439,83 +439,7 @@ class ConquerRepository
      */
     public function playerVsTribeGains(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes the player conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvt_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevtid AS tid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nextpid = :id
-         *       GROUP BY prevtid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvt_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvt_gains AS (...)
-         *   SELECT pvt_gains.num AS num, tr.id AS id, tr.name AS name, pvt_gains.gains AS gains
-         *   FROM pvt_gains
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvt_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_gains.gains) AS gains
-         *   FROM pvt_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvt_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevtid AS tid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nextpid', '=', $id)
-            ->groupBy('prevtid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('pvt_gains')
-        ->select(
-            'pvt_gains.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'pvt_gains.gains AS gains'
-        )->withExpression('pvt_gains', $pvt_gains)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('pvt_gains')->withExpression('pvt_gains', $pvt_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvt_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvt_gains.gains) AS gains
-                    ')
-                )->withExpression('pvt_gains', $pvt_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'pvt_gains', 'nextpid', 'prevtid');
     }
 
     /**
@@ -525,83 +449,7 @@ class ConquerRepository
      */
     public function playerVsTribeLosses(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes that conquered the player's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvt_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nexttid AS tid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevpid = :id
-         *       GROUP BY nexttid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvt_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvt_losses AS (...)
-         *   SELECT pvt_losses.num AS num, tr.id AS id, tr.name AS name, pvt_losses.losses AS losses
-         *   FROM pvt_losses
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvt_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_losses.losses) AS losses
-         *   FROM pvt_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvt_losses = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nexttid AS tid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevpid', '=', $id)
-            ->groupBy('nexttid')
-            ->orderBy('losses', 'DESC');
-
-        $best6 = DB::table('pvt_losses')
-        ->select(
-            'pvt_losses.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'pvt_losses.losses AS losses'
-        )->withExpression('pvt_losses', $pvt_losses)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-            $total = DB::table('pvt_losses')->withExpression('pvt_losses', $pvt_losses)->count();
-            if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvt_losses')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvt_losses.losses) AS losses
-                    ')
-                )->withExpression('pvt_losses', $pvt_losses)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'pvt_losses', 'prevpid', 'nexttid');
     }
 
     /**
@@ -611,83 +459,7 @@ class ConquerRepository
      */
     public function playerVsPlayerGains(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players the player conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvp_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevpid AS pid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nextpid = :id
-         *       GROUP BY prevpid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvp_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvp_gains AS (...)
-         *   SELECT pvp_gains.num AS num, pl.id AS id, pl.name AS name, pvp_gains.gains AS gains
-         *   FROM pvp_gains
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvp_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvp_gains.gains) AS gains
-         *   FROM pvp_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-        
-        $pvp_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevpid AS pid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nextpid', '=', $id)
-            ->groupBy('prevpid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('pvp_gains')
-            ->select(
-                'pvp_gains.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'pvp_gains.gains AS gains'
-            )->withExpression('pvp_gains', $pvp_gains)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
-                ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('pvp_gains')->withExpression('pvp_gains', $pvp_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvp_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvp_gains.gains) AS gains
-                    ')
-                )->withExpression('pvp_gains', $pvp_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'pvp_gains', 'nextpid', 'prevpid');
     }
 
     /**
@@ -697,83 +469,7 @@ class ConquerRepository
      */
     public function playerVsPlayerLosses(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players that conquered the player's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH pvp_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nextpid AS pid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevpid = :id
-         *       GROUP BY nextpid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM pvp_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH pvp_losses AS (...)
-         *   SELECT pvp_losses.num AS num, pl.id AS id, pl.name AS name, pvp_losses.losses AS losses
-         *   FROM pvp_losses
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH pvp_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvp_losses.losses) AS losses
-         *   FROM pvp_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $pvp_losses = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nextpid AS pid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevpid', '=', $id)
-            ->groupBy('nextpid')
-            ->orderBy('losses', 'DESC');
-        
-        $best6 = DB::table('pvp_losses')
-            ->select(
-                'pvp_losses.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'pvp_losses.losses AS losses'
-            )->withExpression('pvp_losses', $pvp_losses)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
-                ->whereBetween('num', [1, 6]);
-
-        $total = DB::table('pvp_losses')->withExpression('pvp_losses', $pvp_losses)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('pvp_losses')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(pvp_losses.losses) AS losses
-                    ')
-                )->withExpression('pvp_losses', $pvp_losses)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'pvp_losses', 'prevpid', 'nextpid');
     }
 
     /**
@@ -783,83 +479,7 @@ class ConquerRepository
      */
     public function tribeVsTribeGains(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes the tribe conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH tvt_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevtid AS tid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nexttid = :id
-         *       GROUP BY prevtid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM tvt_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH tvt_gains AS (...)
-         *   SELECT tvt_gains.num AS num, tr.id AS id, tr.name AS name, tvt_gains.gains AS gains
-         *   FROM tvt_gains
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH tvt_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(tvt_gains.gains) AS gains
-         *   FROM tvt_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $tvt_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevtid AS tid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nexttid', '=', $id)
-            ->groupBy('prevtid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('tvt_gains')
-        ->select(
-            'tvt_gains.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'tvt_gains.gains AS gains'
-        )->withExpression('tvt_gains', $tvt_gains)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('tvt_gains')->withExpression('tvt_gains', $tvt_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('tvt_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(tvt_gains.gains) AS gains
-                    ')
-                )->withExpression('tvt_gains', $tvt_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'tvt_gains', 'nexttid', 'prevtid');
     }
 
     /**
@@ -869,83 +489,7 @@ class ConquerRepository
      */
     public function tribeVsTribeLosses(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the tribes that conquered the tribe's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH tvt_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nexttid AS tid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevtid = :id
-         *       GROUP BY nexttid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM tvt_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH tvt_losses AS (...)
-         *   SELECT tvt_losses.num AS num, tr.id AS id, tr.name AS name, tvt_losses.losses AS losses
-         *   FROM tvt_losses
-         *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH tvt_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(tvt_losses.losses) AS losses
-         *   FROM tvt_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-
-        $tvt_losses = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nexttid AS tid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevtid', '=', $id)
-            ->groupBy('nexttid')
-            ->orderBy('losses', 'DESC');
-
-        $best6 = DB::table('tvt_losses')
-        ->select(
-            'tvt_losses.num AS num',
-            'tr.id AS id',
-            'tr.name AS name',
-            'tvt_losses.losses AS losses'
-        )->withExpression('tvt_losses', $tvt_losses)
-            ->join('tribes AS tr', fn ($join) => $join->on('tr.id', '=', 'tid')->where('tr.wid', '=', $world))
-            ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('tvt_losses')->withExpression('tvt_losses', $tvt_losses)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('tvt_losses')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(tvt_losses.losses) AS losses
-                    ')
-                )->withExpression('tvt_losses', $tvt_losses)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'tvt_losses', 'prevtid', 'nexttid');
     }
 
     /**
@@ -955,83 +499,7 @@ class ConquerRepository
      */
     public function tribeVsPlayerGains(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players the tribe conquered villages from by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH tvp_gains AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           prevpid AS pid,
-         *           COUNT(*) AS gains
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND nexttid = :id
-         *       GROUP BY prevpid
-         *       ORDER BY gains DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM tvp_gains" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH tvp_gains AS (...)
-         *   SELECT tvp_gains.num AS num, pl.id AS id, pl.name AS name, tvp_gains.gains AS gains
-         *   FROM tvp_gains
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH tvp_gains AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(tvp_gains.gains) AS gains
-         *   FROM tvp_gains
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
-        
-        $tvp_gains = Conquer::where('conquers.wid', $world)->select(
-            DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'prevpid AS pid',
-            DB::raw('COUNT(*) AS gains')
-        )->where('nexttid', '=', $id)
-            ->groupBy('prevpid')
-            ->orderBy('gains', 'DESC');
-
-        $best6 = DB::table('tvp_gains')
-            ->select(
-                'tvp_gains.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'tvp_gains.gains AS gains'
-            )->withExpression('tvp_gains', $tvp_gains)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
-                ->whereBetween('num', [1, 6]);
-        
-        $total = DB::table('tvp_gains')->withExpression('tvp_gains', $tvp_gains)->count();
-        if($total<=6)
-            $result = $best6->orderBy('num');
-        else
-        {
-            $result = DB::table('tvp_gains')
-                ->select(
-                    DB::raw('
-                        7 AS num,
-                        0 AS id,
-                        \'Other\' AS name,
-                        SUM(tvp_gains.gains) AS gains
-                    ')
-                )->withExpression('tvp_gains', $tvp_gains)
-                    ->where('num', '>', 6)
-                    ->union($best6)
-                    ->orderBy('num');
-        }
-
-        return $result->get();
+        return $this->stats($world, $id, 'tvp_gains', 'nexttid', 'prevpid');
     }
 
     /**
@@ -1041,77 +509,93 @@ class ConquerRepository
      */
     public function tribeVsPlayerLosses(string $world, int $id): Collection
     {
-        /**
-         * Actual queries we want to execute, with :world and :id the bound values.
-         * Ranks the players that conquered the tribe's villages by number of conquers
-         * (one CTE row each):
-         *
-         *   WITH tvp_losses AS
-         *   (
-         *       SELECT
-         *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
-         *           nextpid AS pid,
-         *           COUNT(*) AS losses
-         *       FROM conquers
-         *       WHERE conquers.wid = :world AND prevtid = :id
-         *       GROUP BY nextpid
-         *       ORDER BY losses DESC
-         *   )
-         *
-         * A separate "SELECT COUNT(*) FROM tvp_losses" (with the same CTE) gives the number of rows.
-         *
-         * With 6 rows or fewer, the best 6 are the result:
-         *   WITH tvp_losses AS (...)
-         *   SELECT tvp_losses.num AS num, pl.id AS id, pl.name AS name, tvp_losses.losses AS losses
-         *   FROM tvp_losses
-         *   INNER JOIN players AS pl ON pl.id = pid AND pl.wid = :world
-         *   WHERE num BETWEEN 1 AND 6
-         *   ORDER BY num;
-         *
-         * With more than 6, the remaining rows are summed into an "Other" row,
-         * used as the first UNION operand (each side has its own copy of the CTE).
-         * The final ORDER BY num puts "Other" after the best 6:
-         *   WITH tvp_losses AS (...)
-         *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(tvp_losses.losses) AS losses
-         *   FROM tvp_losses
-         *   WHERE num > 6
-         *   UNION
-         *   <the best 6 query above, without its ORDER BY>
-         *   ORDER BY num;
-         */
+        return $this->stats($world, $id, 'tvp_losses', 'prevtid', 'nextpid');
+    }
 
-        $tvp_losses = Conquer::where('conquers.wid', $world)->select(
+    /**
+     * Ranks the counterparts of a player or tribe by number of conquers.
+     * Actual queries we want to execute, with :world and :id the bound values,
+     * for example with $name = 'pvt_gains', $subject = 'nextpid' and $counterpart = 'prevtid'
+     * (one CTE row per tribe the player conquered villages from):
+     *
+     *   WITH pvt_gains AS
+     *   (
+     *       SELECT
+     *           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num,
+     *           prevtid AS tid,
+     *           COUNT(*) AS gains
+     *       FROM conquers
+     *       WHERE conquers.wid = :world AND nextpid = :id
+     *       GROUP BY prevtid
+     *       ORDER BY gains DESC
+     *   )
+     *
+     * A separate "SELECT COUNT(*) FROM pvt_gains" (with the same CTE) gives the number of rows.
+     *
+     * With 6 rows or fewer, the best 6 are the result:
+     *   WITH pvt_gains AS (...)
+     *   SELECT pvt_gains.num AS num, tr.id AS id, tr.name AS name, pvt_gains.gains AS gains
+     *   FROM pvt_gains
+     *   INNER JOIN tribes AS tr ON tr.id = tid AND tr.wid = :world
+     *   WHERE num BETWEEN 1 AND 6
+     *   ORDER BY num;
+     *
+     * With more than 6, the remaining rows are summed into an "Other" row,
+     * used as the first UNION operand (each side has its own copy of the CTE).
+     * The final ORDER BY num puts "Other" after the best 6:
+     *   WITH pvt_gains AS (...)
+     *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_gains.gains) AS gains
+     *   FROM pvt_gains
+     *   WHERE num > 6
+     *   UNION
+     *   <the best 6 query above, without its ORDER BY>
+     *   ORDER BY num;
+     *
+     * @param string $world Name of the world (in game ID)
+     * @param int $id Player's or tribe's id
+     * @param string $name CTE name, ending in _gains or _losses (also the name of the count column)
+     * @param string $subject Column matched against $id
+     * @param string $counterpart Column grouped by: a tribe (...tid) or player (...pid) id
+     * @return Collection The best 6 counterparts by number of conquers, and the rest summed up as "Other"
+     */
+    private function stats(string $world, int $id, string $name, string $subject, string $counterpart): Collection
+    {
+        $value = substr($name, strpos($name, '_') + 1);
+        $key = substr($counterpart, -3);
+        [$table, $alias] = $key === 'tid' ? ['tribes', 'tr'] : ['players', 'pl'];
+
+        $cte = Conquer::where('conquers.wid', $world)->select(
             DB::raw('ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS num'),
-            'nextpid AS pid',
-            DB::raw('COUNT(*) AS losses')
-        )->where('prevtid', '=', $id)
-            ->groupBy('nextpid')
-            ->orderBy('losses', 'DESC');
-        
-        $best6 = DB::table('tvp_losses')
+            "$counterpart AS $key",
+            DB::raw("COUNT(*) AS $value")
+        )->where($subject, '=', $id)
+            ->groupBy($counterpart)
+            ->orderBy($value, 'DESC');
+
+        $best6 = DB::table($name)
             ->select(
-                'tvp_losses.num AS num',
-                'pl.id AS id',
-                'pl.name AS name',
-                'tvp_losses.losses AS losses'
-            )->withExpression('tvp_losses', $tvp_losses)
-                ->join('players AS pl', fn ($join) => $join->on('pl.id', '=', 'pid')->where('pl.wid', '=', $world))
+                "$name.num AS num",
+                "$alias.id AS id",
+                "$alias.name AS name",
+                "$name.$value AS $value"
+            )->withExpression($name, $cte)
+                ->join("$table AS $alias", fn ($join) => $join->on("$alias.id", '=', $key)->where("$alias.wid", '=', $world))
                 ->whereBetween('num', [1, 6]);
 
-        $total = DB::table('tvp_losses')->withExpression('tvp_losses', $tvp_losses)->count();
+        $total = DB::table($name)->withExpression($name, $cte)->count();
         if($total<=6)
             $result = $best6->orderBy('num');
         else
         {
-            $result = DB::table('tvp_losses')
+            $result = DB::table($name)
                 ->select(
-                    DB::raw('
+                    DB::raw("
                         7 AS num,
                         0 AS id,
-                        \'Other\' AS name,
-                        SUM(tvp_losses.losses) AS losses
-                    ')
-                )->withExpression('tvp_losses', $tvp_losses)
+                        'Other' AS name,
+                        SUM($name.$value) AS $value
+                    ")
+                )->withExpression($name, $cte)
                     ->where('num', '>', 6)
                     ->union($best6)
                     ->orderBy('num');
