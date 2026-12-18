@@ -23,8 +23,7 @@ class EnsureWorldExists
     public function handle(Request $request, Closure $next)
     {
         $world = $request->route('world');
-        // The privacy page is served by the /{world} route (see WorldsController)
-        if ($world !== null && $world !== 'privacy' && !in_array($world, $this->worlds(), true)) {
+        if ($world !== null && !in_array($world, $this->worlds(), true)) {
             abort(404);
         }
         return $next($request);

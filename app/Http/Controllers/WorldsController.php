@@ -2,53 +2,40 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\WorldDetailsRequest;
 use App\Services\WorldService;
+use Illuminate\Contracts\View\View;
 
 /**
  * Controller for handling Worlds io
  */
 class WorldsController extends Controller
 {
-    protected WorldService $service;
-
-    //Default Constructor
-    public function __construct() { $this->service = new WorldService; }
+    public function __construct(private WorldService $service) {}
 
     /**
-     * Creates an index pages for players
+     * Creates the page of a world
      * @param string $world Name of the world
-     * @return Illuminate\Contracts\View\View A view containing players' index page
+     * @return View A view containing the world's page
      */
-    public function index(string $world)
+    public function index(string $world): View
     {
-        if($world === 'privacy')//Privacy page is not actualy a world but it's the only exception in our case for the time being
-            return view('privacy', ['page' => 'privacy']);
-        
-        $name = $this->service->name($world);
-        return view('world', ['world' => $world, 'page' => $world, 'name' => $name]);
+        return view('world', ['world' => $world, 'page' => $world, 'name' => $this->service->name($world)]);
     }
 
-     /**
+    /**
      * Handles all api requests for world's details
      * @param string $world Name of the world
-     * @param Illuminate\Http\Request $req Object containing the http request that made to the server
+     * @param WorldDetailsRequest $req Validated view
      * @return array json object containing the apropriate response
      */
-    public function details(string $world, Request $req): array
+    public function details(string $world, WorldDetailsRequest $req): array
     {
-        //Parse all possible url arguments
-        $view = $req->input('view', 'overview');
-        //Respond according to the given view input
-        if($view === 'overview')
-            return $this->service->overview($world);
-        else if($view === 'tribes')
-            return $this->service->tribes($world);
-        else if($view === 'players')
-            return $this->service->players($world);
-        else if($view === 'villages')
-            return $this->service->villages($world);
-        else
-            return array('error' => 'Use of unrecognized view parameter');
+        return match ($req->view()) {
+            'overview' => $this->service->overview($world),
+            'tribes' => $this->service->tribes($world),
+            'players' => $this->service->players($world),
+            'villages' => $this->service->villages($world),
+        };
     }
 }
