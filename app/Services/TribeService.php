@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Models\Conquer;
-use App\Models\Player;
 use App\Models\Tribe;
 use App\Models\TribeHistory;
 use App\Repositories\History;
+use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
 
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TribeService
 {
-    public function __construct(private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
+    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -198,37 +198,12 @@ class TribeService
      */
     public function members(string $world, int $id, string $filter, int $page, int $items): array
     {
-        //"Prepare" query for tribe's members
-        $members = Player::where('players.wid', $world)->select(
-            'id',
-            'name',
-            'points',
-            'offbash', 'defbash', 'totalbash',
-            'rankno',
-            'villages',
-            'vp' 
-        )->where('tid', '=', $id)
-            ->where('nname', 'like', $filter)
-            ->orderBy('rankno', 'ASC');
-        
-        //Execute queries
-        $members = $members->paginate($items, ['*'], 'page', $page);
+        $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        //Yesterday's comparison values: every field is its own MAX over the values the
-        //player held from yesterday 00:00 to 23:00, the value carried in from before 00:00
-        //included, so the fields are not one snapshot
+        //Yesterday's comparison values, from the leaderboard's page
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $ids = DB::table('players')->select('id')->where('players.wid', $world)
-            ->where('nname', 'like', $filter)
-            ->where('id', '!=', 0)
-            ->orderBy('rankno', 'ASC')
-            ->forPage($page, $items);
-        $details = History::players($world)->held($ids, ['rankno', 'points', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
-            'pid AS id',
-            DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')
-        )->groupBy('pid')
-            ->get();
+        $details = $this->players->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
 
         return $members->toArray() + ['details' => $details];
     }

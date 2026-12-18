@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use App\Models\Conquer;
-use App\Models\Player;
-use App\Models\PlayerHistory;
-use App\Repositories\History;
+use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
 
@@ -16,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PlayerService
 {
-    public function __construct(private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
+    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages) {}
 
     /**
      * Getter for a subset of players' leaderboard
@@ -28,39 +26,12 @@ class PlayerService
      */
     public function leaderboard(string $world, string $filter, int $page, int $items): array
     {
-        //"Prepare" query for future use
-        $players = Player::where('players.wid', $world)->select(
-            'players.rankno',
-            'players.id',
-            'players.name AS name',
-            'players.tid', 'tribes.name AS tname',
-            'players.villages',
-            'players.points',
-            'players.offbash', 'players.defbash', 'players.totalbash',
-            'players.vp'
-        )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
-            ->where('players.id', '!=', 0)
-            ->where('players.nname', 'like', $filter)
-            ->orderBy('players.rankno', 'ASC');
-        
-        //Execute query and get the required results
-        $players = $players->paginate($items, ['*'], 'page', $page);
+        $players = $this->players->leaderboard($world, $filter, $page, $items);
 
-        //Yesterday's comparison values: every field is its own MAX over the values the
-        //player held from yesterday 00:00 to 23:00, the value carried in from before 00:00
-        //included, so the fields are not one snapshot
+        //Yesterday's comparison values
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $ids = DB::table('players')->select('id')->where('players.wid', $world)
-            ->where('nname', 'like', $filter)
-            ->where('id', '!=', 0)
-            ->orderBy('rankno', 'ASC')
-            ->forPage($page, $items);
-        $details = History::players($world)->held($ids, ['rankno', 'points', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
-            'pid AS id',
-            DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')
-        )->groupBy('pid')
-            ->get();
+        $details = $this->players->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
 
         return $players->toArray() + ['details' => $details];
     }
@@ -73,17 +44,7 @@ class PlayerService
      */
     public function overview(string $world, int $id): array
     {
-        //Basic players information
-        $player = Player::where('players.wid', $world)->select(
-            'players.rankno',
-            'players.name AS name',
-            'players.tid', 'tribes.name AS tname',
-            'players.points',
-            'players.villages',
-            'players.offbash', 'players.defbash', 'players.totalbash',
-            'players.vp'
-        )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
-            ->where('players.id', '=', $id)->get()[0];
+        $player = $this->players->overview($world, $id);
         
         //Extra information
         $player['tchanges'] = $this->tribeChanges->countMovesOfPlayer($world, $id);
@@ -94,14 +55,8 @@ class PlayerService
         //Get history data for graphs: the values at every hour of the past 3 days (the
         //last held value carried forward, up to the last dump the player was in) and,
         //for the villages, the values at the last 8 midnights
-        $history = History::players($world)->hourly([$id], [
-            'points',
-            'rankno',
-            'offbash', 'defbash', 'totalbash'
-        ], now()->subDays(3))
-            ->orderBy('timestamp')->get();
-
-        $villages = History::players($world)->daily($id, ['villages'], 8);
+        $history = $this->players->hourly($world, $id, now()->subDays(3));
+        $villages = $this->players->dailyVillages($world, $id);
 
         return array(
             'details' => $player,
@@ -122,22 +77,8 @@ class PlayerService
      */
     public function history(string $world, int $id, int $page, int $items): array
     {
-        //"Prepare" query for player's history
-        $history = PlayerHistory::where('players_history.wid', $world)->select(
-            'players_history.tid', 'tribes.name AS new tribe',
-            'players_history.villages',
-            'players_history.points',
-            'players_history.offbash', 'players_history.defbash', 'players_history.totalbash',
-            'players_history.rankno',
-            'players_history.vp',
-            'players_history.timestamp' 
-        )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players_history.tid')->where('tribes.wid', '=', $world))
-            ->where('players_history.pid', '=', $id)
-            ->orderBy('players_history.timestamp', 'DESC');
-        
-        //Execute query
-        $count = $history->count();
-        $history = $history->skip(($page - 1) * $items)->take($items + 1)->get();
+        $count = $this->players->countHistory($world, $id);
+        $history = $this->players->history($world, $id, ($page - 1) * $items, $items + 1);
 
         return array('total' => $count, 'data' => $history);
     }
@@ -690,7 +631,6 @@ class PlayerService
      */
     public function name(string $world, int $id)
     {
-        $result = Player::where('players.wid', $world)->select('name')->where('id', '=', $id)->get()[0];
-        return array('name' => $result['name']);
+        return array('name' => $this->players->name($world, $id));
     }
 }
