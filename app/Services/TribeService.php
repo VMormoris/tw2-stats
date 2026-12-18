@@ -9,6 +9,7 @@ use App\Models\TribeHistory;
 use App\Models\TribeChange;
 use App\Models\Village;
 use App\Models\VillageHistory;
+use App\Repositories\History;
 
 use Illuminate\Support\Facades\DB;
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Conquer;
 use App\Models\Village;
 use App\Models\VillageHistory;
+use App\Repositories\History;
 
 /**
  * Class for handling village logic on our app

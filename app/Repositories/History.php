@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Repositories;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * The SQL in the comments is what History::players() builds; tribes and
  * villages are the same with tid and vid.
+ *
+ * Only repositories use it: it returns builders for them to finish.
  */
 class History
 {

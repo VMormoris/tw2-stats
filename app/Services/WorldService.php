@@ -7,6 +7,7 @@ use App\Models\Tribe;
 use App\Models\Player;
 use App\Models\Village;
 use App\Models\World;
+use App\Repositories\History;
 
 use Illuminate\Support\Facades\DB;
 
