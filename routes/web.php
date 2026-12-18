@@ -21,6 +21,8 @@ Route::get('/', function () {
     return view('home', ['page' => 'Home']);
 });
 
+Route::view('/privacy', 'privacy', ['page' => 'privacy']);
+
 Route::get('/{world}/tribes', [TribesController::class, 'index']);
 Route::get('/{world}/tribe', [TribesController::class, 'show']);
 

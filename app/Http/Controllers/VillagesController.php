@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ListRequest;
+use App\Http\Requests\VillageDetailsRequest;
 use App\Services\VillageService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
@@ -10,82 +13,51 @@ use Illuminate\Http\Request;
  */
 class VillagesController extends Controller
 {
-    protected VillageService $service;
-    private string $page = 'Villages';
+    public function __construct(private VillageService $service) {}
 
-    //Default Contructor
-    public function __construct() { $this->service = new VillageService; }
-    
     /**
      * Creates an index pages for villages
      * @param string $world Name of the world
-     * @return Illuminate\Contracts\View\View A view containing villages' index page
+     * @return View A view containing villages' index page
      */
-    public function index(string $world) { return view('villages', ['world' => $world, 'page' => $this->page]); }
+    public function index(string $world): View { return view('villages', ['world' => $world, 'page' => 'Villages']); }
 
     /**
      * Creates a page for a specific village
      * @param string $world Name of the world
-     * @param Illuminate\Http\Request $req Object containing the http request that made to the server
-     * @return Illuminate\Contracts\View\View A view containing a page for specific village 
+     * @param Request $req Object containing the http request
+     * @return View A view containing a page for specific village
      */
-    public function show(string $world, Request $req)
+    public function show(string $world, Request $req): View
     {
-        $id = intval($req->input('id', 0));
-        $name = $this->service->name($world, $id)['name'];
-        return view('village', ['world' => $world, 'page' => $this->page, 'name' => $name ]);
+        $name = $this->service->name($world, $req->integer('id'))['name'];
+        return view('village', ['world' => $world, 'page' => 'Villages', 'name' => $name]);
     }
 
     /**
      * Handles request for a subset of world conquers
      * @param string $world Name of the world
-     * @param Illuminate\Http\Request $req Object containing the http request
-     * @return array json object conctaining the subset of wolrd conquers 
+     * @param ListRequest $req Validated paging and filter arguments
+     * @return array json object conctaining the subset of wolrd conquers
      */
-    public function global_conquers(string $world, Request $req): array
+    public function global_conquers(string $world, ListRequest $req): array
     {
-        //Parse all possible url arguments
-        $page = intval($req->input('page', 1));
-        $filter = $req->input('filter', '');
-        $items = intval($req->input('items', 12));
-
-        //Transform inputs
-        $filter = '%' . $filter . '%';
-        $offset = ($page - 1) * $items;
-
-        return $this->service->global_conquers($world, $filter, $offset, $items);
+        return $this->service->global_conquers($world, $req->filter(), $req->offset(), $req->items());
     }
 
     /**
      * Handles all api requests for village's details
      * @param string $world Name of the world
-     * @param Illuminate\Http\Request $req Object containing the http request that made to the server
+     * @param VillageDetailsRequest $req Validated view and its arguments
      * @return array json object containing the apropriate response
      */
-    public function details(string $world, Request $req): array
+    public function details(string $world, VillageDetailsRequest $req): array
     {
-        //Parse all possible url arguments
-        $view = $req->input('view', 'overview');
-        $id = intval($req->input('id', 0));
-        $page = intval($req->input('page', 1));
-        $filter = $req->input('filter', '');
-        $items = $req->input('items', 12);
-    
-        //Transforms inputs
-        $filter = '%' . $filter . '%';
-        $offset = ($page - 1) * $items;
-
-        //Respond according to the given view input
-        if($view === 'overview')
-            return $this->service->overview($world, $id);
-        else if($view === 'history')
-            return $this->service->history($world, $id, $offset, $items);
-        else if($view === 'conquers')
-            return $this->service->conquers($world, $id, $filter, $offset, $items);
-        else if($view === 'name')
-            return $this->service->name($world, $id);
-        else
-            return array('error' => 'Use of unrecognized view parameter');
+        return match ($req->view()) {
+            'overview' => $this->service->overview($world, $req->id()),
+            'history' => $this->service->history($world, $req->id(), $req->offset(), $req->items()),
+            'conquers' => $this->service->conquers($world, $req->id(), $req->filter(), $req->offset(), $req->items()),
+            'name' => $this->service->name($world, $req->id()),
+        };
     }
-
 }
