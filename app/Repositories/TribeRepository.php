@@ -91,7 +91,7 @@ class TribeRepository
             'villages',
             'offbash', 'defbash', 'totalbash',
             'vp'
-        )->where('id', '=', $id)->get()[0];
+        )->where('id', '=', $id)->first();
     }
 
     /**
@@ -197,5 +197,5 @@ class TribeRepository
      * @param int $id Tribe's id
      * @return string The tribe's name
      */
-    public function name(string $world, int $id): string { return Tribe::where('tribes.wid', $world)->select('name')->where('id', '=', $id)->get()[0]['name']; }
+    public function name(string $world, int $id): string { return Tribe::where('tribes.wid', $world)->where('id', '=', $id)->value('name'); }
 }

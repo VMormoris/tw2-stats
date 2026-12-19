@@ -90,7 +90,7 @@ class PlayerRepository
             'players.offbash', 'players.defbash', 'players.totalbash',
             'players.vp'
         )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
-            ->where('players.id', '=', $id)->get()[0];
+            ->where('players.id', '=', $id)->first();
     }
 
     /**
@@ -218,5 +218,5 @@ class PlayerRepository
      * @param int $id Player's id
      * @return ?string The player's name
      */
-    public function name(string $world, int $id): ?string { return Player::where('players.wid', $world)->select('name')->where('id', '=', $id)->get()[0]['name']; }
+    public function name(string $world, int $id): ?string { return Player::where('players.wid', $world)->where('id', '=', $id)->value('name'); }
 }

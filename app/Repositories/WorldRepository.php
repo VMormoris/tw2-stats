@@ -20,12 +20,12 @@ class WorldRepository
             'tribes', 'players', 'villages',
             'start', 'end'
         )->where('wid', '=', $world)
-            ->get()[0];
+            ->first();
     }
 
     /**
      * @param string $world Name of the world (in game ID)
      * @return string The world's actual name
      */
-    public function name(string $world): string { return World::on('tw2-stats')->select('name')->where('wid', '=', $world)->get()[0]['name']; }
+    public function name(string $world): string { return World::on('tw2-stats')->where('wid', '=', $world)->value('name'); }
 }
