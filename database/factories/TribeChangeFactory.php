@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\Tribe;
 use App\Models\TribeChange;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Tribe changes the player trigger can't record, e.g. one back into the same
- * tribe. Changing a player's tribe records the usual ones.
+ * A player joining another tribe: tribe changes are only recorded when a
+ * player's tribe changes
  * @extends Factory<TribeChange>
  */
 class TribeChangeFactory extends Factory
@@ -20,7 +21,7 @@ class TribeChangeFactory extends Factory
         return [
             'wid' => 'zz1',
             'prevtid' => 0,
-            'nexttid' => 0,
+            'nexttid' => fn (array $attributes) => Tribe::factory()->create(['wid' => $attributes['wid']])->id,
             'villages' => 0,
             'points' => 0,
             'offbash' => 0,

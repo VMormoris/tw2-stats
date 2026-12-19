@@ -21,7 +21,7 @@ class TribeChangeRepositoryTest extends RepositoryTestCase
     }
 
     /**
-     * Player 10 joins tribe 1 when inserted, moves to tribe 2, then rejoins tribe 2
+     * Player 10 joins tribe 1 when inserted, moves to tribe 2, then leaves it
      * @param string $world Name of the world
      * @param string $suffix Added to every name
      */
@@ -29,17 +29,17 @@ class TribeChangeRepositoryTest extends RepositoryTestCase
     {
         Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => "Alpha$suffix"]);
         Tribe::factory()->create(['wid' => $world, 'id' => 2, 'name' => "Beta$suffix"]);
-        // The trigger records 0 -> 1, then 1 -> 2
+        // The trigger records 0 -> 1, 1 -> 2, then 2 -> 0
         Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => "Ann$suffix", 'tid' => 1]);
         Player::where('wid', $world)->where('id', 10)->update(['tid' => 2, 'timestamp' => '2026-01-11 12:00:00']);
-        TribeChange::factory()->create(['wid' => $world, 'pid' => 10, 'prevtid' => 2, 'nexttid' => 2, 'timestamp' => '2026-01-12 12:00:00']);
+        Player::where('wid', $world)->where('id', 10)->update(['tid' => 0, 'timestamp' => '2026-01-12 12:00:00']);
         Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => "Bob$suffix"]);
     }
 
     public function test_of_player_lists_the_changes_newest_first_with_the_tribe_names(): void
     {
         $this->assertSame([
-            ['prevtid' => 2, 'old tribe' => 'Beta', 'nexttid' => 2, 'new tribe' => 'Beta', 'timestamp' => '2026-01-12 12:00:00'],
+            ['prevtid' => 2, 'old tribe' => 'Beta', 'nexttid' => 0, 'new tribe' => 'Not in tribe', 'timestamp' => '2026-01-12 12:00:00'],
             ['prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta', 'timestamp' => '2026-01-11 12:00:00'],
             ['prevtid' => 0, 'old tribe' => 'Not in tribe', 'nexttid' => 1, 'new tribe' => 'Alpha', 'timestamp' => '2026-01-10 12:00:00'],
         ], $this->rows($this->repository->ofPlayer(self::WORLD, 10, 1, 12), ['prevtid', 'old tribe', 'nexttid', 'new tribe', 'timestamp']));
@@ -65,7 +65,7 @@ class TribeChangeRepositoryTest extends RepositoryTestCase
             ['pid' => 10, 'player' => 'Ann', 'nexttid' => 1, 'new tribe' => 'Alpha', 'timestamp' => '2026-01-10 12:00:00'],
         ], $this->rows($this->repository->ofTribe(self::WORLD, 1, 1, 12), $columns));
         $this->assertSame([
-            ['pid' => 10, 'player' => 'Ann', 'nexttid' => 2, 'new tribe' => 'Beta', 'timestamp' => '2026-01-12 12:00:00'],
+            ['pid' => 10, 'player' => 'Ann', 'nexttid' => 0, 'new tribe' => 'Not in tribe', 'timestamp' => '2026-01-12 12:00:00'],
             ['pid' => 10, 'player' => 'Ann', 'nexttid' => 2, 'new tribe' => 'Beta', 'timestamp' => '2026-01-11 12:00:00'],
         ], $this->rows($this->repository->ofTribe(self::WORLD, 2, 1, 12), $columns));
     }
@@ -86,12 +86,12 @@ class TribeChangeRepositoryTest extends RepositoryTestCase
         $this->assertSame([], $page->items());
     }
 
-    public function test_counts_leave_out_changes_back_into_the_same_tribe(): void
+    public function test_counts_the_moves_of_a_player_or_tribe(): void
     {
-        $this->assertSame(2, $this->repository->countMovesOfPlayer(self::WORLD, 10));
+        $this->assertSame(3, $this->repository->countMovesOfPlayer(self::WORLD, 10));
         $this->assertSame(0, $this->repository->countMovesOfPlayer(self::WORLD, 11));
         $this->assertSame(2, $this->repository->countMovesOfTribe(self::WORLD, 1));
-        $this->assertSame(1, $this->repository->countMovesOfTribe(self::WORLD, 2));
+        $this->assertSame(2, $this->repository->countMovesOfTribe(self::WORLD, 2));
     }
 
     #[DataProvider('methods')]
