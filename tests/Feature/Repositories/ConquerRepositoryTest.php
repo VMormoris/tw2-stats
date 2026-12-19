@@ -29,8 +29,8 @@ class ConquerRepositoryTest extends RepositoryTestCase
      *  2. Ann takes 101 from Cid
      *  3. Cid takes 102 from Ann
      *  4. Ann takes 103 from Bob, inside Alpha
-     *  5. Ann takes her own village 104
-     *  6. Ann's village 105 turns barbarian
+     *  5. Ann takes 104 from Cid
+     *  6. Cid takes 105 from Bob
      *  7. Cid takes 100 from Ann
      * @param string $world Name of the world
      * @param string $suffix Added to every name
@@ -51,8 +51,8 @@ class ConquerRepositoryTest extends RepositoryTestCase
             [101, 'Fortxone', 20, 10, 2, 1],
             [102, 'Camp', 10, 20, 1, 2],
             [103, 'Keep', 11, 10, 1, 1],
-            [104, 'Tower', 10, 10, 1, 1],
-            [105, 'Ruin', 10, 0, 1, 0],
+            [104, 'Tower', 20, 10, 2, 1],
+            [105, 'Ruin', 11, 20, 1, 2],
             [100, 'Fort_One', 10, 20, 1, 2],
         ];
         foreach ($conquers as $i => [$vid, $name, $prevpid, $nextpid, $prevtid, $nexttid]) {
@@ -83,22 +83,22 @@ class ConquerRepositoryTest extends RepositoryTestCase
     public static function lists(): array
     {
         return [
-            'ofWorld' => ['ofWorld', [], [7, 4, 3, 2, 1]],
-            'ofPlayer' => ['ofPlayer', [10], [7, 4, 3, 2, 1]],
+            'ofWorld' => ['ofWorld', [], [7, 6, 5, 4, 3, 2, 1]],
+            'ofPlayer' => ['ofPlayer', [10], [7, 5, 4, 3, 2, 1]],
             'lossesOfPlayer' => ['lossesOfPlayer', [10], [7, 3]],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10], [4, 2, 1]],
-            'ofTribe' => ['ofTribe', [1], [7, 4, 3, 2, 1]],
-            'lossesOfTribe' => ['lossesOfTribe', [1], [7, 4, 3]],
-            'gainsOfTribe' => ['gainsOfTribe', [1], [4, 2, 1]],
+            'gainsOfPlayer' => ['gainsOfPlayer', [10], [5, 4, 2, 1]],
+            'ofTribe' => ['ofTribe', [1], [7, 6, 5, 4, 3, 2, 1]],
+            'lossesOfTribe' => ['lossesOfTribe', [1], [7, 6, 4, 3]],
+            'gainsOfTribe' => ['gainsOfTribe', [1], [5, 4, 2, 1]],
             'internalsOfTribe' => ['internalsOfTribe', [1], [4]],
         ];
     }
 
-    public function test_of_village_lists_the_takeovers_and_abandonments_without_self_conquers(): void
+    public function test_of_village_lists_the_takeovers(): void
     {
         $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
         $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
-        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
+        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
     }
 
     public function test_lists_order_conquers_at_the_same_time_by_insertion(): void
@@ -118,7 +118,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     }
 
     /**
-     * @param int $day 4 or 7
+     * @param int $day 4, 5 or 7
      * @return array Every column a list can return for the conquer of the day
      */
     private static function row(int $day): array
@@ -126,6 +126,8 @@ class ConquerRepositoryTest extends RepositoryTestCase
         return [
             4 => ['vid' => 103, 'name' => 'Keep', 'x' => 503, 'y' => 603, 'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 10, 'new owner' => 'Ann',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 400, 'timestamp' => '2026-01-04 12:00:00'],
+            5 => ['vid' => 104, 'name' => 'Tower', 'x' => 504, 'y' => 604, 'prevpid' => 20, 'old owner' => 'Cid', 'nextpid' => 10, 'new owner' => 'Ann',
+                'prevtid' => 2, 'old tribe' => 'Beta', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 500, 'timestamp' => '2026-01-05 12:00:00'],
             7 => ['vid' => 100, 'name' => 'Fort_One', 'x' => 500, 'y' => 600, 'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 20, 'new owner' => 'Cid',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta', 'points' => 700, 'timestamp' => '2026-01-07 12:00:00'],
         ][$day];
@@ -137,10 +139,10 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'ofWorld' => ['ofWorld', ['', 1, 12], 7, []],
             'ofPlayer' => ['ofPlayer', [10, '', 1, 12], 7, []],
             'lossesOfPlayer' => ['lossesOfPlayer', [10, '', 1, 12], 7, ['old owner']],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12], 4, ['new owner']],
+            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12], 5, ['new owner']],
             'ofTribe' => ['ofTribe', [1, '', 1, 12], 7, []],
             'lossesOfTribe' => ['lossesOfTribe', [1, '', 1, 12], 7, ['old tribe']],
-            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12], 4, ['new tribe']],
+            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12], 5, ['new tribe']],
             'internalsOfTribe' => ['internalsOfTribe', [1, '', 1, 12], 4, ['old tribe', 'new tribe']],
             'ofVillage' => ['ofVillage', [100, 1, 12], 7, ['vid']],
         ];
@@ -155,12 +157,12 @@ class ConquerRepositoryTest extends RepositoryTestCase
     public static function pages(): array
     {
         return [
-            'ofWorld' => ['ofWorld', [], 5],
-            'ofPlayer' => ['ofPlayer', [10], 5],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10], 3],
-            'ofTribe' => ['ofTribe', [1], 5],
-            'lossesOfTribe' => ['lossesOfTribe', [1], 3],
-            'gainsOfTribe' => ['gainsOfTribe', [1], 3],
+            'ofWorld' => ['ofWorld', [], 7],
+            'ofPlayer' => ['ofPlayer', [10], 6],
+            'gainsOfPlayer' => ['gainsOfPlayer', [10], 4],
+            'ofTribe' => ['ofTribe', [1], 7],
+            'lossesOfTribe' => ['lossesOfTribe', [1], 4],
+            'gainsOfTribe' => ['gainsOfTribe', [1], 4],
         ];
     }
 
@@ -186,34 +188,34 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'ofWorld, % matches literally' => ['ofWorld', [], '%', []],
             'ofWorld, \\ matches literally' => ['ofWorld', [], 'fort\\_one', []],
             'ofWorld, case' => ['ofWorld', [], 'Camp', []],
-            'ofWorld, players' => ['ofWorld', [], 'bob', [4]],
-            'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 3, 2]],
+            'ofWorld, players' => ['ofWorld', [], 'bob', [6, 4]],
+            'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 6, 5, 3, 2]],
             'ofWorld, none' => ['ofWorld', [], 'zzz', []],
-            'ofPlayer, players' => ['ofPlayer', [10], 'cid', [7, 3, 2]],
+            'ofPlayer, players' => ['ofPlayer', [10], 'cid', [7, 5, 3, 2]],
             'ofPlayer, not tribes' => ['ofPlayer', [10], 'beta', []],
             'lossesOfPlayer, new owner' => ['lossesOfPlayer', [10], 'cid', [7, 3]],
             'lossesOfPlayer, not old owner' => ['lossesOfPlayer', [10], 'ann', []],
             'gainsOfPlayer, old owner' => ['gainsOfPlayer', [10], 'bob', [4]],
             'gainsOfPlayer, not new owner' => ['gainsOfPlayer', [10], 'ann', []],
-            'ofTribe, tribes' => ['ofTribe', [1], 'beta', [7, 3, 2]],
-            'lossesOfTribe, new tribe' => ['lossesOfTribe', [1], 'beta', [7, 3]],
-            'lossesOfTribe, players' => ['lossesOfTribe', [1], 'bob', [4]],
-            'gainsOfTribe, old tribe' => ['gainsOfTribe', [1], 'beta', [2]],
+            'ofTribe, tribes' => ['ofTribe', [1], 'beta', [7, 6, 5, 3, 2]],
+            'lossesOfTribe, new tribe' => ['lossesOfTribe', [1], 'beta', [7, 6, 3]],
+            'lossesOfTribe, players' => ['lossesOfTribe', [1], 'bob', [6, 4]],
+            'gainsOfTribe, old tribe' => ['gainsOfTribe', [1], 'beta', [5, 2]],
             'gainsOfTribe, village' => ['gainsOfTribe', [1], 'keep', [4]],
             'internalsOfTribe, players' => ['internalsOfTribe', [1], 'bob', [4]],
             'internalsOfTribe, not tribes' => ['internalsOfTribe', [1], 'alpha', []],
         ];
     }
 
-    public function test_counts_include_self_conquers_and_abandonments(): void
+    public function test_counts_the_conquers_of_a_player_or_tribe(): void
     {
-        $this->assertSame([4, 4, 1, 0], [
+        $this->assertSame([2, 4, 2, 0], [
             $this->repository->countLostByPlayer(self::WORLD, 10),
             $this->repository->countGainedByPlayer(self::WORLD, 10),
             $this->repository->countLostByPlayer(self::WORLD, 11),
             $this->repository->countGainedByPlayer(self::WORLD, 11),
         ]);
-        $this->assertSame([5, 4, 2, 1, 2], [
+        $this->assertSame([4, 4, 1, 2, 3], [
             $this->repository->countLostByTribe(self::WORLD, 1),
             $this->repository->countGainedByTribe(self::WORLD, 1),
             $this->repository->countInternalOfTribe(self::WORLD, 1),
@@ -222,24 +224,24 @@ class ConquerRepositoryTest extends RepositoryTestCase
         ]);
     }
 
-    public function test_count_takeovers_of_village_leaves_out_self_conquers_and_abandonments(): void
+    public function test_count_takeovers_of_village(): void
     {
-        $this->assertSame([2, 0, 0], [
+        $this->assertSame([2, 1, 1], [
             $this->repository->countTakeoversOfVillage(self::WORLD, 100),
             $this->repository->countTakeoversOfVillage(self::WORLD, 104),
             $this->repository->countTakeoversOfVillage(self::WORLD, 105),
         ]);
     }
 
-    public function test_latest5_lists_every_kind_of_conquer_with_the_village_name(): void
+    public function test_latest5_lists_the_newest_conquers_with_the_village_name(): void
     {
         $latest = $this->repository->latest5(self::WORLD);
 
         $this->assertSame(['2026-01-07 12:00:00', '2026-01-06 12:00:00', '2026-01-05 12:00:00', '2026-01-04 12:00:00', '2026-01-03 12:00:00'], $latest->pluck('timestamp')->all());
         $this->assertSame([
             'vid' => 105, 'vname' => 'V105',
-            'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 0, 'new owner' => 'Barbarians',
-            'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 0, 'new tribe' => 'Not in tribe',
+            'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 20, 'new owner' => 'Cid',
+            'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta',
             'timestamp' => '2026-01-06 12:00:00',
         ], $latest[1]->toArray());
     }
@@ -322,7 +324,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
 
     public static function methods(): array
     {
-        // The stats subjects have a single counterpart, so the order is fixed
+        // The stats subjects' counterparts have distinct counts, so the order is fixed
         return [
             'ofWorld' => ['ofWorld', ['', 1, 12]],
             'ofPlayer' => ['ofPlayer', [10, '', 1, 12]],

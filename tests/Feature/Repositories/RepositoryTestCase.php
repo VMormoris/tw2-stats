@@ -26,10 +26,10 @@ abstract class RepositoryTestCase extends TestCase
     }
 
     /**
-     * Checks a list's pages of 2 against the list on one page: the last page is
-     * partial and the page after it is empty, with the same total
+     * Checks a list's pages of 2 against the list on one page: the last page
+     * holds the rest and the page after it is empty, with the same total
      * @param callable(int $page, int $items): LengthAwarePaginator $list The list
-     * @param int $total Number of rows in the list, odd
+     * @param int $total Number of rows in the list
      */
     protected function assertPages(callable $list, int $total): void
     {
@@ -40,7 +40,7 @@ abstract class RepositoryTestCase extends TestCase
         $last = intdiv($total + 1, 2);
         $page = $list($last, 2);
         $this->assertSame($total, $page->total());
-        $this->assertEquals(array_slice($all->items(), $total - 1), $page->items());
+        $this->assertEquals(array_slice($all->items(), ($last - 1) * 2), $page->items());
 
         $past = $list($last + 1, 2);
         $this->assertSame($total, $past->total());
