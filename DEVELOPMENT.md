@@ -67,6 +67,7 @@ sail npm ci # Installs all front-end dependencies from scratch
 sail npm run build # Builds the front-end assets
 sail npm run dev # Starts the vite development server, with hot reload
 sail test # Runs the tests
+sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh # Creates the tests' database again, e.g. after a schema change
 sail exec -u postgres db psql -d tw2-stats # Opens psql as the postgres superuser
 sail --profile dumper up -d # Starts the dumper too (needs docker/dumper/accounts.json)
 sail build --no-cache # Rebuilds the app image, e.g. after a Sail update

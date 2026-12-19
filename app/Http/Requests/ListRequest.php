@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 /**
  * Validates the paging and filtering arguments shared by every list endpoint
@@ -28,12 +29,12 @@ class ListRequest extends FormRequest
     public function items(): int { return (int) ($this->validated('items') ?? 12); }
 
     /**
-     * @return int Number of records to skip
+     * @return int Number of the requested page
      */
-    public function offset(): int { return ((int) ($this->validated('page') ?? 1) - 1) * $this->items(); }
+    public function page(): int { return (int) ($this->validated('page') ?? 1); }
 
     /**
-     * @return string LIKE pattern matching names that contain the filter
+     * @return string Text to look for in names, lowercased like the nname columns
      */
-    public function filter(): string { return '%' . $this->validated('filter') . '%'; }
+    public function filter(): string { return Str::lower((string) $this->validated('filter')); }
 }
