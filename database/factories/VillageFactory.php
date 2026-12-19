@@ -15,6 +15,9 @@ class VillageFactory extends Factory
      */
     public function definition(): array
     {
+        // A village's coordinates are unique in its world
+        $position = fake()->unique()->numberBetween(0, 999999);
+
         return [
             'wid' => 'zz1',
             'id' => fake()->unique()->numberBetween(1, 1000000),
@@ -22,8 +25,8 @@ class VillageFactory extends Factory
             'nname' => fn (array $attributes) => mb_strtolower($attributes['name']),
             'pid' => 0,
             'tid' => 0,
-            'x' => fake()->numberBetween(0, 999),
-            'y' => fake()->numberBetween(0, 999),
+            'x' => intdiv($position, 1000),
+            'y' => $position % 1000,
             'points' => 0,
             'provname' => null,
             'timestamp' => '2026-01-10 12:00:00',
