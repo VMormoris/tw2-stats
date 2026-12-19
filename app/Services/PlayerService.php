@@ -75,10 +75,7 @@ class PlayerService
      */
     public function history(string $world, int $id, int $page, int $items): array
     {
-        $count = $this->players->countHistory($world, $id);
-        $history = $this->players->history($world, $id, ($page - 1) * $items, $items + 1);
-
-        return array('total' => $count, 'data' => $history);
+        return $this->players->history($world, $id, $page, $items)->toArray();
     }
 
     /**

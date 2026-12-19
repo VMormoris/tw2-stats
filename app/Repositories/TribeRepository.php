@@ -8,6 +8,7 @@ use App\Repositories\Concerns\MatchesNames;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -119,23 +120,24 @@ class TribeRepository
     public function dailyVillages(string $world, int $id): Collection { return History::tribes($world)->daily($id, ['villages'], 8); }
 
     /**
+     * Each page also carries the first row of the next page, so that its last row can
+     * show what changed. total leaves that row out.
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param int $offset Number of records to skip
-     * @param int $limit Number of records to return
-     * @return Collection The tribe's history, newest first
+     * @param int $page Number of the page
+     * @param int $items Number of records per page
+     * @return LengthAwarePaginator The tribe's history, newest first
      */
-    public function history(string $world, int $id, int $offset, int $limit): Collection
+    public function history(string $world, int $id, int $page, int $items): LengthAwarePaginator
     {
-        return $this->historyQuery($world, $id)->skip($offset)->take($limit)->get();
+        return new LengthAwarePaginator(
+            $this->historyQuery($world, $id)->forPage($page, $items)->take($items + 1)->get(),
+            $this->historyQuery($world, $id)->count(),
+            $items,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()]
+        );
     }
-
-    /**
-     * @param string $world Name of the world (in game ID)
-     * @param int $id Tribe's id
-     * @return int Number of records in the tribe's history
-     */
-    public function countHistory(string $world, int $id): int { return $this->historyQuery($world, $id)->count(); }
 
     private function historyQuery(string $world, int $id): Builder
     {

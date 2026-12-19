@@ -54,10 +54,7 @@ class VillageService
      */
     public function history(string $world, int $id, int $page, int $items): array
     {
-        $count = $this->villages->countHistory($world, $id);
-        $history = $this->villages->history($world, $id, ($page - 1) * $items, $items + 1);
-
-        return array('total' => $count, 'data' => $history);
+        return $this->villages->history($world, $id, $page, $items)->toArray();
     }
 
     /**

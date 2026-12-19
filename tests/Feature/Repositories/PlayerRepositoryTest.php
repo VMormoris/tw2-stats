@@ -124,20 +124,25 @@ class PlayerRepositoryTest extends RepositoryTestCase
             ['tid' => 1, 'new tribe' => 'Alpha', 'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'vp' => 7, 'timestamp' => '2026-01-10 14:00:00'],
             ['tid' => 1, 'new tribe' => 'Alpha', 'villages' => 2, 'points' => 200, 'offbash' => 0, 'defbash' => 0, 'totalbash' => 0, 'rankno' => 2, 'vp' => 0, 'timestamp' => '2026-01-09 12:00:00'],
             ['tid' => 0, 'new tribe' => 'Not in tribe', 'villages' => 1, 'points' => 100, 'offbash' => 0, 'defbash' => 0, 'totalbash' => 0, 'rankno' => 2, 'vp' => 0, 'timestamp' => '2026-01-08 12:00:00'],
-        ], $this->repository->history(self::WORLD, 10, 0, 4)->toArray());
+        ], $this->repository->history(self::WORLD, 10, 1, 4)->getCollection()->toArray());
     }
 
-    public function test_history_returns_limit_rows_from_offset_and_the_count_ignores_both(): void
+    public function test_history_pages_carry_the_first_row_of_the_next_page(): void
     {
-        $this->assertSame(['2026-01-09 12:00:00'], $this->repository->history(self::WORLD, 10, 1, 1)->pluck('timestamp')->all());
-        $this->assertSame([], $this->repository->history(self::WORLD, 10, 3, 1)->all());
-        $this->assertSame(3, $this->repository->countHistory(self::WORLD, 10));
+        $timestamps = fn ($page) => $this->repository->history(self::WORLD, 10, $page, 1)->getCollection()->pluck('timestamp')->all();
+
+        $this->assertSame(['2026-01-10 14:00:00', '2026-01-09 12:00:00'], $timestamps(1));
+        $this->assertSame(['2026-01-09 12:00:00', '2026-01-08 12:00:00'], $timestamps(2));
+        $this->assertSame(['2026-01-08 12:00:00'], $timestamps(3));
+        $this->assertSame([], $timestamps(4));
+        $this->assertSame(3, $this->repository->history(self::WORLD, 10, 1, 1)->total());
     }
 
     public function test_the_barbarians_have_no_history(): void
     {
-        $this->assertSame([], $this->repository->history(self::WORLD, 0, 0, 13)->all());
-        $this->assertSame(0, $this->repository->countHistory(self::WORLD, 0));
+        $page = $this->repository->history(self::WORLD, 0, 1, 12);
+        $this->assertSame([], $page->items());
+        $this->assertSame(0, $page->total());
     }
 
     public function test_of_tribe_lists_the_members_by_rank(): void
@@ -242,8 +247,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
             'overview' => ['overview', [10]],
             'hourly' => ['hourly', [10, CarbonImmutable::parse('2026-01-10 11:30:00')]],
             'dailyVillages' => ['dailyVillages', [10]],
-            'history' => ['history', [10, 0, 4]],
-            'countHistory' => ['countHistory', [10]],
+            'history' => ['history', [10, 1, 4]],
             'ofTribe' => ['ofTribe', [1, '', 1, 12]],
             'top5' => ['top5', []],
             'top5RankHistory' => ['top5RankHistory', [CarbonImmutable::parse('2026-01-10 11:30:00')]],

@@ -88,10 +88,7 @@ class TribeService
      */
     public function history(string $world, int $id, int $page, int $items): array
     {
-        $count = $this->tribes->countHistory($world, $id);
-        $history = $this->tribes->history($world, $id, ($page - 1) * $items, $items + 1);
-
-        return array('total' => $count, 'data' => $history);
+        return $this->tribes->history($world, $id, $page, $items)->toArray();
     }
 
     /**

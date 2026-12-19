@@ -69,14 +69,17 @@ class VillageRepositoryTest extends RepositoryTestCase
         $this->assertSame([
             ['name' => 'Alpha Fort', 'x' => 500, 'y' => 501, 'pid' => 10, 'owner' => 'Ann', 'points' => 200, 'timestamp' => '2026-01-10 14:00:00'],
             ['name' => 'Alpha Fort', 'x' => 500, 'y' => 501, 'pid' => 0, 'owner' => 'Barbarians', 'points' => 100, 'timestamp' => '2026-01-10 12:00:00'],
-        ], $this->repository->history(self::WORLD, 100, 0, 3)->toArray());
+        ], $this->repository->history(self::WORLD, 100, 1, 3)->getCollection()->toArray());
     }
 
-    public function test_history_returns_limit_rows_from_offset_and_the_count_ignores_both(): void
+    public function test_history_pages_carry_the_first_row_of_the_next_page(): void
     {
-        $this->assertSame(['2026-01-10 12:00:00'], $this->repository->history(self::WORLD, 100, 1, 1)->pluck('timestamp')->all());
-        $this->assertSame([], $this->repository->history(self::WORLD, 100, 2, 1)->all());
-        $this->assertSame(2, $this->repository->countHistory(self::WORLD, 100));
+        $timestamps = fn ($page) => $this->repository->history(self::WORLD, 100, $page, 1)->getCollection()->pluck('timestamp')->all();
+
+        $this->assertSame(['2026-01-10 14:00:00', '2026-01-10 12:00:00'], $timestamps(1));
+        $this->assertSame(['2026-01-10 12:00:00'], $timestamps(2));
+        $this->assertSame([], $timestamps(3));
+        $this->assertSame(2, $this->repository->history(self::WORLD, 100, 1, 1)->total());
     }
 
     public function test_name_returns_the_name_and_coordinates(): void
@@ -152,8 +155,7 @@ class VillageRepositoryTest extends RepositoryTestCase
         return [
             'overview' => ['overview', [100]],
             'hourly' => ['hourly', [100, CarbonImmutable::parse('2026-01-10 10:30:00')]],
-            'history' => ['history', [100, 0, 3]],
-            'countHistory' => ['countHistory', [100]],
+            'history' => ['history', [100, 1, 3]],
             'name' => ['name', [100]],
             'ofPlayer' => ['ofPlayer', [10, '', 1, 12]],
             'ofTribe' => ['ofTribe', [1, '', 1, 12]],
