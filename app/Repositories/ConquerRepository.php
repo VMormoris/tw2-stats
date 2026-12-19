@@ -44,11 +44,11 @@ class ConquerRepository
             ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
             ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter)
-                    ->orWhere('tr1.nname', 'like', $filter)
-                    ->orWhere('tr2.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr2.nname', $filter, caseSensitive: true);
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
@@ -84,9 +84,9 @@ class ConquerRepository
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                ->orWhere('pl1.nname', 'like', $filter)
-                ->orWhere('pl2.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                ->orWhereLike('pl2.nname', $filter, caseSensitive: true);
             })
             ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
             ->where(function($query) use ($id){
@@ -126,8 +126,8 @@ class ConquerRepository
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('players.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('players.nname', $filter, caseSensitive: true);
             })
             ->where('conquers.prevpid', '=', $id)
             ->where('conquers.nextpid', '<>', $id)
@@ -164,8 +164,8 @@ class ConquerRepository
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('players.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('players.nname', $filter, caseSensitive: true);
             })
             ->where('conquers.prevpid', '<>', $id)
             ->where('conquers.nextpid', '=', $id)
@@ -208,11 +208,11 @@ class ConquerRepository
                     ->orWhere('conquers.nexttid', '=', $id);
             })
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter)
-                    ->orWhere('tr1.nname', 'like', $filter)
-                    ->orWhere('tr2.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr2.nname', $filter, caseSensitive: true);
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
@@ -249,10 +249,10 @@ class ConquerRepository
             ->where('conquers.nextpid', '<>', 0)
             ->where('conquers.prevtid', '=', $id)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter)
-                    ->orWhere('tribes.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tribes.nname', $filter, caseSensitive: true);
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
@@ -289,10 +289,10 @@ class ConquerRepository
             ->where('conquers.nextpid', '<>', 0)
             ->where('conquers.nexttid', '=', $id)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter)
-                    ->orWhere('tribes.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tribes.nname', $filter, caseSensitive: true);
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
@@ -329,9 +329,9 @@ class ConquerRepository
             ->where('conquers.nexttid', '=', $id)
             ->where('conquers.prevtid', '=', $id)
             ->where(function($query) use ($filter){
-                $query->where('conquers.nname', 'like', $filter)
-                    ->orWhere('pl1.nname', 'like', $filter)
-                    ->orWhere('pl2.nname', 'like', $filter);
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true);
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
