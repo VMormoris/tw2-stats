@@ -41,8 +41,8 @@ class ConquerRepository
             ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
+            ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
                 $query->where('conquers.nname', 'like', $filter)
                     ->orWhere('pl1.nname', 'like', $filter)
@@ -82,13 +82,13 @@ class ConquerRepository
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->where('conquers.nextpid', '!=', 0)
+            ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
                 $query->where('conquers.nname', 'like', $filter)
                 ->orWhere('pl1.nname', 'like', $filter)
                 ->orWhere('pl2.nname', 'like', $filter);
             })
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
             ->where(function($query) use ($id){
                 $query->where('conquers.nextpid', '=', $id)
                     ->orWhere('conquers.prevpid', '=', $id);
@@ -124,14 +124,14 @@ class ConquerRepository
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
-            ->where('conquers.nextpid', '!=', 0)
+            ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($filter){
                 $query->where('conquers.nname', 'like', $filter)
                     ->orWhere('players.nname', 'like', $filter);
             })
             ->where('conquers.prevpid', '=', $id)
-            ->where('conquers.nextpid', '!=', $id)
-            ->where('conquers.nextpid', '!=', 0)
+            ->where('conquers.nextpid', '<>', $id)
+            ->where('conquers.nextpid', '<>', 0)
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
@@ -167,7 +167,7 @@ class ConquerRepository
                 $query->where('conquers.nname', 'like', $filter)
                     ->orWhere('players.nname', 'like', $filter);
             })
-            ->where('conquers.prevpid', '!=', $id)
+            ->where('conquers.prevpid', '<>', $id)
             ->where('conquers.nextpid', '=', $id)
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
@@ -201,8 +201,8 @@ class ConquerRepository
             ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
+            ->where('conquers.nextpid', '<>', 0)
             ->where(function($query) use ($id) {
                 $query->where('conquers.prevtid', '=', $id)
                     ->orWhere('conquers.nexttid', '=', $id);
@@ -245,8 +245,8 @@ class ConquerRepository
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
             ->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'conquers.nexttid')->where('tribes.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
+            ->where('conquers.nextpid', '<>', 0)
             ->where('conquers.prevtid', '=', $id)
             ->where(function($query) use ($filter){
                 $query->where('conquers.nname', 'like', $filter)
@@ -285,8 +285,8 @@ class ConquerRepository
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
             ->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'conquers.prevtid')->where('tribes.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
+            ->where('conquers.nextpid', '<>', 0)
             ->where('conquers.nexttid', '=', $id)
             ->where(function($query) use ($filter){
                 $query->where('conquers.nname', 'like', $filter)
@@ -324,8 +324,8 @@ class ConquerRepository
         )->join('players AS pl1', fn ($join) => $join->on('pl1.id', '=', 'conquers.prevpid')->where('pl1.wid', '=', $world))
             ->join('villages', fn ($join) => $join->on('villages.id', '=', 'conquers.vid')->where('villages.wid', '=', $world))
             ->join('players AS pl2', fn ($join) => $join->on('pl2.id', '=', 'conquers.nextpid')->where('pl2.wid', '=', $world))
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
-            ->where('conquers.nextpid', '!=', 0)
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
+            ->where('conquers.nextpid', '<>', 0)
             ->where('conquers.nexttid', '=', $id)
             ->where('conquers.prevtid', '=', $id)
             ->where(function($query) use ($filter){
@@ -362,7 +362,7 @@ class ConquerRepository
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->where('conquers.vid', '=', $id)
-            ->whereColumn('conquers.prevpid', '!=', 'conquers.nextpid')
+            ->whereColumn('conquers.prevpid', '<>', 'conquers.nextpid')
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
@@ -425,7 +425,7 @@ class ConquerRepository
      */
     public function countTakeoversOfVillage(string $world, int $id): int
     {
-        return Conquer::where('conquers.wid', $world)->where('vid', '=', $id)->whereColumn('prevpid', '!=', 'nextpid')->where('nextpid', '!=', 0)->count();
+        return Conquer::where('conquers.wid', $world)->where('vid', '=', $id)->whereColumn('prevpid', '<>', 'nextpid')->where('nextpid', '<>', 0)->count();
     }
 
     /**

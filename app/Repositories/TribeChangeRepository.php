@@ -70,7 +70,7 @@ class TribeChangeRepository
      */
     public function countMovesOfPlayer(string $world, int $pid): int
     {
-        return TribeChange::where('tribe_changes.wid', $world)->where('pid', '=', $pid)->whereColumn('prevtid', '!=', 'nexttid')->count();
+        return TribeChange::where('tribe_changes.wid', $world)->where('pid', '=', $pid)->whereColumn('prevtid', '<>', 'nexttid')->count();
     }
 
     /**
@@ -80,7 +80,7 @@ class TribeChangeRepository
      */
     public function countMovesOfTribe(string $world, int $tid): int
     {
-        return TribeChange::where('tribe_changes.wid', $world)->whereColumn('prevtid', '!=', 'nexttid')
+        return TribeChange::where('tribe_changes.wid', $world)->whereColumn('prevtid', '<>', 'nexttid')
             ->where(function($query) use ($tid){
                 $query->where('prevtid', '=', $tid)
                 ->orWhere('nexttid', '=', $tid);

@@ -42,7 +42,7 @@ class TribeRepository
             'vp'
         )->where('nname', 'like', $filter)
             ->where('active', '=', true)
-            ->where('id', '!=', 0)
+            ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
     }
@@ -66,7 +66,7 @@ class TribeRepository
         $ids = DB::table('tribes')->select('id')->where('tribes.wid', $world)
             ->where('nname', 'like', $filter)
             ->where('active', '=', true)
-            ->where('id', '!=', 0)
+            ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
             ->forPage($page, $items);
         return History::tribes($world)->held($ids, ['rankno', 'points', 'members', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(

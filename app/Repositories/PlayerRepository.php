@@ -40,7 +40,7 @@ class PlayerRepository
             'players.offbash', 'players.defbash', 'players.totalbash',
             'players.vp'
         )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
-            ->where('players.id', '!=', 0)
+            ->where('players.id', '<>', 0)
             ->where('players.nname', 'like', $filter)
             ->orderBy('players.rankno', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
@@ -64,7 +64,7 @@ class PlayerRepository
 
         $ids = DB::table('players')->select('id')->where('players.wid', $world)
             ->where('nname', 'like', $filter)
-            ->where('id', '!=', 0)
+            ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
             ->forPage($page, $items);
         return History::players($world)->held($ids, ['rankno', 'points', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
