@@ -127,10 +127,10 @@ class TribeService
     {
         $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        //Yesterday's comparison values, from the leaderboard's page
+        //Yesterday's comparison values for the members of the page
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
+        $details = $this->players->ofTribeYesterday($world, $id, $filter, $page, $items, $start, $end);
 
         return $members->toArray() + ['details' => $details];
     }

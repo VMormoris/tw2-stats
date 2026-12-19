@@ -7,6 +7,7 @@ use App\Models\PlayerHistory;
 use App\Repositories\Concerns\MatchesNames;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
@@ -67,6 +68,42 @@ class PlayerRepository
             ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
             ->forPage($page, $items);
+        return $this->held($world, $ids, $start, $end);
+    }
+
+    /**
+     * Comparison values for a page of a tribe's members, as leaderboardYesterday()
+     * gives them for a page of the leaderboard
+     * @param string $world Name of the world (in game ID)
+     * @param int $tid Tribe's id
+     * @param string $filter Text to look for in players' names
+     * @param int $page Number of the page
+     * @param int $items Number of players per page
+     * @param string $start Start of the period
+     * @param string $end End of the period
+     * @return Collection One row per player, with the values as oldrank, oldpoints, etc.
+     */
+    public function ofTribeYesterday(string $world, int $tid, string $filter, int $page, int $items, string $start, string $end): Collection
+    {
+        $filter = $this->contains($filter);
+
+        $ids = DB::table('players')->select('id')->where('players.wid', $world)
+            ->where('tid', '=', $tid)
+            ->whereLike('nname', $filter, caseSensitive: true)
+            ->orderBy('rankno', 'ASC')
+            ->forPage($page, $items);
+        return $this->held($world, $ids, $start, $end);
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @param QueryBuilder $ids Ids of the players
+     * @param string $start Start of the period
+     * @param string $end End of the period
+     * @return Collection One row per player, with the MAX of every field they held from $start to $end
+     */
+    private function held(string $world, QueryBuilder $ids, string $start, string $end): Collection
+    {
         return History::players($world)->held($ids, ['rankno', 'points', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
             'pid AS id',
             DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')

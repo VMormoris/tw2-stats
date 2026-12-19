@@ -91,6 +91,26 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame([11, 12], $ids('bo', 1, 12));
     }
 
+    public function test_of_tribe_yesterday_only_reads_the_members_of_the_page(): void
+    {
+        $ids = fn (int $tid, string $filter, int $page, int $items) => $this->repository
+            ->ofTribeYesterday(self::WORLD, $tid, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
+            ->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([10, 11, 12], $ids(1, '', 1, 12));
+        $this->assertSame([12], $ids(1, '', 2, 2));
+        $this->assertSame([11, 12], $ids(1, 'bo', 1, 12));
+        $this->assertSame([13, 14, 15, 16], $ids(0, '', 1, 12));
+    }
+
+    public function test_of_tribe_yesterday_gives_the_values_of_leaderboard_yesterday(): void
+    {
+        $this->assertEquals(
+            $this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00'),
+            $this->repository->ofTribeYesterday(self::WORLD, 1, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
+        );
+    }
+
     public function test_overview_joins_the_tribe(): void
     {
         $this->assertSame(
@@ -244,6 +264,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
         return [
             'leaderboard' => ['leaderboard', ['', 1, 12]],
             'leaderboardYesterday' => ['leaderboardYesterday', ['ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
+            'ofTribeYesterday' => ['ofTribeYesterday', [1, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
             'overview' => ['overview', [10]],
             'hourly' => ['hourly', [10, CarbonImmutable::parse('2026-01-10 11:30:00')]],
             'dailyVillages' => ['dailyVillages', [10]],
