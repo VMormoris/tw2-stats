@@ -48,27 +48,16 @@ class TribeRepository
     }
 
     /**
-     * Comparison values for a page of the leaderboard: every field is its own MAX over
-     * the values the tribe held from $start to $end, the value carried in from before
-     * $start included, so the fields are not one snapshot
+     * Every field is its own MAX over the values the tribe held from $start to $end,
+     * the value carried in from before $start included, so the fields are not one snapshot
      * @param string $world Name of the world (in game ID)
-     * @param string $filter Text to look for in tribes' names
-     * @param int $page Number of the page
-     * @param int $items Number of tribes per page
+     * @param array $ids Ids of the tribes
      * @param string $start Start of the period
      * @param string $end End of the period
      * @return Collection One row per tribe, with the values as oldrank, oldpoints, etc.
      */
-    public function leaderboardYesterday(string $world, string $filter, int $page, int $items, string $start, string $end): Collection
+    public function maxBetween(string $world, array $ids, string $start, string $end): Collection
     {
-        $filter = $this->contains($filter);
-
-        $ids = DB::table('tribes')->select('id')->where('tribes.wid', $world)
-            ->whereLike('nname', $filter, caseSensitive: true)
-            ->where('active', '=', true)
-            ->where('id', '<>', 0)
-            ->orderBy('rankno', 'ASC')
-            ->forPage($page, $items);
         return History::tribes($world)->held($ids, ['rankno', 'points', 'members', 'villages', 'offbash', 'defbash', 'totalbash', 'vp'], $start, $end)->select(
             'tid AS id',
             DB::raw('MAX(rankno) AS oldrank, MAX(points) AS oldpoints, MAX(members) AS oldmembers, MAX(villages) AS oldvillages, MAX(offbash) AS oldoffbash, MAX(defbash) AS olddefbash, MAX(totalbash) AS oldtotalbash, MAX(vp) AS oldvp')

@@ -50,7 +50,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame([17], $this->ids($this->repository->leaderboard(self::WORLD, 'νικος', 1, 12)));
     }
 
-    public function test_leaderboard_yesterday_takes_the_max_of_every_field(): void
+    public function test_max_between_takes_the_max_of_every_field(): void
     {
         // Three dumps on the 10th; every column peaks at a different one
         Player::factory([
@@ -89,7 +89,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
             )
             ->create();
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [10], '2026-01-10 00:00:00', '2026-01-10 23:00:00');
 
         // rank and vp from 06:00; points, defbash and totalbash from 14:00; villages and offbash from 20:00
         $this->assertSame(
@@ -98,61 +98,35 @@ class PlayerRepositoryTest extends RepositoryTestCase
         );
     }
 
-    public function test_leaderboard_yesterday_ignores_the_changes_after_the_end(): void
+    public function test_max_between_ignores_the_changes_after_the_end(): void
     {
         $this->annGrows(self::WORLD);
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [10], '2026-01-10 00:00:00', '2026-01-10 13:00:00');
 
         // Only the row of the 9th: 200 points, 2 villages
         $this->assertSame([[10, 200, 2]], $rows->map(fn ($row) => [$row->id, $row->oldpoints, $row->oldvillages])->all());
     }
 
-    public function test_leaderboard_yesterday_leaves_out_players_whose_last_dump_is_before_the_start(): void
+    public function test_max_between_leaves_out_players_whose_last_dump_is_before_the_start(): void
     {
         $this->annGrows(self::WORLD);
         Player::factory()->create(['wid' => self::WORLD, 'id' => 11, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00']);
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [10, 11], '2026-01-10 13:00:00', '2026-01-10 23:00:00');
 
         $this->assertSame([10], $rows->pluck('id')->all());
     }
 
-    public function test_leaderboard_yesterday_only_reads_the_players_of_the_page(): void
+    public function test_max_between_only_reads_the_given_players(): void
     {
         $this->annGrows(self::WORLD);
         $this->otherPlayers(self::WORLD);
-        $ids = fn (string $filter, int $page, int $items) => $this->repository
-            ->leaderboardYesterday(self::WORLD, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
+        $ids = fn (array $ids) => $this->repository->maxBetween(self::WORLD, $ids, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
 
-        $this->assertSame([10, 11], $ids('', 1, 2));
-        $this->assertSame([12, 13], $ids('', 2, 2));
-        $this->assertSame([11, 12], $ids('bo', 1, 12));
-    }
-
-    public function test_of_tribe_yesterday_only_reads_the_members_of_the_page(): void
-    {
-        $this->annGrows(self::WORLD);
-        $this->otherPlayers(self::WORLD);
-        $ids = fn (int $tid, string $filter, int $page, int $items) => $this->repository
-            ->ofTribeYesterday(self::WORLD, $tid, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
-            ->pluck('id')->sort()->values()->all();
-
-        $this->assertSame([10, 11, 12], $ids(1, '', 1, 12));
-        $this->assertSame([12], $ids(1, '', 2, 2));
-        $this->assertSame([11, 12], $ids(1, 'bo', 1, 12));
-        $this->assertSame([13, 14, 15, 16], $ids(0, '', 1, 12));
-    }
-
-    public function test_of_tribe_yesterday_gives_the_values_of_leaderboard_yesterday(): void
-    {
-        $this->annGrows(self::WORLD);
-
-        $this->assertEquals(
-            $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00'),
-            $this->repository->ofTribeYesterday(self::WORLD, 1, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
-        );
+        $this->assertSame([11, 12], $ids([11, 12]));
+        $this->assertSame([], $ids([]));
     }
 
     public function test_overview_joins_the_tribe(): void
@@ -369,8 +343,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
     {
         return [
             'leaderboard' => [fn (PlayerRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
-            'leaderboardYesterday' => [fn (PlayerRepository $repository) => $repository->leaderboardYesterday(self::WORLD, 'boxb', 1, 1, '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
-            'ofTribeYesterday' => [fn (PlayerRepository $repository) => $repository->ofTribeYesterday(self::WORLD, 1, 'boxb', 1, 1, '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
+            'maxBetween' => [fn (PlayerRepository $repository) => $repository->maxBetween(self::WORLD, [10, 12], '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
             'overview' => [fn (PlayerRepository $repository) => $repository->overview(self::WORLD, 10)],
             'hourly' => [fn (PlayerRepository $repository) => $repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'))],
             'dailyVillages' => [fn (PlayerRepository $repository) => $repository->dailyVillages(self::WORLD, 10)],

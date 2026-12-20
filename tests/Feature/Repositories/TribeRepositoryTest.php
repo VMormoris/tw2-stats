@@ -65,7 +65,7 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame([], $page->items());
     }
 
-    public function test_leaderboard_yesterday_takes_the_max_of_every_field(): void
+    public function test_max_between_takes_the_max_of_every_field(): void
     {
         // Three dumps on the 10th; every column peaks at a different one
         Tribe::factory([
@@ -107,7 +107,7 @@ class TribeRepositoryTest extends RepositoryTestCase
             )
             ->create();
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [1], '2026-01-10 00:00:00', '2026-01-10 23:00:00');
 
         // rank, members and vp from 06:00; points, defbash and totalbash from 14:00; villages and offbash from 20:00
         $this->assertSame(
@@ -116,38 +116,35 @@ class TribeRepositoryTest extends RepositoryTestCase
         );
     }
 
-    public function test_leaderboard_yesterday_ignores_the_changes_after_the_end(): void
+    public function test_max_between_ignores_the_changes_after_the_end(): void
     {
         $this->alphaGrows(self::WORLD);
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [1], '2026-01-10 00:00:00', '2026-01-10 13:00:00');
 
         // Only the row of the 9th: 200 points, 2 members
         $this->assertSame([[1, 200, 2]], $rows->map(fn ($row) => [$row->id, $row->oldpoints, $row->oldmembers])->all());
     }
 
-    public function test_leaderboard_yesterday_leaves_out_tribes_whose_last_dump_is_before_the_start(): void
+    public function test_max_between_leaves_out_tribes_whose_last_dump_is_before_the_start(): void
     {
         $this->alphaGrows(self::WORLD);
         Tribe::factory()->create(['wid' => self::WORLD, 'id' => 2, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00']);
 
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
+        $rows = $this->repository->maxBetween(self::WORLD, [1, 2], '2026-01-10 13:00:00', '2026-01-10 23:00:00');
 
         $this->assertSame([1], $rows->pluck('id')->all());
     }
 
-    public function test_leaderboard_yesterday_only_reads_the_tribes_of_the_page(): void
+    public function test_max_between_only_reads_the_given_tribes(): void
     {
         $this->alphaGrows(self::WORLD);
         $this->otherTribes(self::WORLD);
-        $ids = fn (string $filter, int $page, int $items) => $this->repository
-            ->leaderboardYesterday(self::WORLD, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
+        $ids = fn (array $ids) => $this->repository->maxBetween(self::WORLD, $ids, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
 
-        $this->assertSame([1, 2], $ids('', 1, 2));
-        // The disbanded Dead (8), ranked 5, is left out of the pages
-        $this->assertSame([4, 5, 6], $ids('', 2, 3));
-        $this->assertSame([2, 3], $ids('be', 1, 12));
+        $this->assertSame([2, 3], $ids([2, 3]));
+        $this->assertSame([], $ids([]));
     }
 
     public function test_overview_returns_the_current_values(): void
@@ -284,7 +281,7 @@ class TribeRepositoryTest extends RepositoryTestCase
     {
         return [
             'leaderboard' => [fn (TribeRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
-            'leaderboardYesterday' => [fn (TribeRepository $repository) => $repository->leaderboardYesterday(self::WORLD, 'bexta', 1, 1, '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
+            'maxBetween' => [fn (TribeRepository $repository) => $repository->maxBetween(self::WORLD, [1, 3], '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
             'overview' => [fn (TribeRepository $repository) => $repository->overview(self::WORLD, 1)],
             'hourly' => [fn (TribeRepository $repository) => $repository->hourly(self::WORLD, 1, CarbonImmutable::parse('2026-01-10 11:30:00'))],
             'dailyVillages' => [fn (TribeRepository $repository) => $repository->dailyVillages(self::WORLD, 1)],

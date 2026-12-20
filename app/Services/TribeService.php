@@ -30,7 +30,7 @@ class TribeService
         //Yesterday's comparison values, from 00:00 to 23:00
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->tribes->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
+        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), $start, $end);
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -130,7 +130,7 @@ class TribeService
         //Yesterday's comparison values for the members of the page
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->ofTribeYesterday($world, $id, $filter, $page, $items, $start, $end);
+        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), $start, $end);
 
         return $members->toArray() + ['details' => $details];
     }

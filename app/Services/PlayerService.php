@@ -29,7 +29,7 @@ class PlayerService
         //Yesterday's comparison values
         $start = now()->subDays(1)->format('Y-m-d 00:00:00');
         $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->leaderboardYesterday($world, $filter, $page, $items, $start, $end);
+        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), $start, $end);
 
         return $players->toArray() + ['details' => $details];
     }
