@@ -17,7 +17,7 @@ class ListRequest extends FormRequest
         return [
             'page' => ['nullable', 'integer', 'min:1'],
             'items' => ['nullable', 'integer', 'min:1', 'max:100'],
-            // Filters are matched against the nname columns, the longest is VARCHAR(49)
+            // Filters are matched against the name columns, the longest is VARCHAR(49)
             'filter' => ['nullable', 'string', 'max:49'],
         ];
     }

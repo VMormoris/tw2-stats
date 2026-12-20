@@ -112,7 +112,7 @@ class VillageRepository
             'x', 'y',
             'points',
             'provname'
-        )->whereLike('nname', $filter)
+        )->whereLike('name', $filter)
             ->where('pid', '=', $pid)
             ->orderBy('id', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
@@ -136,7 +136,7 @@ class VillageRepository
             'x', 'y',
             'points',
             'provname'
-        )->whereLike('nname', $filter)
+        )->whereLike('name', $filter)
             ->where('tid', '=', $tid)
             ->orderBy('id', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
