@@ -179,9 +179,10 @@ class VillageRepositoryTest extends RepositoryTestCase
         $this->annTakesAlphaFort(self::WORLD, 100);
         $expected = $query($this->repository);
 
-        // The same ids in zz2, with other values
-        World::factory()->create(['wid' => 'zz2']);
-        $this->annTakesAlphaFort('zz2', 300);
+        // The same ids in zz0, with other values. Its partitions come before zz1's,
+        // so a query without the world filter finds its rows first
+        World::factory()->create(['wid' => 'zz0']);
+        $this->annTakesAlphaFort('zz0', 300);
 
         $this->assertEquals($expected, $query($this->repository));
     }
