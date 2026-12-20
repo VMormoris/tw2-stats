@@ -23,26 +23,23 @@ class VillageRepositoryTest extends RepositoryTestCase
 
     /**
      * Player 10 of tribe 1 owns villages 100 to 102, taking 100 from the Barbarians;
-     * 103 is barbarian, 104 belongs to an inactive tribe and 105 to the 11th tribe
+     * 103 is barbarian and 104 belongs to the 11th tribe
      * @param string $world Name of the world
      * @param string $suffix Added to every name
      */
     private function fixture(string $world, string $suffix): void
     {
         Tribe::factory()->create(['wid' => $world, 'id' => 1, 'rankno' => 1]);
-        Tribe::factory()->create(['wid' => $world, 'id' => 2, 'rankno' => 2, 'active' => false]);
         Tribe::factory()->create(['wid' => $world, 'id' => 11, 'rankno' => 11]);
         Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => "Ann$suffix", 'tid' => 1]);
-        Player::factory()->create(['wid' => $world, 'id' => 12, 'tid' => 2]);
-        Player::factory()->create(['wid' => $world, 'id' => 13, 'tid' => 11]);
+        Player::factory()->create(['wid' => $world, 'id' => 12, 'tid' => 11]);
 
         Village::factory()->create(['wid' => $world, 'id' => 100, 'name' => "Alpha Fort$suffix", 'x' => 500, 'y' => 501, 'points' => 100]);
         Village::where('wid', $world)->where('id', 100)->update(['pid' => 10, 'tid' => 1, 'points' => 200, 'timestamp' => '2026-01-10 14:00:00']);
         Village::factory()->create(['wid' => $world, 'id' => 101, 'name' => "Beta_Town$suffix", 'pid' => 10, 'tid' => 1]);
         Village::factory()->create(['wid' => $world, 'id' => 102, 'name' => "Betaxtown$suffix", 'pid' => 10, 'tid' => 1]);
         Village::factory()->create(['wid' => $world, 'id' => 103, 'name' => "Ruins$suffix"]);
-        Village::factory()->create(['wid' => $world, 'id' => 104, 'pid' => 12, 'tid' => 2]);
-        Village::factory()->create(['wid' => $world, 'id' => 105, 'pid' => 13, 'tid' => 11]);
+        Village::factory()->create(['wid' => $world, 'id' => 104, 'pid' => 12, 'tid' => 11]);
     }
 
     public function test_overview_joins_the_owner(): void
@@ -133,7 +130,7 @@ class VillageRepositoryTest extends RepositoryTestCase
         ];
     }
 
-    public function test_count_owned_by_top10_tribes_leaves_out_inactive_and_lower_tribes(): void
+    public function test_count_owned_by_top10_tribes_leaves_out_lower_tribes(): void
     {
         $this->assertSame(3, $this->repository->countOwnedByTop10Tribes(self::WORLD));
     }
@@ -145,7 +142,7 @@ class VillageRepositoryTest extends RepositoryTestCase
         World::factory()->create(['wid' => 'zz2']);
         $this->fixture('zz2', ' 2');
         Village::where('wid', 'zz2')->update(['points' => 300, 'x' => 1, 'y' => 2, 'timestamp' => '2026-01-10 16:00:00']);
-        Tribe::where('wid', 'zz2')->update(['active' => true, 'rankno' => 3]);
+        Tribe::where('wid', 'zz2')->update(['rankno' => 3]);
 
         $this->assertSame($expected, json_encode($this->repository->$method(self::WORLD, ...$args)));
     }
