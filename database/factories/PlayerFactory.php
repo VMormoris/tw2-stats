@@ -31,4 +31,18 @@ class PlayerFactory extends Factory
             'timestamp' => '2026-01-10 12:00:00',
         ];
     }
+
+    /**
+     * Adds rows to the player's history, besides the one the insert trigger records
+     * at the player's timestamp
+     * @param PlayerHistoryFactory ...$rows The rows, without the world and player
+     */
+    public function withHistory(PlayerHistoryFactory ...$rows): static
+    {
+        return $this->afterCreating(function (Player $player) use ($rows) {
+            foreach ($rows as $row) {
+                $row->create(['wid' => $player->wid, 'pid' => $player->id]);
+            }
+        });
+    }
 }

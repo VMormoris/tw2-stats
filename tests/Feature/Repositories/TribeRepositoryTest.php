@@ -65,15 +65,53 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame([], $page->items());
     }
 
-    public function test_leaderboard_yesterday_takes_the_max_of_every_field_with_the_carried_in_row(): void
+    public function test_leaderboard_yesterday_takes_the_max_of_every_field(): void
     {
-        $this->alphaGrows(self::WORLD);
+        // Three dumps on the 10th; every column peaks at a different one
+        Tribe::factory([
+            'wid' => self::WORLD,
+            'id' => 1,
+            'rankno' => 2,
+            'points' => 250,
+            'members' => 2,
+            'villages' => 4,
+            'offbash' => 5,
+            'defbash' => 1,
+            'totalbash' => 6,
+            'vp' => 3,
+            'timestamp' => '2026-01-10 20:00:00',
+        ])
+            ->withHistory(
+                TribeHistory::factory([
+                    'rankno' => 3,
+                    'points' => 100,
+                    'members' => 4,
+                    'villages' => 1,
+                    'offbash' => 1,
+                    'defbash' => 1,
+                    'totalbash' => 2,
+                    'vp' => 9,
+                    'timestamp' => '2026-01-10 06:00:00',
+                ]),
+                TribeHistory::factory([
+                    'rankno' => 1,
+                    'points' => 300,
+                    'members' => 3,
+                    'villages' => 2,
+                    'offbash' => 2,
+                    'defbash' => 7,
+                    'totalbash' => 9,
+                    'vp' => 5,
+                    'timestamp' => '2026-01-10 14:00:00',
+                ]),
+            )
+            ->create();
 
         $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00');
 
-        // The row of the 9th carries in rank 2, the dump at 14:00 brings 300 points
+        // rank, members and vp from 06:00; points, defbash and totalbash from 14:00; villages and offbash from 20:00
         $this->assertSame(
-            [['id' => 1, 'oldrank' => 2, 'oldpoints' => 300, 'oldmembers' => 3, 'oldvillages' => 3, 'oldoffbash' => 5, 'olddefbash' => 6, 'oldtotalbash' => 11, 'oldvp' => 7]],
+            [['id' => 1, 'oldrank' => 3, 'oldpoints' => 300, 'oldmembers' => 4, 'oldvillages' => 4, 'oldoffbash' => 5, 'olddefbash' => 7, 'oldtotalbash' => 9, 'oldvp' => 9]],
             $this->arrays($rows)
         );
     }
