@@ -56,4 +56,22 @@ abstract class RepositoryTestCase extends TestCase
     {
         return collect($page->items())->map(fn ($row) => collect($columns)->mapWithKeys(fn ($column) => [$column => $row->$column])->all())->all();
     }
+
+    /**
+     * @param LengthAwarePaginator $page A page of a list
+     * @return array The ids of the page's rows, in their order
+     */
+    protected function ids(LengthAwarePaginator $page): array
+    {
+        return array_column($this->rows($page, ['id']), 'id');
+    }
+
+    /**
+     * @param iterable $rows Rows of a query on the query builder
+     * @return array The rows as arrays
+     */
+    protected function arrays(iterable $rows): array
+    {
+        return collect($rows)->map(fn ($row) => (array) $row)->all();
+    }
 }
