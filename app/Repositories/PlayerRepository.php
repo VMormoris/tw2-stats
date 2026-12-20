@@ -44,7 +44,7 @@ class PlayerRepository
             ->where('players.id', '<>', 0)
             ->whereLike('players.nname', $filter, caseSensitive: true)
             ->orderBy('players.rankno', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -171,7 +171,7 @@ class PlayerRepository
             $items,
             $page,
             ['path' => Paginator::resolveCurrentPath()]
-        );
+        )->withQueryString();
     }
 
     private function historyQuery(string $world, int $id): Builder
@@ -212,7 +212,7 @@ class PlayerRepository
         )->where('tid', '=', $tid)
             ->whereLike('nname', $filter, caseSensitive: true)
             ->orderBy('rankno', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**

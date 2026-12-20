@@ -44,7 +44,7 @@ class TribeRepository
             ->where('active', '=', true)
             ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -136,7 +136,7 @@ class TribeRepository
             $items,
             $page,
             ['path' => Paginator::resolveCurrentPath()]
-        );
+        )->withQueryString();
     }
 
     private function historyQuery(string $world, int $id): Builder

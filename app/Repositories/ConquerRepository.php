@@ -50,7 +50,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -91,7 +91,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -127,7 +127,7 @@ class ConquerRepository
             ->where('conquers.prevpid', '=', $id)
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -163,7 +163,7 @@ class ConquerRepository
             ->where('conquers.nextpid', '=', $id)
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -206,7 +206,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -244,7 +244,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -282,7 +282,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -319,7 +319,7 @@ class ConquerRepository
             })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -348,7 +348,7 @@ class ConquerRepository
             ->where('conquers.vid', '=', $id)
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**

@@ -32,7 +32,7 @@ class TribeChangeRepository
             ->join('tribes AS tr2', fn ($join) => $join->on('tribe_changes.nexttid', '=', 'tr2.id')->where('tr2.wid', '=', $world))
             ->where('tribe_changes.pid', '=', $pid)
             ->orderBy('tribe_changes.timestamp', 'DESC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -60,7 +60,7 @@ class TribeChangeRepository
                     ->orWhere('tribe_changes.nexttid', '=', $tid);
             })
             ->orderBy('tribe_changes.timestamp', 'DESC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**

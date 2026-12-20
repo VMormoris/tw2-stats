@@ -7,6 +7,7 @@ use App\Models\Tribe;
 use App\Models\World;
 use App\Repositories\PlayerRepository;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PlayerRepositoryTest extends RepositoryTestCase
@@ -205,6 +206,15 @@ class PlayerRepositoryTest extends RepositoryTestCase
             'leaderboard' => ['leaderboard', [], 7],
             'ofTribe' => ['ofTribe', [1], 3],
         ];
+    }
+
+    public function test_page_links_keep_the_query_string(): void
+    {
+        $this->app->instance('request', Request::create('/zz1/players?filter=bo&items=1'));
+        $this->assertSame('http://localhost/zz1/players?filter=bo&items=1&page=2', $this->repository->leaderboard(self::WORLD, 'bo', 1, 1)->nextPageUrl());
+
+        $this->app->instance('request', Request::create('/zz1/player?id=10&view=history&items=1'));
+        $this->assertSame('http://localhost/zz1/player?id=10&view=history&items=1&page=2', $this->repository->history(self::WORLD, 10, 1, 1)->nextPageUrl());
     }
 
     public function test_leaderboard_finds_a_name_ending_in_a_final_sigma(): void

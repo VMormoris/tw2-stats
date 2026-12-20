@@ -67,7 +67,7 @@ class VillageRepository
             $items,
             $page,
             ['path' => Paginator::resolveCurrentPath()]
-        );
+        )->withQueryString();
     }
 
     private function historyQuery(string $world, int $id): Builder
@@ -115,7 +115,7 @@ class VillageRepository
         )->whereLike('nname', $filter, caseSensitive: true)
             ->where('pid', '=', $pid)
             ->orderBy('id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
@@ -139,7 +139,7 @@ class VillageRepository
         )->whereLike('nname', $filter, caseSensitive: true)
             ->where('tid', '=', $tid)
             ->orderBy('id', 'ASC')
-            ->paginate($items, ['*'], 'page', $page);
+            ->paginate($items, ['*'], 'page', $page)->withQueryString();
     }
 
     /**
