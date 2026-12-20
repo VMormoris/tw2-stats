@@ -3,6 +3,7 @@
 namespace Tests\Feature\Repositories;
 
 use App\Models\Tribe;
+use App\Models\TribeHistory;
 use App\Models\World;
 use App\Repositories\TribeRepository;
 use Carbon\CarbonImmutable;
@@ -263,11 +264,38 @@ class TribeRepositoryTest extends RepositoryTestCase
      */
     private function alphaGrows(string $world): void
     {
-        Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => 'Alpha', 'tag' => 'AL', 'members' => 1, 'villages' => 1, 'points' => 100, 'rankno' => 2, 'timestamp' => '2026-01-08 12:00:00']);
-        Tribe::where('wid', $world)->where('id', 1)->update(['members' => 2, 'villages' => 2, 'points' => 200, 'timestamp' => '2026-01-09 12:00:00']);
-        Tribe::where('wid', $world)->where('id', 1)->update([
-            'members' => 3, 'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'vp' => 7, 'timestamp' => '2026-01-10 14:00:00',
-        ]);
+        Tribe::factory([
+            'wid' => $world,
+            'id' => 1,
+            'name' => 'Alpha',
+            'tag' => 'AL',
+            'members' => 3,
+            'villages' => 3,
+            'points' => 300,
+            'offbash' => 5,
+            'defbash' => 6,
+            'totalbash' => 11,
+            'rankno' => 1,
+            'vp' => 7,
+            'timestamp' => '2026-01-10 14:00:00',
+        ])
+            ->withHistory(
+                TribeHistory::factory([
+                    'members' => 1,
+                    'villages' => 1,
+                    'points' => 100,
+                    'rankno' => 2,
+                    'timestamp' => '2026-01-08 12:00:00'
+                ]),
+                TribeHistory::factory([
+                    'members' => 2,
+                    'villages' => 2,
+                    'points' => 200,
+                    'rankno' => 2,
+                    'timestamp' => '2026-01-09 12:00:00'
+                ]),
+            )
+            ->create();
     }
 
     /**

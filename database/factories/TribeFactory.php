@@ -33,4 +33,18 @@ class TribeFactory extends Factory
             'timestamp' => '2026-01-10 12:00:00',
         ];
     }
+
+    /**
+     * Adds rows to the tribe's history, besides the one the insert trigger records
+     * at the tribe's timestamp
+     * @param TribeHistoryFactory ...$rows The rows, without the world and tribe
+     */
+    public function withHistory(TribeHistoryFactory ...$rows): static
+    {
+        return $this->afterCreating(function (Tribe $tribe) use ($rows) {
+            foreach ($rows as $row) {
+                $row->create(['wid' => $tribe->wid, 'tid' => $tribe->id]);
+            }
+        });
+    }
 }
