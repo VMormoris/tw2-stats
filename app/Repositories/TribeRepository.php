@@ -40,7 +40,7 @@ class TribeRepository
             'points',
             'offbash', 'defbash', 'totalbash',
             'vp'
-        )->whereLike('name', $filter)
+        )->whereLike('nname', $filter, caseSensitive: true)
             ->where('active', '=', true)
             ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
@@ -64,7 +64,7 @@ class TribeRepository
         $filter = $this->contains($filter);
 
         $ids = DB::table('tribes')->select('id')->where('tribes.wid', $world)
-            ->whereLike('name', $filter)
+            ->whereLike('nname', $filter, caseSensitive: true)
             ->where('active', '=', true)
             ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')

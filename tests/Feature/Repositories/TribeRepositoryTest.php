@@ -146,12 +146,12 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertPages(fn ($page, $items) => $this->repository->leaderboard(self::WORLD, '', $page, $items), 7);
     }
 
-    public function test_leaderboard_filters_on_the_names_ignoring_case(): void
+    public function test_leaderboard_filters_on_the_lowercase_name(): void
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->leaderboard(self::WORLD, $filter, 1, 12), ['id']), 'id');
 
         $this->assertSame([1], $ids('alpha'));
-        $this->assertSame([1], $ids('Alpha'));
+        $this->assertSame([], $ids('Alpha'));
         // %, _ and \ match literally
         $this->assertSame([2], $ids('be_ta'));
         $this->assertSame([], $ids('%'));

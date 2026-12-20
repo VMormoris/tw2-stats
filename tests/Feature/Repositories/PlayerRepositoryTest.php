@@ -184,12 +184,12 @@ class PlayerRepositoryTest extends RepositoryTestCase
     }
 
     #[DataProvider('lists')]
-    public function test_list_filters_on_the_names_ignoring_case(string $method, array $args): void
+    public function test_list_filters_on_the_lowercase_name(string $method, array $args): void
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->$method(self::WORLD, ...$args, ...[$filter, 1, 12]), ['id']), 'id');
 
         $this->assertSame([10], $ids('ann'));
-        $this->assertSame([10], $ids('Ann'));
+        $this->assertSame([], $ids('Ann'));
         // %, _ and \ match literally
         $this->assertSame([11], $ids('bo_b'));
         $this->assertSame([], $ids('%'));

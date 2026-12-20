@@ -42,7 +42,7 @@ class PlayerRepository
             'players.vp'
         )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
             ->where('players.id', '<>', 0)
-            ->whereLike('players.name', $filter)
+            ->whereLike('players.nname', $filter, caseSensitive: true)
             ->orderBy('players.rankno', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
     }
@@ -64,7 +64,7 @@ class PlayerRepository
         $filter = $this->contains($filter);
 
         $ids = DB::table('players')->select('id')->where('players.wid', $world)
-            ->whereLike('name', $filter)
+            ->whereLike('nname', $filter, caseSensitive: true)
             ->where('id', '<>', 0)
             ->orderBy('rankno', 'ASC')
             ->forPage($page, $items);
@@ -89,7 +89,7 @@ class PlayerRepository
 
         $ids = DB::table('players')->select('id')->where('players.wid', $world)
             ->where('tid', '=', $tid)
-            ->whereLike('name', $filter)
+            ->whereLike('nname', $filter, caseSensitive: true)
             ->orderBy('rankno', 'ASC')
             ->forPage($page, $items);
         return $this->held($world, $ids, $start, $end);
@@ -210,7 +210,7 @@ class PlayerRepository
             'villages',
             'vp'
         )->where('tid', '=', $tid)
-            ->whereLike('name', $filter)
+            ->whereLike('nname', $filter, caseSensitive: true)
             ->orderBy('rankno', 'ASC')
             ->paginate($items, ['*'], 'page', $page);
     }

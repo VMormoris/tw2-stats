@@ -110,12 +110,12 @@ class VillageRepositoryTest extends RepositoryTestCase
     }
 
     #[DataProvider('lists')]
-    public function test_list_filters_on_the_names_ignoring_case(string $method, int $id): void
+    public function test_list_filters_on_the_lowercase_name(string $method, int $id): void
     {
         $ids = fn (string $filter) => array_column($this->rows($this->repository->$method(self::WORLD, $id, $filter, 1, 12), ['id']), 'id');
 
         $this->assertSame([100], $ids('fort'));
-        $this->assertSame([100], $ids('Fort'));
+        $this->assertSame([], $ids('Fort'));
         // %, _ and \ match literally
         $this->assertSame([101], $ids('beta_t'));
         $this->assertSame([], $ids('%'));
