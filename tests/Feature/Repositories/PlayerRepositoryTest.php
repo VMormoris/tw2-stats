@@ -207,6 +207,15 @@ class PlayerRepositoryTest extends RepositoryTestCase
         ];
     }
 
+    public function test_leaderboard_finds_a_name_ending_in_a_final_sigma(): void
+    {
+        // Python, PHP and JS lowercase the final Σ to ς, Postgres to σ
+        Player::factory()->create(['id' => 17, 'name' => 'ΝΙΚΟΣ', 'rankno' => 8]);
+
+        $ids = array_column($this->rows($this->repository->leaderboard(self::WORLD, 'νικος', 1, 12), ['id']), 'id');
+        $this->assertSame([17], $ids);
+    }
+
     public static function lists(): array
     {
         return [
