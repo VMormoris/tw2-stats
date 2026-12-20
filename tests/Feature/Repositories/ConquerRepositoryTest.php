@@ -175,7 +175,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     }
 
     #[DataProvider('filters')]
-    public function test_list_filters_on_the_lowercase_names(string $method, array $args, string $filter, array $days): void
+    public function test_list_filters_on_the_names_ignoring_case(string $method, array $args, string $filter, array $days): void
     {
         $this->assertSame($days, $this->days($this->repository->$method(self::WORLD, ...$args, ...[$filter, 1, 12])));
     }
@@ -187,7 +187,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'ofWorld, _ matches literally' => ['ofWorld', [], 'fort_one', [7, 1]],
             'ofWorld, % matches literally' => ['ofWorld', [], '%', []],
             'ofWorld, \\ matches literally' => ['ofWorld', [], 'fort\\_one', []],
-            'ofWorld, case' => ['ofWorld', [], 'Camp', []],
+            'ofWorld, case' => ['ofWorld', [], 'CAMP', [3]],
             'ofWorld, players' => ['ofWorld', [], 'bob', [6, 4]],
             'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 6, 5, 3, 2]],
             'ofWorld, none' => ['ofWorld', [], 'zzz', []],
