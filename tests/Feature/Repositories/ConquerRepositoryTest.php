@@ -8,9 +8,16 @@ use App\Models\Tribe;
 use App\Models\Village;
 use App\Models\World;
 use App\Repositories\ConquerRepository;
+use Closure;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+/**
+ * Every world starts with tribe 0 (Not in tribe) and player 0 (Barbarians).
+ * The trigger records a conquer when an update gives a village a new owner other
+ * than the Barbarians.
+ */
 class ConquerRepositoryTest extends RepositoryTestCase
 {
     private ConquerRepository $repository;
@@ -19,107 +26,381 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         parent::setUp();
         $this->repository = new ConquerRepository();
-        $this->fixture(self::WORLD, '');
     }
 
     /**
-     * Ann (10) and Bob (11) are in Alpha (1), Cid (20) in Beta (2). One conquer a
-     * day, from the 1st to the 7th:
-     *  1. Ann takes village 100 from the Barbarians
-     *  2. Ann takes 101 from Cid
-     *  3. Cid takes 102 from Ann
-     *  4. Ann takes 103 from Bob, inside Alpha
-     *  5. Ann takes 104 from Cid
-     *  6. Cid takes 105 from Bob
-     *  7. Cid takes 100 from Ann
-     * @param string $world Name of the world
-     * @param string $suffix Added to every name
+     * @param Closure(ConquerRepository, string $filter, int $page, int $items): LengthAwarePaginator $list A list of conquers
+     * @param array $days The days of the list's conquers, from conquers()
      */
-    private function fixture(string $world, string $suffix): void
-    {
-        Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => "Alpha$suffix"]);
-        Tribe::factory()->create(['wid' => $world, 'id' => 2, 'name' => "Beta$suffix"]);
-        Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => "Ann$suffix", 'tid' => 1]);
-        Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => "Bob$suffix", 'tid' => 1]);
-        Player::factory()->create(['wid' => $world, 'id' => 20, 'name' => "Cid$suffix", 'tid' => 2]);
-        foreach (range(100, 105) as $id) {
-            Village::factory()->create(['wid' => $world, 'id' => $id, 'name' => "V$id$suffix", 'x' => $id + 400, 'y' => $id + 500]);
-        }
-
-        $conquers = [
-            [100, 'Fort_One', 0, 10, 0, 1],
-            [101, 'Fortxone', 20, 10, 2, 1],
-            [102, 'Camp', 10, 20, 1, 2],
-            [103, 'Keep', 11, 10, 1, 1],
-            [104, 'Tower', 20, 10, 2, 1],
-            [105, 'Ruin', 11, 20, 1, 2],
-            [100, 'Fort_One', 10, 20, 1, 2],
-        ];
-        foreach ($conquers as $i => [$vid, $name, $prevpid, $nextpid, $prevtid, $nexttid]) {
-            $day = $i + 1;
-            Conquer::factory()->create([
-                'wid' => $world, 'vid' => $vid, 'name' => "$name$suffix",
-                'prevpid' => $prevpid, 'nextpid' => $nextpid, 'prevtid' => $prevtid, 'nexttid' => $nexttid,
-                'points' => $day * 100, 'timestamp' => "2026-01-0$day 12:00:00",
-            ]);
-        }
-    }
-
-    /**
-     * @param LengthAwarePaginator $page A page of conquers
-     * @return array The day of each conquer, which is its number in the fixture
-     */
-    private function days(LengthAwarePaginator $page): array
-    {
-        return array_map(fn ($row) => (int) substr($row['timestamp'], 8, 2), $this->rows($page, ['timestamp']));
-    }
-
     #[DataProvider('lists')]
-    public function test_list_returns_the_conquers_newest_first(string $method, array $args, array $days): void
+    public function test_list_returns_the_conquers_newest_first(Closure $list, array $days, array $without): void
     {
-        $this->assertSame($days, $this->days($this->repository->$method(self::WORLD, ...$args, ...['', 1, 12])));
+        $this->conquers(self::WORLD);
+
+        $this->assertSame($days, $this->days($list($this->repository, '', 1, 12)));
+    }
+
+    /**
+     * @param Closure(ConquerRepository, string $filter, int $page, int $items): LengthAwarePaginator $list A list of conquers
+     * @param array $days The days of the list's conquers, from conquers()
+     * @param array $without Columns the list leaves out, as they hold the player or tribe of the list
+     */
+    #[DataProvider('lists')]
+    public function test_list_joins_the_names(Closure $list, array $days, array $without): void
+    {
+        $this->conquers(self::WORLD);
+
+        $first = $list($this->repository, '', 1, 12)->items()[0]->toArray();
+
+        $this->assertSame(array_diff_key(self::row($days[0]), array_flip($without)), $first);
+    }
+
+    /**
+     * @param Closure(ConquerRepository, string $filter, int $page, int $items): LengthAwarePaginator $list A list of conquers
+     * @param array $days The days of the list's conquers, from conquers()
+     */
+    #[DataProvider('lists')]
+    public function test_list_pages(Closure $list, array $days, array $without): void
+    {
+        $this->conquers(self::WORLD);
+
+        $this->assertPages(fn (int $page, int $items) => $list($this->repository, '', $page, $items), count($days));
     }
 
     public static function lists(): array
     {
         return [
-            'ofWorld' => ['ofWorld', [], [7, 6, 5, 4, 3, 2, 1]],
-            'ofPlayer' => ['ofPlayer', [10], [7, 5, 4, 3, 2, 1]],
-            'lossesOfPlayer' => ['lossesOfPlayer', [10], [7, 3]],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10], [5, 4, 2, 1]],
-            'ofTribe' => ['ofTribe', [1], [7, 6, 5, 4, 3, 2, 1]],
-            'lossesOfTribe' => ['lossesOfTribe', [1], [7, 6, 4, 3]],
-            'gainsOfTribe' => ['gainsOfTribe', [1], [5, 4, 2, 1]],
-            'internalsOfTribe' => ['internalsOfTribe', [1], [4]],
+            'ofWorld' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->ofWorld(self::WORLD, $filter, $page, $items),
+                'days' => [7, 6, 5, 4, 3, 2, 1],
+                'without' => [],
+            ],
+            'ofPlayer' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->ofPlayer(self::WORLD, 10, $filter, $page, $items),
+                'days' => [7, 5, 4, 3, 2, 1],
+                'without' => [],
+            ],
+            'lossesOfPlayer' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->lossesOfPlayer(self::WORLD, 10, $filter, $page, $items),
+                'days' => [7, 3],
+                'without' => ['old owner'],
+            ],
+            'gainsOfPlayer' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->gainsOfPlayer(self::WORLD, 10, $filter, $page, $items),
+                'days' => [5, 4, 2, 1],
+                'without' => ['new owner'],
+            ],
+            'ofTribe' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->ofTribe(self::WORLD, 1, $filter, $page, $items),
+                'days' => [7, 6, 5, 4, 3, 2, 1],
+                'without' => [],
+            ],
+            'lossesOfTribe' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->lossesOfTribe(self::WORLD, 1, $filter, $page, $items),
+                'days' => [7, 6, 4, 3],
+                'without' => ['old tribe'],
+            ],
+            'gainsOfTribe' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->gainsOfTribe(self::WORLD, 1, $filter, $page, $items),
+                'days' => [5, 4, 2, 1],
+                'without' => ['new tribe'],
+            ],
+            'internalsOfTribe' => [
+                'list' => fn (ConquerRepository $repository, string $filter, int $page, int $items) => $repository->internalsOfTribe(self::WORLD, 1, $filter, $page, $items),
+                'days' => [4],
+                'without' => ['old tribe', 'new tribe'],
+            ],
         ];
     }
 
-    public function test_of_village_lists_the_takeovers(): void
+    /**
+     * @param Closure(ConquerRepository, string $filter, int $page, int $items): LengthAwarePaginator $list A list of conquers
+     * @param array $days The days of the matching conquers, from conquers()
+     */
+    #[DataProvider('filters')]
+    public function test_list_filters_on_the_lowercase_names(Closure $list, string $filter, array $days): void
     {
-        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
-        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
-        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
+        $this->conquers(self::WORLD);
+
+        $this->assertSame($days, $this->days($list($this->repository, $filter, 1, 12)));
+    }
+
+    public static function filters(): array
+    {
+        $lists = self::lists();
+
+        return [
+            'ofWorld, village' => [$lists['ofWorld']['list'], 'camp', [3]],
+            'ofWorld, _ matches literally' => [$lists['ofWorld']['list'], 'fort_one', [7, 1]],
+            'ofWorld, % matches literally' => [$lists['ofWorld']['list'], '%', []],
+            'ofWorld, \\ matches literally' => [$lists['ofWorld']['list'], 'fort\\_one', []],
+            // The service lowercases the filter, the repository takes it as it is
+            'ofWorld, case' => [$lists['ofWorld']['list'], 'Camp', []],
+            'ofWorld, players' => [$lists['ofWorld']['list'], 'bob', [6, 4]],
+            'ofWorld, tribes' => [$lists['ofWorld']['list'], 'beta', [7, 6, 5, 3, 2]],
+            'ofWorld, none' => [$lists['ofWorld']['list'], 'zzz', []],
+            'ofPlayer, players' => [$lists['ofPlayer']['list'], 'cid', [7, 5, 3, 2]],
+            'ofPlayer, not tribes' => [$lists['ofPlayer']['list'], 'beta', []],
+            'lossesOfPlayer, new owner' => [$lists['lossesOfPlayer']['list'], 'cid', [7, 3]],
+            'lossesOfPlayer, not old owner' => [$lists['lossesOfPlayer']['list'], 'ann', []],
+            'gainsOfPlayer, old owner' => [$lists['gainsOfPlayer']['list'], 'bob', [4]],
+            'gainsOfPlayer, not new owner' => [$lists['gainsOfPlayer']['list'], 'ann', []],
+            'ofTribe, tribes' => [$lists['ofTribe']['list'], 'beta', [7, 6, 5, 3, 2]],
+            'lossesOfTribe, new tribe' => [$lists['lossesOfTribe']['list'], 'beta', [7, 6, 3]],
+            'lossesOfTribe, players' => [$lists['lossesOfTribe']['list'], 'bob', [6, 4]],
+            'gainsOfTribe, old tribe' => [$lists['gainsOfTribe']['list'], 'beta', [5, 2]],
+            'gainsOfTribe, village' => [$lists['gainsOfTribe']['list'], 'keep', [4]],
+            'internalsOfTribe, players' => [$lists['internalsOfTribe']['list'], 'bob', [4]],
+            'internalsOfTribe, not tribes' => [$lists['internalsOfTribe']['list'], 'alpha', []],
+        ];
     }
 
     public function test_lists_order_conquers_at_the_same_time_by_insertion(): void
     {
-        Conquer::factory()->create(['vid' => 101, 'name' => 'Later', 'prevpid' => 10, 'nextpid' => 20, 'prevtid' => 1, 'nexttid' => 2, 'timestamp' => '2026-01-07 12:00:00']);
+        $this->conquers(self::WORLD);
+        // Cid also takes 101 from Ann on the 7th, after Fort_One
+        $this->take(self::WORLD, 7, 101, 'Later', 20, 2);
 
         $names = array_column($this->rows($this->repository->ofWorld(self::WORLD, '', 1, 2), ['name']), 'name');
         $this->assertSame(['Fort_One', 'Later'], $names);
     }
 
-    #[DataProvider('firstRows')]
-    public function test_list_joins_the_names(string $method, array $args, int $day, array $without): void
+    public function test_of_village_lists_the_takeovers(): void
     {
-        $first = $this->repository->$method(self::WORLD, ...$args)->items()[0]->toArray();
+        $this->conquers(self::WORLD);
 
-        $this->assertSame(array_diff_key(self::row($day), array_flip($without)), $first);
+        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
+        $this->assertSame(array_diff_key(self::row(7), ['vid' => true]), $this->repository->ofVillage(self::WORLD, 100, 1, 12)->items()[0]->toArray());
+        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
+        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
+    }
+
+    public function test_of_village_pages(): void
+    {
+        $this->conquers(self::WORLD);
+
+        $page = $this->repository->ofVillage(self::WORLD, 100, 2, 1);
+        $this->assertSame(2, $page->total());
+        $this->assertSame([1], $this->days($page));
+        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, 3, 1)));
+    }
+
+    public function test_counts_the_conquers_of_a_player_or_tribe(): void
+    {
+        $this->conquers(self::WORLD);
+
+        // Ann loses 102 and 100, gains 100, 101, 103 and 104; Bob loses 103 and 105
+        $this->assertSame([2, 4, 2, 0], [
+            $this->repository->countLostByPlayer(self::WORLD, 10),
+            $this->repository->countGainedByPlayer(self::WORLD, 10),
+            $this->repository->countLostByPlayer(self::WORLD, 11),
+            $this->repository->countGainedByPlayer(self::WORLD, 11),
+        ]);
+        // Losses and gains of Alpha count the internal conquer of 103
+        $this->assertSame([4, 4, 1, 2, 3], [
+            $this->repository->countLostByTribe(self::WORLD, 1),
+            $this->repository->countGainedByTribe(self::WORLD, 1),
+            $this->repository->countInternalOfTribe(self::WORLD, 1),
+            $this->repository->countLostByTribe(self::WORLD, 2),
+            $this->repository->countGainedByTribe(self::WORLD, 2),
+        ]);
+    }
+
+    public function test_count_takeovers_of_village(): void
+    {
+        $this->conquers(self::WORLD);
+
+        $this->assertSame([2, 1, 1], [
+            $this->repository->countTakeoversOfVillage(self::WORLD, 100),
+            $this->repository->countTakeoversOfVillage(self::WORLD, 104),
+            $this->repository->countTakeoversOfVillage(self::WORLD, 105),
+        ]);
+    }
+
+    public function test_latest5_lists_the_newest_conquers_with_the_village_name(): void
+    {
+        $this->conquers(self::WORLD);
+
+        $latest = $this->repository->latest5(self::WORLD);
+
+        $this->assertSame(['2026-01-07 12:00:00', '2026-01-06 12:00:00', '2026-01-05 12:00:00', '2026-01-04 12:00:00', '2026-01-03 12:00:00'], $latest->pluck('timestamp')->all());
+        // The village's name now, not the name it had when taken (Ruin)
+        $this->assertSame([
+            'vid' => 105, 'vname' => 'V105',
+            'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 20, 'new owner' => 'Cid',
+            'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta',
+            'timestamp' => '2026-01-06 12:00:00',
+        ], $latest[1]->toArray());
+    }
+
+    /**
+     * @param Closure(ConquerRepository, int $id): mixed $stats The stats of player or tribe $id
+     * @param bool $gains Whether the stats count gains, else losses
+     * @param string $prefix Name prefix of the counterparts, P for players and T for tribes
+     * @param string $value Name of the count column
+     */
+    #[DataProvider('stats')]
+    public function test_stats_rank_up_to_6_counterparts(Closure $stats, bool $gains, string $prefix, string $value): void
+    {
+        $this->rivals($gains, 6);
+
+        $this->assertSame(
+            array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => 8 - $k], range(1, 6)),
+            $this->arrays($stats($this->repository, 50))
+        );
+    }
+
+    /**
+     * @param Closure(ConquerRepository, int $id): mixed $stats The stats of player or tribe $id
+     * @param bool $gains Whether the stats count gains, else losses
+     * @param string $prefix Name prefix of the counterparts, P for players and T for tribes
+     * @param string $value Name of the count column
+     */
+    #[DataProvider('stats')]
+    public function test_stats_sum_the_counterparts_after_the_6th_as_other(Closure $stats, bool $gains, string $prefix, string $value): void
+    {
+        $this->rivals($gains, 7);
+
+        // The UNION with the SUM returns the counts as numeric strings
+        $this->assertSame(
+            array_merge(
+                array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => (string) (8 - $k)], range(1, 6)),
+                [['num' => 7, 'id' => 0, 'name' => 'Other', $value => '1']]
+            ),
+            $this->arrays($stats($this->repository, 50))
+        );
+    }
+
+    public function test_stats_without_conquers_are_empty(): void
+    {
+        foreach (self::stats() as $name => [$stats]) {
+            $this->assertSame([], $stats($this->repository, 99)->all(), $name);
+        }
+    }
+
+    public static function stats(): array
+    {
+        return [
+            'playerVsTribeGains' => [fn (ConquerRepository $repository, int $id) => $repository->playerVsTribeGains(self::WORLD, $id), true, 'T', 'gains'],
+            'playerVsTribeLosses' => [fn (ConquerRepository $repository, int $id) => $repository->playerVsTribeLosses(self::WORLD, $id), false, 'T', 'losses'],
+            'playerVsPlayerGains' => [fn (ConquerRepository $repository, int $id) => $repository->playerVsPlayerGains(self::WORLD, $id), true, 'P', 'gains'],
+            'playerVsPlayerLosses' => [fn (ConquerRepository $repository, int $id) => $repository->playerVsPlayerLosses(self::WORLD, $id), false, 'P', 'losses'],
+            'tribeVsTribeGains' => [fn (ConquerRepository $repository, int $id) => $repository->tribeVsTribeGains(self::WORLD, $id), true, 'T', 'gains'],
+            'tribeVsTribeLosses' => [fn (ConquerRepository $repository, int $id) => $repository->tribeVsTribeLosses(self::WORLD, $id), false, 'T', 'losses'],
+            'tribeVsPlayerGains' => [fn (ConquerRepository $repository, int $id) => $repository->tribeVsPlayerGains(self::WORLD, $id), true, 'P', 'gains'],
+            'tribeVsPlayerLosses' => [fn (ConquerRepository $repository, int $id) => $repository->tribeVsPlayerLosses(self::WORLD, $id), false, 'P', 'losses'],
+        ];
+    }
+
+    /**
+     * @param Closure(ConquerRepository): mixed $query A query on world zz1
+     */
+    #[DataProvider('queries')]
+    public function test_ignores_other_worlds(Closure $query): void
+    {
+        $this->conquers(self::WORLD);
+        $expected = $query($this->repository);
+
+        // The same ids in zz0, with other names and coordinates. Its partitions come
+        // before zz1's, so a query without the world filter finds its rows first.
+        World::factory()->create(['wid' => 'zz0']);
+        $this->conquers('zz0');
+        Village::where('wid', 'zz0')->update(['x' => 1, 'y' => 2]);
+        Player::where('wid', 'zz0')->update(['name' => DB::raw("name || ' 2'"), 'nname' => DB::raw("nname || ' 2'")]);
+        Tribe::where('wid', 'zz0')->update(['name' => DB::raw("name || ' 2'"), 'nname' => DB::raw("nname || ' 2'")]);
+
+        $this->assertEquals($expected, $query($this->repository));
+    }
+
+    public static function queries(): array
+    {
+        // The stats subjects' counterparts have distinct counts, so the order is fixed
+        return [
+            'ofWorld' => [fn (ConquerRepository $repository) => $repository->ofWorld(self::WORLD, '', 1, 12)],
+            'ofPlayer' => [fn (ConquerRepository $repository) => $repository->ofPlayer(self::WORLD, 10, '', 1, 12)],
+            'lossesOfPlayer' => [fn (ConquerRepository $repository) => $repository->lossesOfPlayer(self::WORLD, 10, '', 1, 12)],
+            'gainsOfPlayer' => [fn (ConquerRepository $repository) => $repository->gainsOfPlayer(self::WORLD, 10, '', 1, 12)],
+            'ofTribe' => [fn (ConquerRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],
+            'lossesOfTribe' => [fn (ConquerRepository $repository) => $repository->lossesOfTribe(self::WORLD, 1, '', 1, 12)],
+            'gainsOfTribe' => [fn (ConquerRepository $repository) => $repository->gainsOfTribe(self::WORLD, 1, '', 1, 12)],
+            'internalsOfTribe' => [fn (ConquerRepository $repository) => $repository->internalsOfTribe(self::WORLD, 1, '', 1, 12)],
+            'ofVillage' => [fn (ConquerRepository $repository) => $repository->ofVillage(self::WORLD, 100, 1, 12)],
+            'countLostByPlayer' => [fn (ConquerRepository $repository) => $repository->countLostByPlayer(self::WORLD, 10)],
+            'countGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countGainedByPlayer(self::WORLD, 10)],
+            'countLostByTribe' => [fn (ConquerRepository $repository) => $repository->countLostByTribe(self::WORLD, 1)],
+            'countGainedByTribe' => [fn (ConquerRepository $repository) => $repository->countGainedByTribe(self::WORLD, 1)],
+            'countInternalOfTribe' => [fn (ConquerRepository $repository) => $repository->countInternalOfTribe(self::WORLD, 1)],
+            'countTakeoversOfVillage' => [fn (ConquerRepository $repository) => $repository->countTakeoversOfVillage(self::WORLD, 100)],
+            'latest5' => [fn (ConquerRepository $repository) => $repository->latest5(self::WORLD)],
+            'playerVsTribeGains' => [fn (ConquerRepository $repository) => $repository->playerVsTribeGains(self::WORLD, 20)],
+            'playerVsTribeLosses' => [fn (ConquerRepository $repository) => $repository->playerVsTribeLosses(self::WORLD, 20)],
+            'playerVsPlayerGains' => [fn (ConquerRepository $repository) => $repository->playerVsPlayerGains(self::WORLD, 20)],
+            'playerVsPlayerLosses' => [fn (ConquerRepository $repository) => $repository->playerVsPlayerLosses(self::WORLD, 20)],
+            'tribeVsTribeGains' => [fn (ConquerRepository $repository) => $repository->tribeVsTribeGains(self::WORLD, 2)],
+            'tribeVsTribeLosses' => [fn (ConquerRepository $repository) => $repository->tribeVsTribeLosses(self::WORLD, 2)],
+            'tribeVsPlayerGains' => [fn (ConquerRepository $repository) => $repository->tribeVsPlayerGains(self::WORLD, 2)],
+            'tribeVsPlayerLosses' => [fn (ConquerRepository $repository) => $repository->tribeVsPlayerLosses(self::WORLD, 2)],
+        ];
+    }
+
+    /**
+     * Ann (10) and Bob (11) are in Alpha (1), Cid (20) in Beta (2). One conquer a
+     * day, from the 1st to the 7th:
+     *  1. Ann takes Fort_One (100) from the Barbarians
+     *  2. Ann takes Fortxone (101) from Cid
+     *  3. Cid takes Camp (102) from Ann
+     *  4. Ann takes Keep (103) from Bob, inside Alpha
+     *  5. Ann takes Tower (104) from Cid
+     *  6. Cid takes Ruin (105) from Bob
+     *  7. Cid takes Fort_One (100) from Ann
+     * On the 8th the villages are renamed V100 to V105; the conquers keep the names of then.
+     * @param string $world Name of the world
+     */
+    private function conquers(string $world): void
+    {
+        Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => 'Alpha']);
+        Tribe::factory()->create(['wid' => $world, 'id' => 2, 'name' => 'Beta']);
+        Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => 'Ann', 'tid' => 1]);
+        Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => 'Bob', 'tid' => 1]);
+        Player::factory()->create(['wid' => $world, 'id' => 20, 'name' => 'Cid', 'tid' => 2]);
+        // The owners before the 1st
+        foreach ([100 => [0, 0], 101 => [20, 2], 102 => [10, 1], 103 => [11, 1], 104 => [20, 2], 105 => [11, 1]] as $id => [$pid, $tid]) {
+            Village::factory()->create(['wid' => $world, 'id' => $id, 'x' => $id + 400, 'y' => $id + 500, 'pid' => $pid, 'tid' => $tid, 'timestamp' => '2025-12-31 12:00:00']);
+        }
+
+        $this->take($world, 1, 100, 'Fort_One', 10, 1);
+        $this->take($world, 2, 101, 'Fortxone', 10, 1);
+        $this->take($world, 3, 102, 'Camp', 20, 2);
+        $this->take($world, 4, 103, 'Keep', 10, 1);
+        $this->take($world, 5, 104, 'Tower', 10, 1);
+        $this->take($world, 6, 105, 'Ruin', 20, 2);
+        $this->take($world, 7, 100, 'Fort_One', 20, 2);
+
+        foreach (range(100, 105) as $id) {
+            Village::where('wid', $world)->where('id', $id)->update(['name' => "V$id", 'nname' => "v$id", 'timestamp' => '2026-01-08 12:00:00']);
+        }
+    }
+
+    /**
+     * A player takes a village at 12:00 on a day of January, the village then having
+     * that name and 100 points a day
+     * @param string $world Name of the world
+     * @param int $day Day of January, 1 to 9
+     * @param int $vid Village's id
+     * @param string $name Village's name
+     * @param int $pid New owner's id
+     * @param int $tid New owner's tribe
+     */
+    private function take(string $world, int $day, int $vid, string $name, int $pid, int $tid): void
+    {
+        Village::where('wid', $world)->where('id', $vid)->update([
+            'name' => $name, 'nname' => mb_strtolower($name), 'pid' => $pid, 'tid' => $tid, 'points' => $day * 100, 'timestamp' => "2026-01-0$day 12:00:00",
+        ]);
     }
 
     /**
      * @param int $day 4, 5 or 7
-     * @return array Every column a list can return for the conquer of the day
+     * @return array Every column a list can return for the conquer of the day in conquers()
      */
     private static function row(int $day): array
     {
@@ -133,223 +414,32 @@ class ConquerRepositoryTest extends RepositoryTestCase
         ][$day];
     }
 
-    public static function firstRows(): array
+    /**
+     * @param LengthAwarePaginator $page A page of conquers
+     * @return array The day of each conquer, its number in conquers()
+     */
+    private function days(LengthAwarePaginator $page): array
     {
-        return [
-            'ofWorld' => ['ofWorld', ['', 1, 12], 7, []],
-            'ofPlayer' => ['ofPlayer', [10, '', 1, 12], 7, []],
-            'lossesOfPlayer' => ['lossesOfPlayer', [10, '', 1, 12], 7, ['old owner']],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12], 5, ['new owner']],
-            'ofTribe' => ['ofTribe', [1, '', 1, 12], 7, []],
-            'lossesOfTribe' => ['lossesOfTribe', [1, '', 1, 12], 7, ['old tribe']],
-            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12], 5, ['new tribe']],
-            'internalsOfTribe' => ['internalsOfTribe', [1, '', 1, 12], 4, ['old tribe', 'new tribe']],
-            'ofVillage' => ['ofVillage', [100, 1, 12], 7, ['vid']],
-        ];
-    }
-
-    #[DataProvider('pages')]
-    public function test_list_pages(string $method, array $args, int $total): void
-    {
-        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['', $page, $items]), $total);
-    }
-
-    public static function pages(): array
-    {
-        return [
-            'ofWorld' => ['ofWorld', [], 7],
-            'ofPlayer' => ['ofPlayer', [10], 6],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10], 4],
-            'ofTribe' => ['ofTribe', [1], 7],
-            'lossesOfTribe' => ['lossesOfTribe', [1], 4],
-            'gainsOfTribe' => ['gainsOfTribe', [1], 4],
-        ];
-    }
-
-    public function test_of_village_pages(): void
-    {
-        $page = $this->repository->ofVillage(self::WORLD, 100, 2, 1);
-        $this->assertSame(2, $page->total());
-        $this->assertSame([1], $this->days($page));
-        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, 3, 1)));
-    }
-
-    #[DataProvider('filters')]
-    public function test_list_filters_on_the_lowercase_names(string $method, array $args, string $filter, array $days): void
-    {
-        $this->assertSame($days, $this->days($this->repository->$method(self::WORLD, ...$args, ...[$filter, 1, 12])));
-    }
-
-    public static function filters(): array
-    {
-        return [
-            'ofWorld, village' => ['ofWorld', [], 'camp', [3]],
-            'ofWorld, _ matches literally' => ['ofWorld', [], 'fort_one', [7, 1]],
-            'ofWorld, % matches literally' => ['ofWorld', [], '%', []],
-            'ofWorld, \\ matches literally' => ['ofWorld', [], 'fort\\_one', []],
-            'ofWorld, case' => ['ofWorld', [], 'Camp', []],
-            'ofWorld, players' => ['ofWorld', [], 'bob', [6, 4]],
-            'ofWorld, tribes' => ['ofWorld', [], 'beta', [7, 6, 5, 3, 2]],
-            'ofWorld, none' => ['ofWorld', [], 'zzz', []],
-            'ofPlayer, players' => ['ofPlayer', [10], 'cid', [7, 5, 3, 2]],
-            'ofPlayer, not tribes' => ['ofPlayer', [10], 'beta', []],
-            'lossesOfPlayer, new owner' => ['lossesOfPlayer', [10], 'cid', [7, 3]],
-            'lossesOfPlayer, not old owner' => ['lossesOfPlayer', [10], 'ann', []],
-            'gainsOfPlayer, old owner' => ['gainsOfPlayer', [10], 'bob', [4]],
-            'gainsOfPlayer, not new owner' => ['gainsOfPlayer', [10], 'ann', []],
-            'ofTribe, tribes' => ['ofTribe', [1], 'beta', [7, 6, 5, 3, 2]],
-            'lossesOfTribe, new tribe' => ['lossesOfTribe', [1], 'beta', [7, 6, 3]],
-            'lossesOfTribe, players' => ['lossesOfTribe', [1], 'bob', [6, 4]],
-            'gainsOfTribe, old tribe' => ['gainsOfTribe', [1], 'beta', [5, 2]],
-            'gainsOfTribe, village' => ['gainsOfTribe', [1], 'keep', [4]],
-            'internalsOfTribe, players' => ['internalsOfTribe', [1], 'bob', [4]],
-            'internalsOfTribe, not tribes' => ['internalsOfTribe', [1], 'alpha', []],
-        ];
-    }
-
-    public function test_counts_the_conquers_of_a_player_or_tribe(): void
-    {
-        $this->assertSame([2, 4, 2, 0], [
-            $this->repository->countLostByPlayer(self::WORLD, 10),
-            $this->repository->countGainedByPlayer(self::WORLD, 10),
-            $this->repository->countLostByPlayer(self::WORLD, 11),
-            $this->repository->countGainedByPlayer(self::WORLD, 11),
-        ]);
-        $this->assertSame([4, 4, 1, 2, 3], [
-            $this->repository->countLostByTribe(self::WORLD, 1),
-            $this->repository->countGainedByTribe(self::WORLD, 1),
-            $this->repository->countInternalOfTribe(self::WORLD, 1),
-            $this->repository->countLostByTribe(self::WORLD, 2),
-            $this->repository->countGainedByTribe(self::WORLD, 2),
-        ]);
-    }
-
-    public function test_count_takeovers_of_village(): void
-    {
-        $this->assertSame([2, 1, 1], [
-            $this->repository->countTakeoversOfVillage(self::WORLD, 100),
-            $this->repository->countTakeoversOfVillage(self::WORLD, 104),
-            $this->repository->countTakeoversOfVillage(self::WORLD, 105),
-        ]);
-    }
-
-    public function test_latest5_lists_the_newest_conquers_with_the_village_name(): void
-    {
-        $latest = $this->repository->latest5(self::WORLD);
-
-        $this->assertSame(['2026-01-07 12:00:00', '2026-01-06 12:00:00', '2026-01-05 12:00:00', '2026-01-04 12:00:00', '2026-01-03 12:00:00'], $latest->pluck('timestamp')->all());
-        $this->assertSame([
-            'vid' => 105, 'vname' => 'V105',
-            'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 20, 'new owner' => 'Cid',
-            'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta',
-            'timestamp' => '2026-01-06 12:00:00',
-        ], $latest[1]->toArray());
+        return array_map(fn ($row) => (int) substr($row['timestamp'], 8, 2), $this->rows($page, ['timestamp']));
     }
 
     /**
-     * Subject 50 conquers $groups counterparts 51, 52, ... 7, 6, ... times (up to 7)
-     * @param string $subject Conquers column with the subject's id
-     * @param string $counterpart Conquers column with the counterpart's id
+     * Player 50 of tribe 50 and its rivals: player 50 + k of tribe 50 + k, for k from 1
+     * to $rivals, takes 8 - k villages from 50 (or loses them to 50, for gains)
+     * @param bool $gains Whether 50 takes the villages, else loses them
+     * @param int $rivals Number of rivals, up to 7
      */
-    private function stats(string $subject, string $counterpart, int $groups): void
+    private function rivals(bool $gains, int $rivals): void
     {
-        foreach (range(50, 50 + $groups) as $id) {
-            Tribe::factory()->create(['id' => $id, 'name' => "T$id"]);
-            Player::factory()->create(['id' => $id, 'name' => "P$id"]);
+        foreach (range(50, 50 + $rivals) as $id) {
+            Tribe::factory()->create(['wid' => self::WORLD, 'id' => $id, 'name' => "T$id"]);
+            Player::factory()->create(['wid' => self::WORLD, 'id' => $id, 'name' => "P$id", 'tid' => $id]);
         }
-        foreach (range(1, $groups) as $k) {
+        foreach (range(1, $rivals) as $k) {
+            [$from, $to] = $gains ? [50 + $k, 50] : [50, 50 + $k];
             foreach (range(1, 8 - $k) as $i) {
-                Conquer::factory()->create([$subject => 50, $counterpart => 50 + $k]);
+                Conquer::factory()->create(['wid' => self::WORLD, 'prevpid' => $from, 'prevtid' => $from, 'nextpid' => $to, 'nexttid' => $to]);
             }
         }
-    }
-
-    #[DataProvider('statsMethods')]
-    public function test_stats_rank_up_to_6_counterparts(string $method, string $subject, string $counterpart, string $prefix, string $value): void
-    {
-        $this->stats($subject, $counterpart, 6);
-
-        $this->assertSame(
-            array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => 8 - $k], range(1, 6)),
-            json_decode(json_encode($this->repository->$method(self::WORLD, 50)), true)
-        );
-    }
-
-    #[DataProvider('statsMethods')]
-    public function test_stats_sum_the_counterparts_after_the_6th_as_other(string $method, string $subject, string $counterpart, string $prefix, string $value): void
-    {
-        $this->stats($subject, $counterpart, 7);
-
-        // The UNION with the SUM returns the counts as numeric strings
-        $this->assertSame(
-            array_merge(
-                array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => (string) (8 - $k)], range(1, 6)),
-                [['num' => 7, 'id' => 0, 'name' => 'Other', $value => '1']]
-            ),
-            json_decode(json_encode($this->repository->$method(self::WORLD, 50)), true)
-        );
-    }
-
-    public function test_stats_without_conquers_are_empty(): void
-    {
-        foreach (array_column(self::statsMethods(), 0) as $method) {
-            $this->assertSame([], $this->repository->$method(self::WORLD, 99)->all(), $method);
-        }
-    }
-
-    public static function statsMethods(): array
-    {
-        return [
-            'playerVsTribeGains' => ['playerVsTribeGains', 'nextpid', 'prevtid', 'T', 'gains'],
-            'playerVsTribeLosses' => ['playerVsTribeLosses', 'prevpid', 'nexttid', 'T', 'losses'],
-            'playerVsPlayerGains' => ['playerVsPlayerGains', 'nextpid', 'prevpid', 'P', 'gains'],
-            'playerVsPlayerLosses' => ['playerVsPlayerLosses', 'prevpid', 'nextpid', 'P', 'losses'],
-            'tribeVsTribeGains' => ['tribeVsTribeGains', 'nexttid', 'prevtid', 'T', 'gains'],
-            'tribeVsTribeLosses' => ['tribeVsTribeLosses', 'prevtid', 'nexttid', 'T', 'losses'],
-            'tribeVsPlayerGains' => ['tribeVsPlayerGains', 'nexttid', 'prevpid', 'P', 'gains'],
-            'tribeVsPlayerLosses' => ['tribeVsPlayerLosses', 'prevtid', 'nextpid', 'P', 'losses'],
-        ];
-    }
-
-    #[DataProvider('methods')]
-    public function test_ignores_other_worlds(string $method, array $args): void
-    {
-        $expected = json_encode($this->repository->$method(self::WORLD, ...$args));
-        World::factory()->create(['wid' => 'zz2']);
-        $this->fixture('zz2', ' 2');
-        Village::where('wid', 'zz2')->update(['x' => 1, 'y' => 2]);
-
-        $this->assertSame($expected, json_encode($this->repository->$method(self::WORLD, ...$args)));
-    }
-
-    public static function methods(): array
-    {
-        // The stats subjects' counterparts have distinct counts, so the order is fixed
-        return [
-            'ofWorld' => ['ofWorld', ['', 1, 12]],
-            'ofPlayer' => ['ofPlayer', [10, '', 1, 12]],
-            'lossesOfPlayer' => ['lossesOfPlayer', [10, '', 1, 12]],
-            'gainsOfPlayer' => ['gainsOfPlayer', [10, '', 1, 12]],
-            'ofTribe' => ['ofTribe', [1, '', 1, 12]],
-            'lossesOfTribe' => ['lossesOfTribe', [1, '', 1, 12]],
-            'gainsOfTribe' => ['gainsOfTribe', [1, '', 1, 12]],
-            'internalsOfTribe' => ['internalsOfTribe', [1, '', 1, 12]],
-            'ofVillage' => ['ofVillage', [100, 1, 12]],
-            'countLostByPlayer' => ['countLostByPlayer', [10]],
-            'countGainedByPlayer' => ['countGainedByPlayer', [10]],
-            'countLostByTribe' => ['countLostByTribe', [1]],
-            'countGainedByTribe' => ['countGainedByTribe', [1]],
-            'countInternalOfTribe' => ['countInternalOfTribe', [1]],
-            'countTakeoversOfVillage' => ['countTakeoversOfVillage', [100]],
-            'latest5' => ['latest5', []],
-            'playerVsTribeGains' => ['playerVsTribeGains', [20]],
-            'playerVsTribeLosses' => ['playerVsTribeLosses', [20]],
-            'playerVsPlayerGains' => ['playerVsPlayerGains', [20]],
-            'playerVsPlayerLosses' => ['playerVsPlayerLosses', [20]],
-            'tribeVsTribeGains' => ['tribeVsTribeGains', [2]],
-            'tribeVsTribeLosses' => ['tribeVsTribeLosses', [2]],
-            'tribeVsPlayerGains' => ['tribeVsPlayerGains', [2]],
-            'tribeVsPlayerLosses' => ['tribeVsPlayerLosses', [2]],
-        ];
     }
 }
