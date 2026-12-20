@@ -7,9 +7,15 @@ use App\Models\Tribe;
 use App\Models\World;
 use App\Repositories\PlayerRepository;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+/**
+ * Every world starts with tribe 0 (Not in tribe) and player 0 (Barbarians).
+ * Updating a player stands for a later dump: the trigger copies the new row to the history.
+ */
 class PlayerRepositoryTest extends RepositoryTestCase
 {
     private PlayerRepository $repository;
@@ -18,38 +24,16 @@ class PlayerRepositoryTest extends RepositoryTestCase
     {
         parent::setUp();
         $this->repository = new PlayerRepository();
-        $this->fixture(self::WORLD, '');
-    }
-
-    /**
-     * Players 10 to 16 are ranked 1 to 7; 10 to 12 are in tribe 1, the rest in no tribe.
-     * Player 10 starts without a tribe on the 8th, joins tribe 1 on the 9th and
-     * passes from rank 2 to rank 1 on the 10th at 14:00; the others appear on the
-     * 10th at 12:00
-     * @param string $world Name of the world
-     * @param string $suffix Added to every name
-     */
-    private function fixture(string $world, string $suffix): void
-    {
-        Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => "Alpha$suffix"]);
-
-        Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => "Ann$suffix", 'villages' => 1, 'points' => 100, 'rankno' => 2, 'timestamp' => '2026-01-08 12:00:00']);
-        Player::where('wid', $world)->where('id', 10)->update(['tid' => 1, 'villages' => 2, 'points' => 200, 'timestamp' => '2026-01-09 12:00:00']);
-        Player::where('wid', $world)->where('id', 10)->update([
-            'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'vp' => 7, 'timestamp' => '2026-01-10 14:00:00',
-        ]);
-        Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => "Bo_b$suffix", 'tid' => 1, 'rankno' => 2]);
-        Player::factory()->create(['wid' => $world, 'id' => 12, 'name' => "Boxb$suffix", 'tid' => 1, 'rankno' => 3]);
-        foreach ([13, 14, 15, 16] as $rank => $id) {
-            Player::factory()->create(['wid' => $world, 'id' => $id, 'name' => "Cy$id$suffix", 'rankno' => $rank + 4]);
-        }
     }
 
     public function test_leaderboard_lists_the_players_by_rank_with_their_tribe_without_the_barbarians(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
         $page = $this->repository->leaderboard(self::WORLD, '', 1, 12);
 
-        $this->assertSame([10, 11, 12, 13, 14, 15, 16], array_column($this->rows($page, ['id']), 'id'));
+        $this->assertSame([10, 11, 12, 13, 14, 15, 16], $this->ids($page));
         $this->assertSame(
             ['rankno' => 1, 'id' => 10, 'name' => 'Ann', 'tid' => 1, 'tname' => 'Alpha', 'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'vp' => 7],
             $page->items()[0]->toArray()
@@ -57,25 +41,42 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame('Not in tribe', $page->items()[3]->tname);
     }
 
+    public function test_leaderboard_finds_a_name_ending_in_a_final_sigma(): void
+    {
+        // Python, PHP and JS lowercase the final Σ to ς, Postgres to σ
+        Player::factory()->create(['wid' => self::WORLD, 'id' => 17, 'name' => 'ΝΙΚΟΣ']);
+
+        $this->assertSame([17], $this->ids($this->repository->leaderboard(self::WORLD, 'νικος', 1, 12)));
+    }
+
     public function test_leaderboard_yesterday_takes_the_max_of_every_field_with_the_carried_in_row(): void
     {
-        // The row of the 9th carries in rank 2, the change at 14:00 brings 300 points
+        $this->annGrows(self::WORLD);
+
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00');
+
+        // The row of the 9th carries in rank 2, the dump at 14:00 brings 300 points
         $this->assertSame(
             [['id' => 10, 'oldrank' => 2, 'oldpoints' => 300, 'oldvillages' => 3, 'oldoffbash' => 5, 'olddefbash' => 6, 'oldtotalbash' => 11, 'oldvp' => 7]],
-            json_decode(json_encode($this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')), true)
+            $this->arrays($rows)
         );
     }
 
     public function test_leaderboard_yesterday_ignores_the_changes_after_the_end(): void
     {
-        $rows = $this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+        $this->annGrows(self::WORLD);
 
+        $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 13:00:00');
+
+        // Only the row of the 9th: 200 points, 2 villages
         $this->assertSame([[10, 200, 2]], $rows->map(fn ($row) => [$row->id, $row->oldpoints, $row->oldvillages])->all());
     }
 
     public function test_leaderboard_yesterday_leaves_out_players_whose_last_dump_is_before_the_start(): void
     {
-        // Players 11 to 16 were last dumped at 12:00
+        $this->annGrows(self::WORLD);
+        Player::factory()->create(['wid' => self::WORLD, 'id' => 11, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00']);
+
         $rows = $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 13:00:00', '2026-01-10 23:00:00');
 
         $this->assertSame([10], $rows->pluck('id')->all());
@@ -83,6 +84,8 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_leaderboard_yesterday_only_reads_the_players_of_the_page(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
         $ids = fn (string $filter, int $page, int $items) => $this->repository
             ->leaderboardYesterday(self::WORLD, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
@@ -94,6 +97,8 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_of_tribe_yesterday_only_reads_the_members_of_the_page(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
         $ids = fn (int $tid, string $filter, int $page, int $items) => $this->repository
             ->ofTribeYesterday(self::WORLD, $tid, $filter, $page, $items, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
             ->pluck('id')->sort()->values()->all();
@@ -106,14 +111,18 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_of_tribe_yesterday_gives_the_values_of_leaderboard_yesterday(): void
     {
+        $this->annGrows(self::WORLD);
+
         $this->assertEquals(
-            $this->repository->leaderboardYesterday(self::WORLD, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00'),
-            $this->repository->ofTribeYesterday(self::WORLD, 1, 'ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
+            $this->repository->leaderboardYesterday(self::WORLD, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00'),
+            $this->repository->ofTribeYesterday(self::WORLD, 1, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00')
         );
     }
 
     public function test_overview_joins_the_tribe(): void
     {
+        $this->annGrows(self::WORLD);
+
         $this->assertSame(
             ['rankno' => 1, 'name' => 'Ann', 'tid' => 1, 'tname' => 'Alpha', 'points' => 300, 'villages' => 3, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'vp' => 7],
             $this->repository->overview(self::WORLD, 10)->toArray()
@@ -122,25 +131,34 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame(['Barbarians', 'Not in tribe'], [$barbarians->name, $barbarians->tname]);
     }
 
-    public function test_hourly_carries_the_values_forward_to_the_last_dump(): void
+    public function test_hourly_gives_the_graphs_one_point_per_hour(): void
     {
+        $this->annGrows(self::WORLD);
+
+        $points = $this->repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'));
+
+        // 12:00 and 13:00 repeat the row of the 9th, 14:00 is the last dump
         $this->assertSame([
             ['points' => 200, 'rankno' => 2, 'offbash' => 0, 'defbash' => 0, 'totalbash' => 0, 'timestamp' => '2026-01-10 12:00:00'],
             ['points' => 200, 'rankno' => 2, 'offbash' => 0, 'defbash' => 0, 'totalbash' => 0, 'timestamp' => '2026-01-10 13:00:00'],
             ['points' => 300, 'rankno' => 1, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'timestamp' => '2026-01-10 14:00:00'],
-        ], json_decode(json_encode($this->repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'))), true));
+        ], $this->arrays($points));
     }
 
     public function test_daily_villages_reads_the_midnights_after_the_first_row(): void
     {
+        $this->annGrows(self::WORLD);
+
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
-        ], json_decode(json_encode($this->repository->dailyVillages(self::WORLD, 10)), true));
+        ], $this->arrays($this->repository->dailyVillages(self::WORLD, 10)));
     }
 
     public function test_history_lists_the_rows_newest_first_with_the_tribe(): void
     {
+        $this->annGrows(self::WORLD);
+
         $this->assertSame([
             ['tid' => 1, 'new tribe' => 'Alpha', 'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'vp' => 7, 'timestamp' => '2026-01-10 14:00:00'],
             ['tid' => 1, 'new tribe' => 'Alpha', 'villages' => 2, 'points' => 200, 'offbash' => 0, 'defbash' => 0, 'totalbash' => 0, 'rankno' => 2, 'vp' => 0, 'timestamp' => '2026-01-09 12:00:00'],
@@ -150,52 +168,73 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_history_pages_carry_the_first_row_of_the_next_page(): void
     {
-        $timestamps = fn ($page) => $this->repository->history(self::WORLD, 10, $page, 1)->getCollection()->pluck('timestamp')->all();
+        $this->annGrows(self::WORLD);
+        $timestamps = fn (int $page) => $this->repository->history(self::WORLD, 10, $page, 1)->getCollection()->pluck('timestamp')->all();
 
+        // Pages of 1 row: each page also carries the row of the next page, so the page can show what changed
         $this->assertSame(['2026-01-10 14:00:00', '2026-01-09 12:00:00'], $timestamps(1));
         $this->assertSame(['2026-01-09 12:00:00', '2026-01-08 12:00:00'], $timestamps(2));
         $this->assertSame(['2026-01-08 12:00:00'], $timestamps(3));
         $this->assertSame([], $timestamps(4));
+        // The carried rows are not counted
         $this->assertSame(3, $this->repository->history(self::WORLD, 10, 1, 1)->total());
     }
 
     public function test_the_barbarians_have_no_history(): void
     {
         $page = $this->repository->history(self::WORLD, 0, 1, 12);
+
         $this->assertSame([], $page->items());
         $this->assertSame(0, $page->total());
     }
 
     public function test_of_tribe_lists_the_members_by_rank(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
         $page = $this->repository->ofTribe(self::WORLD, 1, '', 1, 12);
 
-        $this->assertSame([10, 11, 12], array_column($this->rows($page, ['id']), 'id'));
+        $this->assertSame([10, 11, 12], $this->ids($page));
         $this->assertSame(
             ['id' => 10, 'name' => 'Ann', 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'villages' => 3, 'vp' => 7],
             $page->items()[0]->toArray()
         );
-        $this->assertSame([0, 13, 14, 15, 16], array_column($this->rows($this->repository->ofTribe(self::WORLD, 0, '', 1, 12), ['id']), 'id'));
+        // Tribe 0 lists the players without a tribe, the Barbarians included
+        $this->assertSame([0, 13, 14, 15, 16], $this->ids($this->repository->ofTribe(self::WORLD, 0, '', 1, 12)));
     }
 
+    /**
+     * @param Closure(PlayerRepository, string $filter, int $page, int $items): mixed $list A list of players
+     * @param int $total Number of players in the list
+     */
     #[DataProvider('pages')]
-    public function test_list_pages(string $method, array $args, int $total): void
+    public function test_list_pages(Closure $list, int $total): void
     {
-        $this->assertPages(fn ($page, $items) => $this->repository->$method(self::WORLD, ...$args, ...['', $page, $items]), $total);
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
+        $this->assertPages(fn (int $page, int $items) => $list($this->repository, '', $page, $items), $total);
     }
 
+    /**
+     * @param Closure(PlayerRepository, string $filter, int $page, int $items): mixed $list A list of players
+     */
     #[DataProvider('lists')]
-    public function test_list_filters_on_the_lowercase_name(string $method, array $args): void
+    public function test_list_filters_on_the_lowercase_name(Closure $list): void
     {
-        $ids = fn (string $filter) => array_column($this->rows($this->repository->$method(self::WORLD, ...$args, ...[$filter, 1, 12]), ['id']), 'id');
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+        $ids = fn (string $filter) => $this->ids($list($this->repository, $filter, 1, 12));
 
         $this->assertSame([10], $ids('ann'));
+        // The service lowercases the filter, the repository takes it as it is
         $this->assertSame([], $ids('Ann'));
         // %, _ and \ match literally
         $this->assertSame([11], $ids('bo_b'));
         $this->assertSame([], $ids('%'));
         $this->assertSame([], $ids('bo\\_b'));
-        $page = $this->repository->$method(self::WORLD, ...$args, ...['zzz', 1, 12]);
+        $page = $list($this->repository, 'zzz', 1, 12);
         $this->assertSame(0, $page->total());
         $this->assertSame([], $page->items());
     }
@@ -203,13 +242,24 @@ class PlayerRepositoryTest extends RepositoryTestCase
     public static function pages(): array
     {
         return [
-            'leaderboard' => ['leaderboard', [], 7],
-            'ofTribe' => ['ofTribe', [1], 3],
+            'leaderboard' => [fn (PlayerRepository $repository, string $filter, int $page, int $items) => $repository->leaderboard(self::WORLD, $filter, $page, $items), 7],
+            'ofTribe' => [fn (PlayerRepository $repository, string $filter, int $page, int $items) => $repository->ofTribe(self::WORLD, 1, $filter, $page, $items), 3],
+        ];
+    }
+
+    public static function lists(): array
+    {
+        return [
+            'leaderboard' => [fn (PlayerRepository $repository, string $filter, int $page, int $items) => $repository->leaderboard(self::WORLD, $filter, $page, $items)],
+            'ofTribe' => [fn (PlayerRepository $repository, string $filter, int $page, int $items) => $repository->ofTribe(self::WORLD, 1, $filter, $page, $items)],
         ];
     }
 
     public function test_page_links_keep_the_query_string(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
         $this->app->instance('request', Request::create('/zz1/players?filter=bo&items=1'));
         $this->assertSame('http://localhost/zz1/players?filter=bo&items=1&page=2', $this->repository->leaderboard(self::WORLD, 'bo', 1, 1)->nextPageUrl());
 
@@ -217,25 +267,11 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame('http://localhost/zz1/player?id=10&view=history&items=1&page=2', $this->repository->history(self::WORLD, 10, 1, 1)->nextPageUrl());
     }
 
-    public function test_leaderboard_finds_a_name_ending_in_a_final_sigma(): void
-    {
-        // Python, PHP and JS lowercase the final Σ to ς, Postgres to σ
-        Player::factory()->create(['id' => 17, 'name' => 'ΝΙΚΟΣ', 'rankno' => 8]);
-
-        $ids = array_column($this->rows($this->repository->leaderboard(self::WORLD, 'νικος', 1, 12), ['id']), 'id');
-        $this->assertSame([17], $ids);
-    }
-
-    public static function lists(): array
-    {
-        return [
-            'leaderboard' => ['leaderboard', []],
-            'ofTribe' => ['ofTribe', [1]],
-        ];
-    }
-
     public function test_top5_lists_the_5_best_players_without_the_barbarians(): void
     {
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
         $top5 = $this->repository->top5(self::WORLD);
 
         $this->assertSame([10, 11, 12, 13, 14], $top5->pluck('id')->all());
@@ -244,7 +280,10 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_top5_rank_history_rebuilds_the_ranks_of_the_top_5_by_hour(): void
     {
-        $rows = collect(json_decode(json_encode($this->repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))), true));
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+
+        $rows = collect($this->arrays($this->repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))));
 
         $this->assertSame($rows->pluck('timestamp')->sort()->values()->all(), $rows->pluck('timestamp')->all());
         $this->assertSame([
@@ -260,38 +299,80 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
     public function test_name_returns_the_name_or_null(): void
     {
-        Player::factory()->create(['id' => 17, 'name' => null, 'rankno' => 8]);
+        $this->annGrows(self::WORLD);
+        Player::factory()->create(['wid' => self::WORLD, 'id' => 17, 'name' => null]);
 
         $this->assertSame('Ann', $this->repository->name(self::WORLD, 10));
         $this->assertNull($this->repository->name(self::WORLD, 17));
     }
 
-    #[DataProvider('methods')]
-    public function test_ignores_other_worlds(string $method, array $args): void
+    /**
+     * @param Closure(PlayerRepository): mixed $query A query on world zz1
+     */
+    #[DataProvider('queries')]
+    public function test_ignores_other_worlds(Closure $query): void
     {
-        $expected = json_encode($this->repository->$method(self::WORLD, ...$args));
-        World::factory()->create(['wid' => 'zz2']);
-        $this->fixture('zz2', ' 2');
-        Player::where('wid', 'zz2')->update(['points' => 900, 'rankno' => 1, 'timestamp' => '2026-01-10 16:00:00']);
-        Tribe::where('wid', 'zz2')->update(['name' => 'Other']);
+        $this->annGrows(self::WORLD);
+        $this->otherPlayers(self::WORLD);
+        $expected = $query($this->repository);
 
-        $this->assertSame($expected, json_encode($this->repository->$method(self::WORLD, ...$args)));
+        // The same ids in zz0, with other values. Its partitions come before zz1's,
+        // so a query without the world filter finds its rows first.
+        World::factory()->create(['wid' => 'zz0']);
+        $this->annGrows('zz0');
+        $this->otherPlayers('zz0');
+        Player::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("name || ' 2'"), 'nname' => DB::raw("nname || ' 2'"), 'points' => 900, 'rankno' => 2, 'timestamp' => '2026-01-10 16:00:00']);
+        Tribe::where('wid', 'zz0')->where('id', 1)->update(['name' => 'Other']);
+        // A Boxb only zz0 has, ranked above zz1's
+        Player::factory()->create(['wid' => 'zz0', 'id' => 17, 'name' => 'Boxb', 'tid' => 1, 'rankno' => 1]);
+
+        $this->assertEquals($expected, $query($this->repository));
     }
 
-    public static function methods(): array
+    public static function queries(): array
     {
         return [
-            'leaderboard' => ['leaderboard', ['', 1, 12]],
-            'leaderboardYesterday' => ['leaderboardYesterday', ['ann', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
-            'ofTribeYesterday' => ['ofTribeYesterday', [1, '', 1, 12, '2026-01-10 00:00:00', '2026-01-10 23:00:00']],
-            'overview' => ['overview', [10]],
-            'hourly' => ['hourly', [10, CarbonImmutable::parse('2026-01-10 11:30:00')]],
-            'dailyVillages' => ['dailyVillages', [10]],
-            'history' => ['history', [10, 1, 4]],
-            'ofTribe' => ['ofTribe', [1, '', 1, 12]],
-            'top5' => ['top5', []],
-            'top5RankHistory' => ['top5RankHistory', [CarbonImmutable::parse('2026-01-10 11:30:00')]],
-            'name' => ['name', [10]],
+            'leaderboard' => [fn (PlayerRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
+            'leaderboardYesterday' => [fn (PlayerRepository $repository) => $repository->leaderboardYesterday(self::WORLD, 'boxb', 1, 1, '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
+            'ofTribeYesterday' => [fn (PlayerRepository $repository) => $repository->ofTribeYesterday(self::WORLD, 1, 'boxb', 1, 1, '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
+            'overview' => [fn (PlayerRepository $repository) => $repository->overview(self::WORLD, 10)],
+            'hourly' => [fn (PlayerRepository $repository) => $repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'dailyVillages' => [fn (PlayerRepository $repository) => $repository->dailyVillages(self::WORLD, 10)],
+            'history' => [fn (PlayerRepository $repository) => $repository->history(self::WORLD, 10, 1, 4)],
+            'ofTribe' => [fn (PlayerRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],
+            'top5' => [fn (PlayerRepository $repository) => $repository->top5(self::WORLD)],
+            'top5RankHistory' => [fn (PlayerRepository $repository) => $repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'name' => [fn (PlayerRepository $repository) => $repository->name(self::WORLD, 10)],
         ];
+    }
+
+    /**
+     * Alpha (tribe 1). Ann (player 10) appears on the 8th at rank 2 without a tribe,
+     * joins Alpha on the 9th, and on the 10th at 14:00 passes to rank 1 with bash
+     * points and victory points
+     * @param string $world Name of the world
+     */
+    private function annGrows(string $world): void
+    {
+        Tribe::factory()->create(['wid' => $world, 'id' => 1, 'name' => 'Alpha']);
+        Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => 'Ann', 'tid' => 0, 'villages' => 1, 'points' => 100, 'rankno' => 2, 'timestamp' => '2026-01-08 12:00:00']);
+        Player::where('wid', $world)->where('id', 10)->update(['tid' => 1, 'villages' => 2, 'points' => 200, 'timestamp' => '2026-01-09 12:00:00']);
+        Player::where('wid', $world)->where('id', 10)->update([
+            'villages' => 3, 'points' => 300, 'offbash' => 5, 'defbash' => 6, 'totalbash' => 11, 'rankno' => 1, 'vp' => 7, 'timestamp' => '2026-01-10 14:00:00',
+        ]);
+    }
+
+    /**
+     * Bo_b (11) and Boxb (12) of Alpha at ranks 2 and 3, and Cy13 to Cy16 (13 to 16) without
+     * a tribe at ranks 4 to 7; all dumped on the 10th at 12:00. Needs annGrows() for Alpha.
+     * @param string $world Name of the world
+     */
+    private function otherPlayers(string $world): void
+    {
+        Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => 'Bo_b', 'tid' => 1, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00']);
+        Player::factory()->create(['wid' => $world, 'id' => 12, 'name' => 'Boxb', 'tid' => 1, 'rankno' => 3, 'timestamp' => '2026-01-10 12:00:00']);
+        foreach ([13 => 4, 14 => 5, 15 => 6, 16 => 7] as $id => $rank) {
+            Player::factory()->create(['wid' => $world, 'id' => $id, 'name' => "Cy$id", 'tid' => 0, 'rankno' => $rank, 'timestamp' => '2026-01-10 12:00:00']);
+        }
     }
 }
