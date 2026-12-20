@@ -32,4 +32,17 @@ class VillageFactory extends Factory
             'timestamp' => '2026-01-10 12:00:00',
         ];
     }
+
+    /**
+     * Adds the village's conquers
+     * @param ConquerFactory ...$conquers The conquers, without the world and village
+     */
+    public function withConquers(ConquerFactory ...$conquers): static
+    {
+        return $this->afterCreating(function (Village $village) use ($conquers) {
+            foreach ($conquers as $conquer) {
+                $conquer->create(['wid' => $village->wid, 'vid' => $village->id]);
+            }
+        });
+    }
 }

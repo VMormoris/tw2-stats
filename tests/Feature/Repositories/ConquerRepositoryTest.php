@@ -15,8 +15,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Every world starts with tribe 0 (Not in tribe) and player 0 (Barbarians).
- * The trigger records a conquer when an update gives a village a new owner other
- * than the Barbarians.
  */
 class ConquerRepositoryTest extends RepositoryTestCase
 {
@@ -159,7 +157,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         $this->conquers(self::WORLD);
         // Cid also takes 101 from Ann on the 7th, after Fort_One
-        $this->take(self::WORLD, 7, 101, 'Later', 20, 2);
+        Conquer::factory(['wid' => self::WORLD, 'vid' => 101, 'name' => 'Later', 'prevpid' => 10, 'prevtid' => 1, 'nextpid' => 20, 'nexttid' => 2, 'timestamp' => '2026-01-07 12:00:00'])->create();
 
         $names = array_column($this->rows($this->repository->ofWorld(self::WORLD, '', 1, 2), ['name']), 'name');
         $this->assertSame(['Fort_One', 'Later'], $names);
@@ -353,7 +351,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
      *  5. Ann takes Tower (104) from Cid
      *  6. Cid takes Ruin (105) from Bob
      *  7. Cid takes Fort_One (100) from Ann
-     * On the 8th the villages are renamed V100 to V105; the conquers keep the names of then.
+     * The villages are now named V100 to V105; the conquers keep the names of then.
      * @param string $world Name of the world
      */
     private function conquers(string $world): void
@@ -363,39 +361,38 @@ class ConquerRepositoryTest extends RepositoryTestCase
         Player::factory()->create(['wid' => $world, 'id' => 10, 'name' => 'Ann', 'tid' => 1]);
         Player::factory()->create(['wid' => $world, 'id' => 11, 'name' => 'Bob', 'tid' => 1]);
         Player::factory()->create(['wid' => $world, 'id' => 20, 'name' => 'Cid', 'tid' => 2]);
-        // The owners before the 1st
-        foreach ([100 => [0, 0], 101 => [20, 2], 102 => [10, 1], 103 => [11, 1], 104 => [20, 2], 105 => [11, 1]] as $id => [$pid, $tid]) {
-            Village::factory()->create(['wid' => $world, 'id' => $id, 'x' => $id + 400, 'y' => $id + 500, 'pid' => $pid, 'tid' => $tid, 'timestamp' => '2025-12-31 12:00:00']);
-        }
 
-        $this->take($world, 1, 100, 'Fort_One', 10, 1);
-        $this->take($world, 2, 101, 'Fortxone', 10, 1);
-        $this->take($world, 3, 102, 'Camp', 20, 2);
-        $this->take($world, 4, 103, 'Keep', 10, 1);
-        $this->take($world, 5, 104, 'Tower', 10, 1);
-        $this->take($world, 6, 105, 'Ruin', 20, 2);
-        $this->take($world, 7, 100, 'Fort_One', 20, 2);
-
-        foreach (range(100, 105) as $id) {
-            Village::where('wid', $world)->where('id', $id)->update(['name' => "V$id", 'nname' => "v$id", 'timestamp' => '2026-01-08 12:00:00']);
-        }
-    }
-
-    /**
-     * A player takes a village at 12:00 on a day of January, the village then having
-     * that name and 100 points a day
-     * @param string $world Name of the world
-     * @param int $day Day of January, 1 to 9
-     * @param int $vid Village's id
-     * @param string $name Village's name
-     * @param int $pid New owner's id
-     * @param int $tid New owner's tribe
-     */
-    private function take(string $world, int $day, int $vid, string $name, int $pid, int $tid): void
-    {
-        Village::where('wid', $world)->where('id', $vid)->update([
-            'name' => $name, 'nname' => mb_strtolower($name), 'pid' => $pid, 'tid' => $tid, 'points' => $day * 100, 'timestamp' => "2026-01-0$day 12:00:00",
-        ]);
+        Village::factory(['wid' => $world, 'id' => 100, 'name' => 'V100', 'x' => 500, 'y' => 600, 'pid' => 20, 'tid' => 2])
+            ->withConquers(
+                Conquer::factory(['name' => 'Fort_One', 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 10, 'nexttid' => 1, 'points' => 100, 'timestamp' => '2026-01-01 12:00:00']),
+                Conquer::factory(['name' => 'Fort_One', 'prevpid' => 10, 'prevtid' => 1, 'nextpid' => 20, 'nexttid' => 2, 'points' => 700, 'timestamp' => '2026-01-07 12:00:00']),
+            )
+            ->create();
+        Village::factory(['wid' => $world, 'id' => 101, 'name' => 'V101', 'x' => 501, 'y' => 601, 'pid' => 10, 'tid' => 1])
+            ->withConquers(
+                Conquer::factory(['name' => 'Fortxone', 'prevpid' => 20, 'prevtid' => 2, 'nextpid' => 10, 'nexttid' => 1, 'points' => 200, 'timestamp' => '2026-01-02 12:00:00']),
+            )
+            ->create();
+        Village::factory(['wid' => $world, 'id' => 102, 'name' => 'V102', 'x' => 502, 'y' => 602, 'pid' => 20, 'tid' => 2])
+            ->withConquers(
+                Conquer::factory(['name' => 'Camp', 'prevpid' => 10, 'prevtid' => 1, 'nextpid' => 20, 'nexttid' => 2, 'points' => 300, 'timestamp' => '2026-01-03 12:00:00']),
+            )
+            ->create();
+        Village::factory(['wid' => $world, 'id' => 103, 'name' => 'V103', 'x' => 503, 'y' => 603, 'pid' => 10, 'tid' => 1])
+            ->withConquers(
+                Conquer::factory(['name' => 'Keep', 'prevpid' => 11, 'prevtid' => 1, 'nextpid' => 10, 'nexttid' => 1, 'points' => 400, 'timestamp' => '2026-01-04 12:00:00']),
+            )
+            ->create();
+        Village::factory(['wid' => $world, 'id' => 104, 'name' => 'V104', 'x' => 504, 'y' => 604, 'pid' => 10, 'tid' => 1])
+            ->withConquers(
+                Conquer::factory(['name' => 'Tower', 'prevpid' => 20, 'prevtid' => 2, 'nextpid' => 10, 'nexttid' => 1, 'points' => 500, 'timestamp' => '2026-01-05 12:00:00']),
+            )
+            ->create();
+        Village::factory(['wid' => $world, 'id' => 105, 'name' => 'V105', 'x' => 505, 'y' => 605, 'pid' => 20, 'tid' => 2])
+            ->withConquers(
+                Conquer::factory(['name' => 'Ruin', 'prevpid' => 11, 'prevtid' => 1, 'nextpid' => 20, 'nexttid' => 2, 'points' => 600, 'timestamp' => '2026-01-06 12:00:00']),
+            )
+            ->create();
     }
 
     /**
