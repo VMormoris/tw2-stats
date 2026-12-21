@@ -103,16 +103,12 @@ class TribeService
      */
     public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items): array
     {
-        if($show === 'all')
-            return array('all' => $this->conquers->ofTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'losses')
-            return array('losses' => $this->conquers->lossesOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'gains')
-            return array('gains' => $this->conquers->gainsOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'internals')
-            return array('internals' => $this->conquers->internalsOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else
-            return array('error' => 'Use of unrecognized show parameter');
+        return [$show => (match ($show) {
+            'all' => $this->conquers->ofTribe($world, $id, $filter, $page, $items),
+            'losses' => $this->conquers->lossesOfTribe($world, $id, $filter, $page, $items),
+            'gains' => $this->conquers->gainsOfTribe($world, $id, $filter, $page, $items),
+            'internals' => $this->conquers->internalsOfTribe($world, $id, $filter, $page, $items),
+        })->toArray()];
     }
 
     /**
@@ -171,18 +167,13 @@ class TribeService
      */
     public function stats(string $world, int $id, string $spec)
     {
-        if($spec === 'gvt')
-            return array('gvt' => $this->conquers->tribeVsTribeGains($world, $id));
-        else if($spec === 'lvt')
-            return array('lvt' => $this->conquers->tribeVsTribeLosses($world, $id));
-        else if($spec === 'gvp')
-            return array('gvp' => $this->conquers->tribeVsPlayerGains($world, $id));
-        else if($spec === 'lvp')
-            return array('lvp' => $this->conquers->tribeVsPlayerLosses($world, $id));
-        else
-            return array('error' => 'Use of unrecognized stats specification');
+        return [$spec => match ($spec) {
+            'gvt' => $this->conquers->tribeVsTribeGains($world, $id),
+            'lvt' => $this->conquers->tribeVsTribeLosses($world, $id),
+            'gvp' => $this->conquers->tribeVsPlayerGains($world, $id),
+            'lvp' => $this->conquers->tribeVsPlayerLosses($world, $id),
+        }];
     }
-    
 
     /**
      * Getter for tribe's name

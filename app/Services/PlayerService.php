@@ -89,15 +89,12 @@ class PlayerService
      * @return array json object containing player's conquers
      */
     public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items)
-    {        
-        if($show === 'all')
-            return array('all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'losses')
-            return array('losses' => $this->conquers->lossesOfPlayer($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'gains')
-            return array('gains' => $this->conquers->gainsOfPlayer($world, $id, $filter, $page, $items)->toArray());
-        else
-            return array('error' => 'Use of unrecognized show parameter');
+    {
+        return [$show => (match ($show) {
+            'all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items),
+            'losses' => $this->conquers->lossesOfPlayer($world, $id, $filter, $page, $items),
+            'gains' => $this->conquers->gainsOfPlayer($world, $id, $filter, $page, $items),
+        })->toArray()];
     }
 
     /**
@@ -136,18 +133,13 @@ class PlayerService
      */
     public function stats(string $world, int $id, string $spec)
     {
-        if($spec === 'gvt')
-            return array('gvt' => $this->conquers->playerVsTribeGains($world, $id));
-        else if($spec === 'lvt')
-            return array('lvt' => $this->conquers->playerVsTribeLosses($world, $id));
-        else if($spec === 'gvp')
-            return array('gvp' => $this->conquers->playerVsPlayerGains($world, $id));
-        else if($spec === 'lvp')
-            return array('lvp' => $this->conquers->playerVsPlayerLosses($world, $id));
-        else
-            return array('error' => 'Use of unrecognized stats specification');
+        return [$spec => match ($spec) {
+            'gvt' => $this->conquers->playerVsTribeGains($world, $id),
+            'lvt' => $this->conquers->playerVsTribeLosses($world, $id),
+            'gvp' => $this->conquers->playerVsPlayerGains($world, $id),
+            'lvp' => $this->conquers->playerVsPlayerLosses($world, $id),
+        }];
     }
-    
 
     /**
      * Getter for player's name
