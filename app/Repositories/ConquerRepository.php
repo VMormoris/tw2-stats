@@ -546,7 +546,7 @@ class ConquerRepository
      * used as the first UNION operand (each side has its own copy of the CTE).
      * The final ORDER BY num puts "Other" after the best 6:
      *   WITH pvt_gains AS (...)
-     *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_gains.gains) AS gains
+     *   SELECT 7 AS num, 0 AS id, 'Other' AS name, SUM(pvt_gains.gains)::bigint AS gains
      *   FROM pvt_gains
      *   WHERE num > 6
      *   UNION
@@ -595,7 +595,7 @@ class ConquerRepository
                         7 AS num,
                         0 AS id,
                         'Other' AS name,
-                        SUM($name.$value) AS $value
+                        SUM($name.$value)::bigint AS $value
                     ")
                 )->withExpression($name, $cte)
                     ->where('num', '>', 6)
