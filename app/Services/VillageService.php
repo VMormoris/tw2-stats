@@ -20,7 +20,7 @@ class VillageService
      * @param int $items Number of last conquered villages that will be showned on the table
      * @return array json object containing the conquers records
      */
-    public function global_conquers(string $world, string $filter, int $page, int $items)
+    public function global_conquers(string $world, string $filter, int $page, int $items): array
     {
         return $this->conquers->ofWorld($world, $filter, $page, $items)->toArray();
     }
@@ -33,7 +33,7 @@ class VillageService
      */
     public function overview(string $world, int $id): array
     {
-        $village = $this->villages->overview($world, $id);
+        $village = $this->villages->overview($world, $id) ?? abort(404);
         
         //Extra information
         $village['conquers'] = $this->conquers->countTakeoversOfVillage($world, $id);
@@ -66,7 +66,7 @@ class VillageService
      * @param int $items Number of records that will be returned
      * @return array json object containing village's conquers
      */
-    public function conquers(string $world, int $id, string $filter, int $page, int $items)
+    public function conquers(string $world, int $id, string $filter, int $page, int $items): array
     {        
         return $this->conquers->ofVillage($world, $id, $page, $items)->toArray();
     }
@@ -75,13 +75,12 @@ class VillageService
      * Getter for village's name
      * @param string $world Name of the world we are intrested
      * @param int $id Village's id
-     * @return array json object containing village's name
+     * @return string Village's name with its coordinates
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): string
     {
-        $result = $this->villages->name($world, $id);
-        $name = $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')'; 
-        return array('name' => $name);
+        $result = $this->villages->overview($world, $id) ?? abort(404);
+        return $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')';
     }
 
 }

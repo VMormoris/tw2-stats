@@ -259,11 +259,10 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         $this->rivals($gains, 7);
 
-        // The UNION with the SUM returns the counts as numeric strings
         $this->assertSame(
             array_merge(
-                array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => (string) (8 - $k)], range(1, 6)),
-                [['num' => 7, 'id' => 0, 'name' => 'Other', $value => '1']]
+                array_map(fn ($k) => ['num' => $k, 'id' => 50 + $k, 'name' => $prefix . (50 + $k), $value => 8 - $k], range(1, 6)),
+                [['num' => 7, 'id' => 0, 'name' => 'Other', $value => 1]]
             ),
             $this->arrays($stats($this->repository, 50))
         );

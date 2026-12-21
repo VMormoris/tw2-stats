@@ -7,12 +7,15 @@ use App\Repositories\PlayerRepository;
 use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
+use App\Services\Concerns\ComparesWithYesterday;
 
 /**
  * Class for handling tribe logic on our app
  */
 class TribeService
 {
+    use ComparesWithYesterday;
+
     public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
@@ -27,10 +30,7 @@ class TribeService
     {
         $tribes = $this->tribes->leaderboard($world, $filter, $page, $items);
 
-        //Yesterday's comparison values, from 00:00 to 23:00
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), $start, $end);
+        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday());
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -44,7 +44,7 @@ class TribeService
     public function overview(string $world, int $id): array
     {
         //Basic tribe's information
-        $tribe = $this->tribes->overview($world, $id);
+        $tribe = $this->tribes->overview($world, $id) ?? abort(404);
 
         //Extra information
         $tribe['tchanges'] = $this->tribeChanges->countMovesOfTribe($world, $id);
@@ -103,16 +103,12 @@ class TribeService
      */
     public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items): array
     {
-        if($show === 'all')
-            return array('all' => $this->conquers->ofTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'losses')
-            return array('losses' => $this->conquers->lossesOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'gains')
-            return array('gains' => $this->conquers->gainsOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'internals')
-            return array('internals' => $this->conquers->internalsOfTribe($world, $id, $filter, $page, $items)->toArray());
-        else
-            return array('error' => 'Use of unrecognized show parameter');
+        return [$show => (match ($show) {
+            'all' => $this->conquers->ofTribe($world, $id, $filter, $page, $items),
+            'losses' => $this->conquers->lossesOfTribe($world, $id, $filter, $page, $items),
+            'gains' => $this->conquers->gainsOfTribe($world, $id, $filter, $page, $items),
+            'internals' => $this->conquers->internalsOfTribe($world, $id, $filter, $page, $items),
+        })->toArray()];
     }
 
     /**
@@ -127,10 +123,7 @@ class TribeService
     {
         $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        //Yesterday's comparison values for the members of the page
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), $start, $end);
+        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday());
 
         return $members->toArray() + ['details' => $details];
     }
@@ -144,7 +137,7 @@ class TribeService
      * @param int $items Number of villages that will be returned
      * @return array json object containing villages records
      */
-    public function villages(string $world, int $id, string $filter, int $page, int $items) : array
+    public function villages(string $world, int $id, string $filter, int $page, int $items): array
     {
         return $this->villages->ofTribe($world, $id, $filter, $page, $items)->toArray();
     }
@@ -157,7 +150,7 @@ class TribeService
      * @param int $items Number of records that will be returned
      * @return array json object containing members "history"
      */
-    public function changes(string $world, int $id, int $page, int $items)
+    public function changes(string $world, int $id, int $page, int $items): array
     {
         return $this->tribeChanges->ofTribe($world, $id, $page, $items)->toArray();
     }
@@ -169,29 +162,24 @@ class TribeService
      * @param string $spec Specification for the stats we are intrested
      * @return array json object containing stats
      */
-    public function stats(string $world, int $id, string $spec)
+    public function stats(string $world, int $id, string $spec): array
     {
-        if($spec === 'gvt')
-            return array('gvt' => $this->conquers->tribeVsTribeGains($world, $id));
-        else if($spec === 'lvt')
-            return array('lvt' => $this->conquers->tribeVsTribeLosses($world, $id));
-        else if($spec === 'gvp')
-            return array('gvp' => $this->conquers->tribeVsPlayerGains($world, $id));
-        else if($spec === 'lvp')
-            return array('lvp' => $this->conquers->tribeVsPlayerLosses($world, $id));
-        else
-            return array('error' => 'Use of unrecognized stats specification');
+        return [$spec => match ($spec) {
+            'gvt' => $this->conquers->tribeVsTribeGains($world, $id),
+            'lvt' => $this->conquers->tribeVsTribeLosses($world, $id),
+            'gvp' => $this->conquers->tribeVsPlayerGains($world, $id),
+            'lvp' => $this->conquers->tribeVsPlayerLosses($world, $id),
+        }];
     }
-    
 
     /**
      * Getter for tribe's name
      * @param string $world Name of the world we are intrested
      * @param int $id Tribe's id
-     * @return array json object containing tribe's name
+     * @return string Tribe's name
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): string
     {
-        return array('name' => $this->tribes->name($world, $id));
+        return ($this->tribes->overview($world, $id) ?? abort(404))->name;
     }
 }

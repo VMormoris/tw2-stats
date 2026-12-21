@@ -30,7 +30,7 @@ class PlayersController extends Controller
      */
     public function show(string $world, Request $req): View
     {
-        $name = $this->service->name($world, $req->integer('id'))['name'];
+        $name = $this->service->name($world, $req->integer('id'));
         return view('player', ['world' => $world, 'page' => 'Players', 'name' => $name]);
     }
 
@@ -60,7 +60,6 @@ class PlayersController extends Controller
             'villages' => $this->service->villages($world, $req->id(), $req->filter(), $req->page(), $req->items()),
             'changes' => $this->service->changes($world, $req->id(), $req->page(), $req->items()),
             'stats' => $this->service->stats($world, $req->id(), $req->spec()),
-            'name' => $this->service->name($world, $req->id()),
         };
     }
 }

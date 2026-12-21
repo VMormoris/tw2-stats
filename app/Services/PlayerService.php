@@ -6,12 +6,15 @@ use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
+use App\Services\Concerns\ComparesWithYesterday;
 
 /**
  * Class for handling player logic on our app
  */
 class PlayerService
 {
+    use ComparesWithYesterday;
+
     public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
@@ -26,10 +29,7 @@ class PlayerService
     {
         $players = $this->players->leaderboard($world, $filter, $page, $items);
 
-        //Yesterday's comparison values
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), $start, $end);
+        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), ...$this->yesterday());
 
         return $players->toArray() + ['details' => $details];
     }
@@ -42,7 +42,7 @@ class PlayerService
      */
     public function overview(string $world, int $id): array
     {
-        $player = $this->players->overview($world, $id);
+        $player = $this->players->overview($world, $id) ?? abort(404);
         
         //Extra information
         $player['tchanges'] = $this->tribeChanges->countMovesOfPlayer($world, $id);
@@ -88,16 +88,13 @@ class PlayerService
      * @param int $items Number of records that will be returned
      * @return array json object containing player's conquers
      */
-    public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items)
-    {        
-        if($show === 'all')
-            return array('all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'losses')
-            return array('losses' => $this->conquers->lossesOfPlayer($world, $id, $filter, $page, $items)->toArray());
-        else if($show === 'gains')
-            return array('gains' => $this->conquers->gainsOfPlayer($world, $id, $filter, $page, $items)->toArray());
-        else
-            return array('error' => 'Use of unrecognized show parameter');
+    public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items): array
+    {
+        return [$show => (match ($show) {
+            'all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items),
+            'losses' => $this->conquers->lossesOfPlayer($world, $id, $filter, $page, $items),
+            'gains' => $this->conquers->gainsOfPlayer($world, $id, $filter, $page, $items),
+        })->toArray()];
     }
 
     /**
@@ -109,7 +106,7 @@ class PlayerService
      * @param int $items Number of villages that will be returned
      * @return array json object containing villages records
      */
-    public function villages(string $world, int $id, string $filter, int $page, int $items) : array
+    public function villages(string $world, int $id, string $filter, int $page, int $items): array
     {
         return $this->villages->ofPlayer($world, $id, $filter, $page, $items)->toArray();
     }
@@ -122,7 +119,7 @@ class PlayerService
      * @param int $items Number of records that will be returned
      * @return array json object containing Tribe Change's of players
      */
-    public function changes(string $world, int $id, int $page, int $items)
+    public function changes(string $world, int $id, int $page, int $items): array
     {
         return $this->tribeChanges->ofPlayer($world, $id, $page, $items)->toArray();
     }
@@ -134,29 +131,24 @@ class PlayerService
      * @param string $spec Specification for the stats we are intrested
      * @return array json object containing stats
      */
-    public function stats(string $world, int $id, string $spec)
+    public function stats(string $world, int $id, string $spec): array
     {
-        if($spec === 'gvt')
-            return array('gvt' => $this->conquers->playerVsTribeGains($world, $id));
-        else if($spec === 'lvt')
-            return array('lvt' => $this->conquers->playerVsTribeLosses($world, $id));
-        else if($spec === 'gvp')
-            return array('gvp' => $this->conquers->playerVsPlayerGains($world, $id));
-        else if($spec === 'lvp')
-            return array('lvp' => $this->conquers->playerVsPlayerLosses($world, $id));
-        else
-            return array('error' => 'Use of unrecognized stats specification');
+        return [$spec => match ($spec) {
+            'gvt' => $this->conquers->playerVsTribeGains($world, $id),
+            'lvt' => $this->conquers->playerVsTribeLosses($world, $id),
+            'gvp' => $this->conquers->playerVsPlayerGains($world, $id),
+            'lvp' => $this->conquers->playerVsPlayerLosses($world, $id),
+        }];
     }
-    
 
     /**
      * Getter for player's name
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
-     * @return array json object containing player's name
+     * @return ?string Player's name
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): ?string
     {
-        return array('name' => $this->players->name($world, $id));
+        return ($this->players->overview($world, $id) ?? abort(404))->name;
     }
 }

@@ -19,7 +19,7 @@ class VillagesControllerTest extends HttpTestCase
     {
         $service = $this->spyService(VillageService::class);
         $service->shouldReceive('name')
-            ->andReturn(['name' => '']);
+            ->andReturn('');
 
         $this->get('/en109/village?id=7')
             ->assertOk()
@@ -64,7 +64,6 @@ class VillagesControllerTest extends HttpTestCase
             'history second page of 25' => ['id=7&view=history&page=2&items=25', 'history', [7, 2, 25]],
             'conquers' => ['id=7&view=conquers', 'conquers', [7, '', 1, 12]],
             'conquers third page with filter' => ['id=7&view=conquers&page=3&filter=ab', 'conquers', [7, 'ab', 3, 12]],
-            'name' => ['id=7&view=name', 'name', [7]],
         ];
     }
 
@@ -85,6 +84,7 @@ class VillagesControllerTest extends HttpTestCase
             'missing id' => ['view=overview', 'id'],
             'negative id' => ['id=-1', 'id'],
             'unknown view' => ['id=7&view=stats&spec=gvt', 'view'],
+            'name view' => ['id=7&view=name', 'view'],
             'zero page' => ['id=7&view=history&page=0', 'page'],
             'too many items' => ['id=7&view=history&items=101', 'items'],
         ];

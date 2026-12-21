@@ -67,9 +67,9 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @return Player The player with their tribe's name
+     * @return ?Player The player with their tribe's name, or null if there is no such player
      */
-    public function overview(string $world, int $id): Player
+    public function overview(string $world, int $id): ?Player
     {
         return Player::where('players.wid', $world)->select(
             'players.rankno',
@@ -202,11 +202,4 @@ class PlayerRepository
             ->orderBy('timestamp')
             ->get();
     }
-
-    /**
-     * @param string $world Name of the world (in game ID)
-     * @param int $id Player's id
-     * @return ?string The player's name
-     */
-    public function name(string $world, int $id): ?string { return Player::where('players.wid', $world)->where('id', '=', $id)->value('name'); }
 }

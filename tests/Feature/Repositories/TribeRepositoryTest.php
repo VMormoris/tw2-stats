@@ -247,12 +247,9 @@ class TribeRepositoryTest extends RepositoryTestCase
         ], $rows->sortBy(['id', 'timestamp'])->values()->all());
     }
 
-    public function test_name_returns_the_name(): void
+    public function test_overview_returns_null_for_an_unknown_id(): void
     {
-        $this->alphaGrows(self::WORLD);
-
-        $this->assertSame('Alpha', $this->repository->name(self::WORLD, 1));
-        $this->assertSame('Not in tribe', $this->repository->name(self::WORLD, 0));
+        $this->assertNull($this->repository->overview(self::WORLD, 99));
     }
 
     /**
@@ -288,7 +285,6 @@ class TribeRepositoryTest extends RepositoryTestCase
             'history' => [fn (TribeRepository $repository) => $repository->history(self::WORLD, 1, 1, 4)],
             'top5' => [fn (TribeRepository $repository) => $repository->top5(self::WORLD)],
             'top5RankHistory' => [fn (TribeRepository $repository) => $repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))],
-            'name' => [fn (TribeRepository $repository) => $repository->name(self::WORLD, 1)],
         ];
     }
 
