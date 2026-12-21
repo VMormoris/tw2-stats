@@ -6,12 +6,15 @@ use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
+use App\Services\Concerns\ComparesWithYesterday;
 
 /**
  * Class for handling player logic on our app
  */
 class PlayerService
 {
+    use ComparesWithYesterday;
+
     public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
@@ -26,10 +29,7 @@ class PlayerService
     {
         $players = $this->players->leaderboard($world, $filter, $page, $items);
 
-        //Yesterday's comparison values
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), $start, $end);
+        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), ...$this->yesterday());
 
         return $players->toArray() + ['details' => $details];
     }

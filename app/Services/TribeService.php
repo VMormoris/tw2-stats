@@ -7,12 +7,15 @@ use App\Repositories\PlayerRepository;
 use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
 use App\Repositories\TribeChangeRepository;
+use App\Services\Concerns\ComparesWithYesterday;
 
 /**
  * Class for handling tribe logic on our app
  */
 class TribeService
 {
+    use ComparesWithYesterday;
+
     public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
@@ -27,10 +30,7 @@ class TribeService
     {
         $tribes = $this->tribes->leaderboard($world, $filter, $page, $items);
 
-        //Yesterday's comparison values, from 00:00 to 23:00
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), $start, $end);
+        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday());
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -123,10 +123,7 @@ class TribeService
     {
         $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        //Yesterday's comparison values for the members of the page
-        $start = now()->subDays(1)->format('Y-m-d 00:00:00');
-        $end = now()->subDays(1)->format('Y-m-d 23:00:00');
-        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), $start, $end);
+        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday());
 
         return $members->toArray() + ['details' => $details];
     }
