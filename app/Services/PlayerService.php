@@ -149,6 +149,6 @@ class PlayerService
      */
     public function name(string $world, int $id): ?string
     {
-        return ($this->players->name($world, $id) ?? abort(404))->name;
+        return ($this->players->overview($world, $id) ?? abort(404))->name;
     }
 }

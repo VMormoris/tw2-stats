@@ -79,7 +79,7 @@ class VillageService
      */
     public function name(string $world, int $id): string
     {
-        $result = $this->villages->name($world, $id) ?? abort(404);
+        $result = $this->villages->overview($world, $id) ?? abort(404);
         return $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')';
     }
 

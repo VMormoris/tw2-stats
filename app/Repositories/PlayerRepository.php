@@ -202,11 +202,4 @@ class PlayerRepository
             ->orderBy('timestamp')
             ->get();
     }
-
-    /**
-     * @param string $world Name of the world (in game ID)
-     * @param int $id Player's id
-     * @return ?Player The player's name, or null if there is no such player
-     */
-    public function name(string $world, int $id): ?Player { return Player::where('players.wid', $world)->where('id', '=', $id)->first(['name']); }
 }

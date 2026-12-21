@@ -180,6 +180,6 @@ class TribeService
      */
     public function name(string $world, int $id): string
     {
-        return $this->tribes->name($world, $id) ?? abort(404);
+        return ($this->tribes->overview($world, $id) ?? abort(404))->name;
     }
 }

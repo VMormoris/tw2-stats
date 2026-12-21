@@ -307,15 +307,6 @@ class PlayerRepositoryTest extends RepositoryTestCase
         ], $rows->sortBy(['id', 'timestamp'])->values()->all());
     }
 
-    public function test_name_returns_the_name_or_null(): void
-    {
-        $this->annGrows(self::WORLD);
-        Player::factory()->create(['wid' => self::WORLD, 'id' => 17, 'name' => null]);
-
-        $this->assertSame('Ann', $this->repository->name(self::WORLD, 10)->name);
-        $this->assertNull($this->repository->name(self::WORLD, 17)->name);
-    }
-
     /**
      * @param Closure(PlayerRepository): mixed $lookup A lookup of an id world zz1 does not have
      */
@@ -329,7 +320,6 @@ class PlayerRepositoryTest extends RepositoryTestCase
     {
         return [
             'overview' => [fn (PlayerRepository $repository) => $repository->overview(self::WORLD, 99)],
-            'name' => [fn (PlayerRepository $repository) => $repository->name(self::WORLD, 99)],
         ];
     }
 
@@ -368,7 +358,6 @@ class PlayerRepositoryTest extends RepositoryTestCase
             'ofTribe' => [fn (PlayerRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],
             'top5' => [fn (PlayerRepository $repository) => $repository->top5(self::WORLD)],
             'top5RankHistory' => [fn (PlayerRepository $repository) => $repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))],
-            'name' => [fn (PlayerRepository $repository) => $repository->name(self::WORLD, 10)],
         ];
     }
 

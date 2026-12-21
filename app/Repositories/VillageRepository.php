@@ -86,16 +86,6 @@ class VillageRepository
 
     /**
      * @param string $world Name of the world (in game ID)
-     * @param int $id Village's id
-     * @return ?Village The village's name and coordinates, or null if there is no such village
-     */
-    public function name(string $world, int $id): ?Village
-    {
-        return Village::where('villages.wid', $world)->select('name', 'x', 'y')->where('id', '=', $id)->first();
-    }
-
-    /**
-     * @param string $world Name of the world (in game ID)
      * @param int $pid Player's id
      * @param string $filter Text to look for in villages' names
      * @param int $page Number of the page

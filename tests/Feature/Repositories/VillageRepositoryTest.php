@@ -86,13 +86,6 @@ class VillageRepositoryTest extends RepositoryTestCase
         $this->assertSame(2, $this->repository->history(self::WORLD, 100, 1, 1)->total());
     }
 
-    public function test_name_returns_the_name_and_coordinates(): void
-    {
-        Village::factory()->create(['wid' => self::WORLD, 'id' => 100, 'name' => 'Alpha Fort', 'x' => 500, 'y' => 501]);
-
-        $this->assertSame(['name' => 'Alpha Fort', 'x' => 500, 'y' => 501], $this->repository->name(self::WORLD, 100)->toArray());
-    }
-
     public function test_of_player_lists_the_villages_by_id(): void
     {
         $this->annAndBobVillages();
@@ -183,7 +176,6 @@ class VillageRepositoryTest extends RepositoryTestCase
     {
         return [
             'overview' => [fn (VillageRepository $repository) => $repository->overview(self::WORLD, 99)],
-            'name' => [fn (VillageRepository $repository) => $repository->name(self::WORLD, 99)],
         ];
     }
 
@@ -211,7 +203,6 @@ class VillageRepositoryTest extends RepositoryTestCase
             'overview' => [fn (VillageRepository $repository) => $repository->overview(self::WORLD, 100)],
             'hourly' => [fn (VillageRepository $repository) => $repository->hourly(self::WORLD, 100, CarbonImmutable::parse('2026-01-10 10:30:00'))],
             'history' => [fn (VillageRepository $repository) => $repository->history(self::WORLD, 100, 1, 3)],
-            'name' => [fn (VillageRepository $repository) => $repository->name(self::WORLD, 100)],
             'ofPlayer' => [fn (VillageRepository $repository) => $repository->ofPlayer(self::WORLD, 10, '', 1, 12)],
             'ofTribe' => [fn (VillageRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],
             'countOwnedByTop10Tribes' => [fn (VillageRepository $repository) => $repository->countOwnedByTop10Tribes(self::WORLD)],

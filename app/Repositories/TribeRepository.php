@@ -180,11 +180,4 @@ class TribeRepository
             ->orderBy('timestamp')
             ->get();
     }
-
-    /**
-     * @param string $world Name of the world (in game ID)
-     * @param int $id Tribe's id
-     * @return ?string The tribe's name, or null if there is no such tribe
-     */
-    public function name(string $world, int $id): ?string { return Tribe::where('tribes.wid', $world)->where('id', '=', $id)->value('name'); }
 }
