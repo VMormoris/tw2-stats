@@ -34,7 +34,7 @@ class WorldServiceTest extends ServiceTestCase
         $this->assertSame(3, $overview['world']->tribes);
     }
 
-    public function test_tribes_holds_the_top5_their_ranks_of_the_past_7_days_and_the_top10_villages(): void
+    public function test_tribes_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
         $this->alphaLeads(self::WORLD);
 
@@ -46,7 +46,7 @@ class WorldServiceTest extends ServiceTestCase
         $this->assertSame(3, $tribes['count']);
     }
 
-    public function test_players_holds_the_top5_their_ranks_of_the_past_7_days_and_the_top10_tribes_villages(): void
+    public function test_players_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
         $this->alphaLeads(self::WORLD);
 
@@ -55,7 +55,7 @@ class WorldServiceTest extends ServiceTestCase
         $this->assertSame(['top5', 'history', 'count'], array_keys($players));
         $this->assertSame([10, 11, 12], $players['top5']->pluck('id')->all());
         $this->assertWeek($players['history'], 10);
-        // The villages of the top 10 tribes, as for tribes: Dan's is left out
+        // How many villages the top 10 tribes hold, as for tribes: Dan's is left out
         $this->assertSame(3, $players['count']);
     }
 
