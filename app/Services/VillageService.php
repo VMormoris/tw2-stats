@@ -20,7 +20,7 @@ class VillageService
      * @param int $items Number of last conquered villages that will be showned on the table
      * @return array json object containing the conquers records
      */
-    public function global_conquers(string $world, string $filter, int $page, int $items)
+    public function global_conquers(string $world, string $filter, int $page, int $items): array
     {
         return $this->conquers->ofWorld($world, $filter, $page, $items)->toArray();
     }
@@ -66,7 +66,7 @@ class VillageService
      * @param int $items Number of records that will be returned
      * @return array json object containing village's conquers
      */
-    public function conquers(string $world, int $id, string $filter, int $page, int $items)
+    public function conquers(string $world, int $id, string $filter, int $page, int $items): array
     {        
         return $this->conquers->ofVillage($world, $id, $page, $items)->toArray();
     }
@@ -77,7 +77,7 @@ class VillageService
      * @param int $id Village's id
      * @return array json object containing village's name
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): array
     {
         $result = $this->villages->name($world, $id);
         $name = $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')'; 

@@ -137,7 +137,7 @@ class TribeService
      * @param int $items Number of villages that will be returned
      * @return array json object containing villages records
      */
-    public function villages(string $world, int $id, string $filter, int $page, int $items) : array
+    public function villages(string $world, int $id, string $filter, int $page, int $items): array
     {
         return $this->villages->ofTribe($world, $id, $filter, $page, $items)->toArray();
     }
@@ -150,7 +150,7 @@ class TribeService
      * @param int $items Number of records that will be returned
      * @return array json object containing members "history"
      */
-    public function changes(string $world, int $id, int $page, int $items)
+    public function changes(string $world, int $id, int $page, int $items): array
     {
         return $this->tribeChanges->ofTribe($world, $id, $page, $items)->toArray();
     }
@@ -162,7 +162,7 @@ class TribeService
      * @param string $spec Specification for the stats we are intrested
      * @return array json object containing stats
      */
-    public function stats(string $world, int $id, string $spec)
+    public function stats(string $world, int $id, string $spec): array
     {
         return [$spec => match ($spec) {
             'gvt' => $this->conquers->tribeVsTribeGains($world, $id),
@@ -178,7 +178,7 @@ class TribeService
      * @param int $id Tribe's id
      * @return array json object containing tribe's name
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): array
     {
         return array('name' => $this->tribes->name($world, $id));
     }

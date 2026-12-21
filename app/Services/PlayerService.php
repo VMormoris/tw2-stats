@@ -88,7 +88,7 @@ class PlayerService
      * @param int $items Number of records that will be returned
      * @return array json object containing player's conquers
      */
-    public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items)
+    public function conquers(string $world, int $id, string $show, string $filter, int $page, int $items): array
     {
         return [$show => (match ($show) {
             'all' => $this->conquers->ofPlayer($world, $id, $filter, $page, $items),
@@ -106,7 +106,7 @@ class PlayerService
      * @param int $items Number of villages that will be returned
      * @return array json object containing villages records
      */
-    public function villages(string $world, int $id, string $filter, int $page, int $items) : array
+    public function villages(string $world, int $id, string $filter, int $page, int $items): array
     {
         return $this->villages->ofPlayer($world, $id, $filter, $page, $items)->toArray();
     }
@@ -119,7 +119,7 @@ class PlayerService
      * @param int $items Number of records that will be returned
      * @return array json object containing Tribe Change's of players
      */
-    public function changes(string $world, int $id, int $page, int $items)
+    public function changes(string $world, int $id, int $page, int $items): array
     {
         return $this->tribeChanges->ofPlayer($world, $id, $page, $items)->toArray();
     }
@@ -131,7 +131,7 @@ class PlayerService
      * @param string $spec Specification for the stats we are intrested
      * @return array json object containing stats
      */
-    public function stats(string $world, int $id, string $spec)
+    public function stats(string $world, int $id, string $spec): array
     {
         return [$spec => match ($spec) {
             'gvt' => $this->conquers->playerVsTribeGains($world, $id),
@@ -147,7 +147,7 @@ class PlayerService
      * @param int $id Player's id
      * @return array json object containing player's name
      */
-    public function name(string $world, int $id)
+    public function name(string $world, int $id): array
     {
         return array('name' => $this->players->name($world, $id));
     }
