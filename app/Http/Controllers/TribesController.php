@@ -60,7 +60,6 @@ class TribesController extends Controller
             'members' => $this->service->members($world, $req->id(), $req->filter(), $req->page(), $req->items()),
             'changes' => $this->service->changes($world, $req->id(), $req->page(), $req->items()),
             'stats' => $this->service->stats($world, $req->id(), $req->spec()),
-            'name' => $this->service->name($world, $req->id()),
         };
     }
 }

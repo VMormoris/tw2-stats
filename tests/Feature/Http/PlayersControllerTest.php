@@ -73,7 +73,6 @@ class PlayersControllerTest extends HttpTestCase
             'changes' => ['id=7&view=changes', 'changes', [7, 1, 12]],
             'changes second page of 100' => ['id=7&view=changes&page=2&items=100', 'changes', [7, 2, 100]],
             'stats' => ['id=7&view=stats&spec=lvp', 'stats', [7, 'lvp']],
-            'name' => ['id=7&view=name', 'name', [7]],
         ];
     }
 
@@ -94,6 +93,7 @@ class PlayersControllerTest extends HttpTestCase
             'missing id' => ['view=overview', 'id'],
             'negative id' => ['id=-1', 'id'],
             'unknown view' => ['id=7&view=members', 'view'],
+            'name view' => ['id=7&view=name', 'view'],
             'unknown show' => ['id=7&view=conquers&show=internals', 'show'],
             'stats without spec' => ['id=7&view=stats', 'spec'],
             'unknown spec' => ['id=7&view=stats&spec=pvt_gains', 'spec'],
