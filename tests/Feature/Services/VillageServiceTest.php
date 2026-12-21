@@ -70,7 +70,7 @@ class VillageServiceTest extends ServiceTestCase
     {
         $this->bobThenAnnTakeFort(self::WORLD);
 
-        $this->assertSame(['name' => 'Fort (500|600)'], $this->service->name(self::WORLD, 100));
+        $this->assertSame('Fort (500|600)', $this->service->name(self::WORLD, 100));
     }
 
     /**

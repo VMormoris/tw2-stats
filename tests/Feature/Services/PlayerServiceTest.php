@@ -154,7 +154,7 @@ class PlayerServiceTest extends ServiceTestCase
     {
         $this->annGrows(self::WORLD);
 
-        $this->assertSame(['name' => 'Ann'], $this->service->name(self::WORLD, 10));
+        $this->assertSame('Ann', $this->service->name(self::WORLD, 10));
     }
 
     /**

@@ -19,7 +19,7 @@ class PlayersControllerTest extends HttpTestCase
     {
         $service = $this->spyService(PlayerService::class);
         $service->shouldReceive('name')
-            ->andReturn(['name' => '']);
+            ->andReturn('');
 
         $this->get('/en109/player?id=7')
             ->assertOk()

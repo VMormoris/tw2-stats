@@ -145,10 +145,10 @@ class PlayerService
      * Getter for player's name
      * @param string $world Name of the world we are intrested
      * @param int $id Player's id
-     * @return array json object containing player's name
+     * @return ?string Player's name
      */
-    public function name(string $world, int $id): array
+    public function name(string $world, int $id): ?string
     {
-        return array('name' => $this->players->name($world, $id));
+        return $this->players->name($world, $id);
     }
 }

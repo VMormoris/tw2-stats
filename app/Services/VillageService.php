@@ -75,13 +75,12 @@ class VillageService
      * Getter for village's name
      * @param string $world Name of the world we are intrested
      * @param int $id Village's id
-     * @return array json object containing village's name
+     * @return string Village's name with its coordinates
      */
-    public function name(string $world, int $id): array
+    public function name(string $world, int $id): string
     {
         $result = $this->villages->name($world, $id);
-        $name = $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')'; 
-        return array('name' => $name);
+        return $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')';
     }
 
 }

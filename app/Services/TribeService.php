@@ -176,10 +176,10 @@ class TribeService
      * Getter for tribe's name
      * @param string $world Name of the world we are intrested
      * @param int $id Tribe's id
-     * @return array json object containing tribe's name
+     * @return string Tribe's name
      */
-    public function name(string $world, int $id): array
+    public function name(string $world, int $id): string
     {
-        return array('name' => $this->tribes->name($world, $id));
+        return $this->tribes->name($world, $id);
     }
 }

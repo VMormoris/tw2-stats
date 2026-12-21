@@ -30,7 +30,7 @@ class VillagesController extends Controller
      */
     public function show(string $world, Request $req): View
     {
-        $name = $this->service->name($world, $req->integer('id'))['name'];
+        $name = $this->service->name($world, $req->integer('id'));
         return view('village', ['world' => $world, 'page' => 'Villages', 'name' => $name]);
     }
 

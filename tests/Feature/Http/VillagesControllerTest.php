@@ -19,7 +19,7 @@ class VillagesControllerTest extends HttpTestCase
     {
         $service = $this->spyService(VillageService::class);
         $service->shouldReceive('name')
-            ->andReturn(['name' => '']);
+            ->andReturn('');
 
         $this->get('/en109/village?id=7')
             ->assertOk()

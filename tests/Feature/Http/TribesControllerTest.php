@@ -19,7 +19,7 @@ class TribesControllerTest extends HttpTestCase
     {
         $service = $this->spyService(TribeService::class);
         $service->shouldReceive('name')
-            ->andReturn(['name' => '']);
+            ->andReturn('');
 
         $this->get('/en109/tribe?id=7')
             ->assertOk()

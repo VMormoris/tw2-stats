@@ -180,7 +180,7 @@ class TribeServiceTest extends ServiceTestCase
     {
         $this->alphaGrows(self::WORLD);
 
-        $this->assertSame(['name' => 'Alpha'], $this->service->name(self::WORLD, 1));
+        $this->assertSame('Alpha', $this->service->name(self::WORLD, 1));
     }
 
     /**
