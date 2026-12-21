@@ -29,18 +29,20 @@ abstract class HttpTestCase extends TestCase
     }
 
     /**
-     * Query strings of a list endpoint with the filter, offset and items the service must get
+     * Query strings of a list endpoint with the filter, page and items the service must get
      */
     public static function paging(): array
     {
         return [
-            'defaults' => ['', '%%', 0, 12],
-            'empty arguments' => ['?page=&items=&filter=', '%%', 0, 12],
-            'second page' => ['?page=2', '%%', 12, 12],
-            'third page of 25' => ['?page=3&items=25', '%%', 50, 25],
-            'first page of 100' => ['?items=100', '%%', 0, 100],
-            'filter' => ['?filter=ab', '%ab%', 0, 12],
-            'fourth page of 50 with filter' => ['?page=4&items=50&filter=ab', '%ab%', 150, 50],
+            'defaults' => ['', '', 1, 12],
+            'empty arguments' => ['?page=&items=&filter=', '', 1, 12],
+            'second page' => ['?page=2', '', 2, 12],
+            'third page of 25' => ['?page=3&items=25', '', 3, 25],
+            'first page of 100' => ['?items=100', '', 1, 100],
+            'filter' => ['?filter=ab', 'ab', 1, 12],
+            'uppercase filter' => ['?filter=AbC', 'abc', 1, 12],
+            'final sigma' => ['?filter=' . rawurlencode('ΝΙΚΟΣ'), 'νικος', 1, 12],
+            'fourth page of 50 with filter' => ['?page=4&items=50&filter=ab', 'ab', 4, 50],
         ];
     }
 }

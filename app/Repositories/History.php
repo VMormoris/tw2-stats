@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Repositories;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * The SQL in the comments is what History::players() builds; tribes and
  * villages are the same with tid and vid.
+ *
+ * Only repositories use it: it returns builders for them to finish.
  */
 class History
 {
@@ -42,13 +44,13 @@ class History
      * History rows that held at some point between two times: the row carried
      * into $start, if the entity was still in the dumps then, and the rows after
      * it, up to $end
-     * @param Builder $ids Query selecting the ids of the entities
+     * @param array $ids Ids of the entities
      * @param array $columns History columns to select, besides the entity's id
      * @param string $start Start of the period
      * @param string $end End of the period
      * @return Builder Query on the rows, with the entity's id in the history table's id column (e.g. tid)
      */
-    public function held(Builder $ids, array $columns, string $start, string $end): Builder
+    public function held(array $ids, array $columns, string $start, string $end): Builder
     {
         // SELECT * FROM (
         //     (SELECT pid, <columns> FROM players_history
@@ -56,11 +58,10 @@ class History
         //        AND timestamp > :start AND timestamp <= :end)
         //     UNION ALL
         //     (SELECT h.pid, h.<columns>
-        //      FROM (<ids>) AS ids
-        //      JOIN players AS e ON e.id = ids.id AND e.wid = :world
+        //      FROM players AS e
         //      JOIN LATERAL (<at(e.id)> AND players_history.timestamp <= :start) AS h ON true
         //      -- e.timestamp is the last dump the player was in
-        //      WHERE e.timestamp >= :start)
+        //      WHERE e.wid = :world AND e.id IN (<ids>) AND e.timestamp >= :start)
         // ) AS held
         $columns = array_merge([$this->key], $columns);
         $changes = $this->db()->table($this->table)->select($columns)
@@ -68,8 +69,9 @@ class History
             ->whereIn($this->key, $ids)
             ->where('timestamp', '>', $start)
             ->where('timestamp', '<=', $end);
-        $carried = $this->db()->query()->fromSub($ids, 'ids')
-            ->join("{$this->entities} AS e", fn ($join) => $join->on('e.id', '=', 'ids.id')->where('e.wid', '=', $this->world))
+        $carried = $this->db()->table("{$this->entities} AS e")
+            ->where('e.wid', $this->world)
+            ->whereIn('e.id', $ids)
             ->where('e.timestamp', '>=', $start)
             ->joinLateral($this->at('e.id', $columns)->where('timestamp', '<=', $start), 'h')
             ->select(array_map(fn ($column) => "h.$column", $columns));
