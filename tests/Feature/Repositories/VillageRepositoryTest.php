@@ -163,20 +163,9 @@ class VillageRepositoryTest extends RepositoryTestCase
         $this->assertSame(2, $this->repository->countOwnedByTop10Tribes(self::WORLD));
     }
 
-    /**
-     * @param Closure(VillageRepository): mixed $lookup A lookup of an id world zz1 does not have
-     */
-    #[DataProvider('lookups')]
-    public function test_lookups_return_null_for_an_unknown_id(Closure $lookup): void
+    public function test_overview_returns_null_for_an_unknown_id(): void
     {
-        $this->assertNull($lookup($this->repository));
-    }
-
-    public static function lookups(): array
-    {
-        return [
-            'overview' => [fn (VillageRepository $repository) => $repository->overview(self::WORLD, 99)],
-        ];
+        $this->assertNull($this->repository->overview(self::WORLD, 99));
     }
 
     /**
