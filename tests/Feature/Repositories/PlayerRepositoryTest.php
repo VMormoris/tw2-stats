@@ -9,6 +9,7 @@ use App\Models\World;
 use App\Repositories\PlayerRepository;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -314,6 +315,24 @@ class PlayerRepositoryTest extends RepositoryTestCase
 
         $this->assertSame('Ann', $this->repository->name(self::WORLD, 10));
         $this->assertNull($this->repository->name(self::WORLD, 17));
+    }
+
+    /**
+     * @param Closure(PlayerRepository): mixed $lookup A lookup of an id world zz1 does not have
+     */
+    #[DataProvider('lookups')]
+    public function test_lookups_fail_for_an_unknown_id(Closure $lookup): void
+    {
+        $this->expectException(ModelNotFoundException::class);
+        $lookup($this->repository);
+    }
+
+    public static function lookups(): array
+    {
+        return [
+            'overview' => [fn (PlayerRepository $repository) => $repository->overview(self::WORLD, 99)],
+            'name' => [fn (PlayerRepository $repository) => $repository->name(self::WORLD, 99)],
+        ];
     }
 
     /**

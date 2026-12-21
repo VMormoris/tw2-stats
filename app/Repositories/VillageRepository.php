@@ -33,7 +33,7 @@ class VillageRepository
             'villages.points',
             'villages.provname'
         )->join('players', fn ($join) => $join->on('players.id', '=', 'villages.pid')->where('players.wid', '=', $world))
-            ->where('villages.id', '=', $id)->first();
+            ->where('villages.id', '=', $id)->firstOrFail();
     }
 
     /**
@@ -91,7 +91,7 @@ class VillageRepository
      */
     public function name(string $world, int $id): Village
     {
-        return Village::where('villages.wid', $world)->select('name', 'x', 'y')->where('id', '=', $id)->first();
+        return Village::where('villages.wid', $world)->select('name', 'x', 'y')->where('id', '=', $id)->firstOrFail();
     }
 
     /**

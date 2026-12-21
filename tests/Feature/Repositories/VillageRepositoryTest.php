@@ -9,6 +9,7 @@ use App\Models\World;
 use App\Repositories\VillageRepository;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -168,6 +169,24 @@ class VillageRepositoryTest extends RepositoryTestCase
         Village::factory()->create(['wid' => self::WORLD, 'id' => 103, 'pid' => 0, 'tid' => 0]);
 
         $this->assertSame(2, $this->repository->countOwnedByTop10Tribes(self::WORLD));
+    }
+
+    /**
+     * @param Closure(VillageRepository): mixed $lookup A lookup of an id world zz1 does not have
+     */
+    #[DataProvider('lookups')]
+    public function test_lookups_fail_for_an_unknown_id(Closure $lookup): void
+    {
+        $this->expectException(ModelNotFoundException::class);
+        $lookup($this->repository);
+    }
+
+    public static function lookups(): array
+    {
+        return [
+            'overview' => [fn (VillageRepository $repository) => $repository->overview(self::WORLD, 99)],
+            'name' => [fn (VillageRepository $repository) => $repository->name(self::WORLD, 99)],
+        ];
     }
 
     /**

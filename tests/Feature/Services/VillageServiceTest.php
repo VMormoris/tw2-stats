@@ -8,6 +8,7 @@ use App\Models\Village;
 use App\Models\World;
 use App\Services\VillageService;
 use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class VillageServiceTest extends ServiceTestCase
@@ -42,6 +43,12 @@ class VillageServiceTest extends ServiceTestCase
         $this->assertCount(48, $points);
         $this->assertSame(['points' => 100, 'timestamp' => '2026-01-08 15:00:00'], $points->first());
         $this->assertSame(['points' => 200, 'timestamp' => '2026-01-10 14:00:00'], $points->last());
+    }
+
+    public function test_overview_fails_for_an_unknown_id(): void
+    {
+        $this->expectException(ModelNotFoundException::class);
+        $this->service->overview(self::WORLD, 99);
     }
 
     public function test_history_returns_the_page(): void

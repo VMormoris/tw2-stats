@@ -9,6 +9,7 @@ use App\Models\Village;
 use App\Models\World;
 use App\Services\TribeService;
 use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -66,6 +67,12 @@ class TribeServiceTest extends ServiceTestCase
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
             ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
         ], $this->arrays($overview['graphs_data']['villages']));
+    }
+
+    public function test_overview_fails_for_an_unknown_id(): void
+    {
+        $this->expectException(ModelNotFoundException::class);
+        $this->service->overview(self::WORLD, 99);
     }
 
     public function test_history_returns_the_page(): void
