@@ -42,7 +42,7 @@ class PlayerService
      */
     public function overview(string $world, int $id): array
     {
-        $player = $this->players->overview($world, $id);
+        $player = $this->players->overview($world, $id) ?? abort(404);
         
         //Extra information
         $player['tchanges'] = $this->tribeChanges->countMovesOfPlayer($world, $id);
@@ -149,6 +149,6 @@ class PlayerService
      */
     public function name(string $world, int $id): ?string
     {
-        return $this->players->name($world, $id);
+        return ($this->players->name($world, $id) ?? abort(404))->name;
     }
 }

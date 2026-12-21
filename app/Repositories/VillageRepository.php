@@ -21,9 +21,9 @@ class VillageRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
-     * @return Village The village with its owner's name
+     * @return ?Village The village with its owner's name, or null if there is no such village
      */
-    public function overview(string $world, int $id): Village
+    public function overview(string $world, int $id): ?Village
     {
         return Village::where('villages.wid', $world)->select(
             'villages.id',
@@ -33,7 +33,7 @@ class VillageRepository
             'villages.points',
             'villages.provname'
         )->join('players', fn ($join) => $join->on('players.id', '=', 'villages.pid')->where('players.wid', '=', $world))
-            ->where('villages.id', '=', $id)->firstOrFail();
+            ->where('villages.id', '=', $id)->first();
     }
 
     /**
@@ -87,11 +87,11 @@ class VillageRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
-     * @return Village The village's name and coordinates
+     * @return ?Village The village's name and coordinates, or null if there is no such village
      */
-    public function name(string $world, int $id): Village
+    public function name(string $world, int $id): ?Village
     {
-        return Village::where('villages.wid', $world)->select('name', 'x', 'y')->where('id', '=', $id)->firstOrFail();
+        return Village::where('villages.wid', $world)->select('name', 'x', 'y')->where('id', '=', $id)->first();
     }
 
     /**

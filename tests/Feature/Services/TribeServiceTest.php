@@ -9,9 +9,9 @@ use App\Models\Village;
 use App\Models\World;
 use App\Services\TribeService;
 use Closure;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class TribeServiceTest extends ServiceTestCase
 {
@@ -69,10 +69,22 @@ class TribeServiceTest extends ServiceTestCase
         ], $this->arrays($overview['graphs_data']['villages']));
     }
 
-    public function test_overview_fails_for_an_unknown_id(): void
+    /**
+     * @param Closure(TribeService): mixed $lookup A lookup of an id world zz1 does not have
+     */
+    #[DataProvider('lookups')]
+    public function test_lookups_answer_404_for_an_unknown_id(Closure $lookup): void
     {
-        $this->expectException(ModelNotFoundException::class);
-        $this->service->overview(self::WORLD, 99);
+        $this->expectException(NotFoundHttpException::class);
+        $lookup($this->service);
+    }
+
+    public static function lookups(): array
+    {
+        return [
+            'overview' => [fn (TribeService $service) => $service->overview(self::WORLD, 99)],
+            'name' => [fn (TribeService $service) => $service->name(self::WORLD, 99)],
+        ];
     }
 
     public function test_history_returns_the_page(): void

@@ -8,8 +8,8 @@ use App\Models\Village;
 use App\Models\World;
 use App\Services\VillageService;
 use Closure;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class VillageServiceTest extends ServiceTestCase
 {
@@ -45,10 +45,22 @@ class VillageServiceTest extends ServiceTestCase
         $this->assertSame(['points' => 200, 'timestamp' => '2026-01-10 14:00:00'], $points->last());
     }
 
-    public function test_overview_fails_for_an_unknown_id(): void
+    /**
+     * @param Closure(VillageService): mixed $lookup A lookup of an id world zz1 does not have
+     */
+    #[DataProvider('lookups')]
+    public function test_lookups_answer_404_for_an_unknown_id(Closure $lookup): void
     {
-        $this->expectException(ModelNotFoundException::class);
-        $this->service->overview(self::WORLD, 99);
+        $this->expectException(NotFoundHttpException::class);
+        $lookup($this->service);
+    }
+
+    public static function lookups(): array
+    {
+        return [
+            'overview' => [fn (VillageService $service) => $service->overview(self::WORLD, 99)],
+            'name' => [fn (VillageService $service) => $service->name(self::WORLD, 99)],
+        ];
     }
 
     public function test_history_returns_the_page(): void

@@ -44,7 +44,7 @@ class TribeService
     public function overview(string $world, int $id): array
     {
         //Basic tribe's information
-        $tribe = $this->tribes->overview($world, $id);
+        $tribe = $this->tribes->overview($world, $id) ?? abort(404);
 
         //Extra information
         $tribe['tchanges'] = $this->tribeChanges->countMovesOfTribe($world, $id);
@@ -180,6 +180,6 @@ class TribeService
      */
     public function name(string $world, int $id): string
     {
-        return $this->tribes->name($world, $id);
+        return $this->tribes->name($world, $id) ?? abort(404);
     }
 }

@@ -67,9 +67,9 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @return Player The player with their tribe's name
+     * @return ?Player The player with their tribe's name, or null if there is no such player
      */
-    public function overview(string $world, int $id): Player
+    public function overview(string $world, int $id): ?Player
     {
         return Player::where('players.wid', $world)->select(
             'players.rankno',
@@ -80,7 +80,7 @@ class PlayerRepository
             'players.offbash', 'players.defbash', 'players.totalbash',
             'players.vp'
         )->join('tribes', fn ($join) => $join->on('tribes.id', '=', 'players.tid')->where('tribes.wid', '=', $world))
-            ->where('players.id', '=', $id)->firstOrFail();
+            ->where('players.id', '=', $id)->first();
     }
 
     /**
@@ -206,7 +206,7 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @return ?string The player's name
+     * @return ?Player The player's name, or null if there is no such player
      */
-    public function name(string $world, int $id): ?string { return Player::where('players.wid', $world)->where('id', '=', $id)->valueOrFail('name'); }
+    public function name(string $world, int $id): ?Player { return Player::where('players.wid', $world)->where('id', '=', $id)->first(['name']); }
 }

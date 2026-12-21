@@ -9,9 +9,9 @@ use App\Models\Village;
 use App\Models\World;
 use App\Services\PlayerService;
 use Closure;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class PlayerServiceTest extends ServiceTestCase
 {
@@ -66,10 +66,22 @@ class PlayerServiceTest extends ServiceTestCase
         ], $this->arrays($overview['graphs_data']['villages']));
     }
 
-    public function test_overview_fails_for_an_unknown_id(): void
+    /**
+     * @param Closure(PlayerService): mixed $lookup A lookup of an id world zz1 does not have
+     */
+    #[DataProvider('lookups')]
+    public function test_lookups_answer_404_for_an_unknown_id(Closure $lookup): void
     {
-        $this->expectException(ModelNotFoundException::class);
-        $this->service->overview(self::WORLD, 99);
+        $this->expectException(NotFoundHttpException::class);
+        $lookup($this->service);
+    }
+
+    public static function lookups(): array
+    {
+        return [
+            'overview' => [fn (PlayerService $service) => $service->overview(self::WORLD, 99)],
+            'name' => [fn (PlayerService $service) => $service->name(self::WORLD, 99)],
+        ];
     }
 
     public function test_history_returns_the_page(): void

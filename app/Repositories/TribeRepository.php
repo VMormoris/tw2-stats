@@ -68,9 +68,9 @@ class TribeRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @return Tribe The tribe's current values
+     * @return ?Tribe The tribe's current values, or null if there is no such tribe
      */
-    public function overview(string $world, int $id): Tribe
+    public function overview(string $world, int $id): ?Tribe
     {
         return Tribe::where('tribes.wid', $world)->select(
             'rankno',
@@ -80,7 +80,7 @@ class TribeRepository
             'villages',
             'offbash', 'defbash', 'totalbash',
             'vp'
-        )->where('id', '=', $id)->firstOrFail();
+        )->where('id', '=', $id)->first();
     }
 
     /**
@@ -184,7 +184,7 @@ class TribeRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @return string The tribe's name
+     * @return ?string The tribe's name, or null if there is no such tribe
      */
-    public function name(string $world, int $id): string { return Tribe::where('tribes.wid', $world)->where('id', '=', $id)->valueOrFail('name'); }
+    public function name(string $world, int $id): ?string { return Tribe::where('tribes.wid', $world)->where('id', '=', $id)->value('name'); }
 }

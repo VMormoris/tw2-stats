@@ -33,7 +33,7 @@ class VillageService
      */
     public function overview(string $world, int $id): array
     {
-        $village = $this->villages->overview($world, $id);
+        $village = $this->villages->overview($world, $id) ?? abort(404);
         
         //Extra information
         $village['conquers'] = $this->conquers->countTakeoversOfVillage($world, $id);
@@ -79,7 +79,7 @@ class VillageService
      */
     public function name(string $world, int $id): string
     {
-        $result = $this->villages->name($world, $id);
+        $result = $this->villages->name($world, $id) ?? abort(404);
         return $result['name'] . ' (' . $result['x'] . '|' . $result['y'] . ')';
     }
 
