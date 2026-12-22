@@ -1,13 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import TableContent from './TableContent.vue';
 import LoadingRow from './LoadingRow.vue';
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    'headers': Array,
-    'rows': Array,
-    'loading': Boolean
-});
+const props = defineProps<{
+    headers: string[];
+    rows: Row[];
+    loading: boolean;
+}>();
 
 const columns = ref(props.headers.length);
 </script>

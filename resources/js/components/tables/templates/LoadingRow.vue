@@ -1,7 +1,5 @@
-<script setup>
-const props = defineProps({
-    'columns': Number
-});
+<script setup lang="ts">
+const props = defineProps<{ columns: number }>();
 </script>
 
 <template>

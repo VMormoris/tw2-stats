@@ -1,12 +1,22 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import StatsComponent from './templates/StatsComponent.vue';
+import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
+import { format } from '@/lib/format';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
+import type { ChartData } from 'chart.js';
+import type { Endpoint, Spec, StatsBySpec, StatsRow } from '@/types/api';
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    'endpoint': String,
-    'id': Number,
-    'name': String
-});
+type PieData = ChartData<'pie', number[], string>;
+
+const props = defineProps<{
+    endpoint: Endpoint;
+    id?: number | string;
+    name: string;
+}>();
 
 const headers = ref({
     'gvt': ['#', 'Tribe', 'Gains', 'Percentage'],
@@ -22,7 +32,7 @@ const loadingFlags = ref({
     'lvp': true
 });
 
-const rows = ref({
+const rows = ref<Record<Spec, Row[]>>({
     'gvt': [],
     'lvt': [],
     'gvp': [],
@@ -36,57 +46,54 @@ const subtitles = ref({
     'lvp': 'Losses from Players'
 });
 
-const graphData = ref({
-    'gvt': { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] },
-    'lvt': { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] },
-    'gvp': { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] },
-    'lvp': { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] }
-});
+const graphData = ref<Record<Spec, PieData>>({ 'gvt': emptyPie(), 'lvt': emptyPie(), 'gvp': emptyPie(), 'lvp': emptyPie() });
+
+function emptyPie(): PieData { return { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] }; }
+
+const world = use_world();
 
 onMounted(() => {
-    const world = extract_world(document.location.href);
     const url = `/api/${world}/${props.endpoint}`;
-    build_url_params({ 'id': props.id , 'view': 'stats' });
-    GET(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvt' }, (resp) => { updateStats(resp, 'gvt'); });
-    GET(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvt' }, (resp) => { updateStats(resp, 'lvt'); });
-    GET(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvp' }, (resp) => { updateStats(resp, 'gvp'); });
-    GET(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvp' }, (resp) => { updateStats(resp, 'lvp'); });
+    update_url({ 'id': props.id , 'view': 'stats' });
+    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvt' }, (resp) => { updateStats(resp, 'gvt'); });
+    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvt' }, (resp) => { updateStats(resp, 'lvt'); });
+    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvp' }, (resp) => { updateStats(resp, 'gvp'); });
+    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvp' }, (resp) => { updateStats(resp, 'lvp'); });
 });
 
-function updateStats(resp, key)
+function updateStats(resp: StatsBySpec, key: Spec)
 {
     loadingFlags.value[key] = false;
     //Constant pie color palette
     const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)', 'rgb(153, 102, 255)', 'rgb(201, 203, 207)'];
-    const prop = key === 'gvp' || key === 'gvt' ? 'gains' : 'losses';
-    const link = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
-    const world = extract_world(document.location.href);
+    const amount = (row: StatsRow) => (key === 'gvp' || key === 'gvt' ? row.gains : row.losses) ?? 0;
+    const page = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
 
-    const tdata = resp[key];
+    const tdata = resp[key] ?? [];
     let total = 0;
-    tdata.forEach((row) => { total += parseInt(row[prop]); });
+    tdata.forEach((row) => { total += amount(row); });
     subtitles.value[key] += ` (${total})`;
 
-    const datapoints = [];
-    const colors = [];
+    const labels: string[] = [];
+    const datapoints: number[] = [];
+    const colors: (string | undefined)[] = [];
     tdata.forEach((row, index) => {
-        const name = row['id'] === 0 ? row['name'] : `<a href="/${world}/${link}?id=${row['id']}">${row['name']}</a>`;
+        const name = row['id'] === 0 ? row['name'] : link(`/${world}/${page}?id=${row['id']}`, row['name']);
         rows.value[key].push({
             'num': index + 1,
             'name': name,
-            'prop': row[prop],
-            'percentage': format(row[prop] / total * 100) + '%'
+            'prop': amount(row),
+            'percentage': format(amount(row) / total * 100) + '%'
         });
 
         //Fill data to use in pie later
-        graphData.value[key]['labels'].push(row['name']);
+        labels.push(row['name'] ?? '');
         
-        datapoints.push(parseInt(row[prop]));
+        datapoints.push(amount(row));
         colors.push(colorpalette[index]);
     });
 
-    graphData.value[key]['datasets'][0]['data'] = datapoints;
-    graphData.value[key]['datasets'][0]['backgroundColor'] = colors;
+    graphData.value[key] = { 'labels': labels, 'datasets': [{ 'data': datapoints, 'backgroundColor': colors }] };
 }
 </script>
 

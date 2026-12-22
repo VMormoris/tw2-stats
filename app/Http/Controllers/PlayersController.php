@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ListRequest;
 use App\Http\Requests\PlayerDetailsRequest;
 use App\Services\PlayerService;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 
 /**
  * Controller for handling Players io
@@ -14,25 +12,6 @@ use Illuminate\Http\Request;
 class PlayersController extends Controller
 {
     public function __construct(private PlayerService $service) {}
-
-    /**
-     * Creates an index pages for players
-     * @param string $world Name of the world
-     * @return View A view containing players' index page
-     */
-    public function index(string $world): View { return view('players', ['world' => $world, 'page' => 'Players']); }
-
-    /**
-     * Creates a page for a specific player
-     * @param string $world Name of the world
-     * @param Request $req Object containing the http request
-     * @return View A view containing a page for specific player
-     */
-    public function show(string $world, Request $req): View
-    {
-        $name = $this->service->name($world, $req->integer('id'));
-        return view('player', ['world' => $world, 'page' => 'Players', 'name' => $name]);
-    }
 
     /**
      * Handles request for subsets of players' leaderboards
@@ -60,6 +39,7 @@ class PlayersController extends Controller
             'villages' => $this->service->villages($world, $req->id(), $req->filter(), $req->page(), $req->items()),
             'changes' => $this->service->changes($world, $req->id(), $req->page(), $req->items()),
             'stats' => $this->service->stats($world, $req->id(), $req->spec()),
+            'name' => ['name' => $this->service->name($world, $req->id())],
         };
     }
 }

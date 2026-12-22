@@ -7,7 +7,7 @@ FROM node:26 AS assets
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY vite.config.js .
+COPY vite.config.ts tsconfig.json ./
 COPY resources resources
 RUN npm run build
 

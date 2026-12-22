@@ -1,0 +1,11 @@
+{
+    "extends": "@vue/tsconfig/tsconfig.dom.json",
+    "compilerOptions": {
+        "types": ["vite/client"],
+        "paths": {
+            // laravel-vite-plugin defines the same alias for the build
+            "@/*": ["./resources/js/*"]
+        }
+    },
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.vue", "vite.config.ts"]
+}

@@ -1,34 +1,40 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
+import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
+import { format } from '@/lib/format';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
+import type { MemberChangeRow, Paged } from '@/types/api';
+import type { Piece, TableState } from '@/types/table';
 
-const props = defineProps({
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    id?: number | string;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref(['#', 'Name', 'Action', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points', 'Timestamp']);
 
-function Update(obj)
-{
-    const joined = '<b><a class="text-success">joined</a></b>';
-    const left = '<b><a class="text-danger">left</a></b>';
+const world = use_world();
 
-    const url = document.location.href;
-    const world = extract_world(url);
+function Update(obj: TableState)
+{
+    const joined: Piece = { 'text': 'joined', 'style': 'text-success', 'bold': true };
+    const left: Piece = { 'text': 'left', 'style': 'text-danger', 'bold': true };
 
     const reqobj = { 'id': props.id, 'view': 'changes', 'page': obj['page'], 'items': obj['items'] };
-    GET(`/api/${world}/tribe`, reqobj, (resp) => {
+    GET<Paged<MemberChangeRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const playername = row['pid'] == 0 ? row['player'] : `<a href="/${world}/player?id=${row['pid']}">${row['player']}</a>`;
+            const playername = row['pid'] == 0 ? row['player'] : link(`/${world}/player?id=${row['pid']}`, row['player']);
             const action = row['nexttid'] == props.id ? joined : left;
             obj['rows'].push({
                 'num': offset + index,

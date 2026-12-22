@@ -2,10 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\World;
+use App\Repositories\WorldRepository;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Responds with 404 when the requested world isn't in the worlds table. Every
@@ -13,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class EnsureWorldExists
 {
+    public function __construct(private WorldRepository $worlds) {}
+
     /**
      * Handle an incoming request.
      *
@@ -23,20 +24,9 @@ class EnsureWorldExists
     public function handle(Request $request, Closure $next)
     {
         $world = $request->route('world');
-        if ($world !== null && !in_array($world, $this->worlds(), true)) {
+        if ($world !== null && !$this->worlds->exists($world)) {
             abort(404);
         }
         return $next($request);
-    }
-
-    /**
-     * Ids of all known worlds, cached for a few minutes
-     * @return string[]
-     */
-    private function worlds(): array
-    {
-        return Cache::remember('worlds.ids', 300, function () {
-            return World::on('tw2-stats')->pluck('wid')->all();
-        });
     }
 }

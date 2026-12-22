@@ -1,53 +1,50 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import PageLink from './PageLink.vue';
+import { formalize } from '@/lib/format';
+import { get_params } from '@/lib/query';
 
-const props = defineProps({
-    'name': { 'type': String, 'default': '' }
-});
+interface Crumb { name: string | undefined; url: string; }
 
-const crumbs = ref([{ 'name': 'Home', 'url': '/' }]);
-const lastcrumb = ref({'name': '', 'url': '#' });
+const props = withDefaults(defineProps<{ name?: string }>(), { name: '' });
+
+const route = useRoute();
+const crumbs = ref<Crumb[]>([{ 'name': 'Home', 'url': '/' }]);
+const lastcrumb = ref<Crumb>({'name': '', 'url': '#' });
 
 onMounted(() => {
     const toFormalize = ['tribes', 'tribe', 'players', 'player', 'villages', 'village'];
-    const path = document.location.pathname.substring(1);
-    if(path === '/privacy')
-    {
-        lastcrumb.value = { 'name': 'privacy', 'url': '/privacy' };
-        return;
-    }
+    const path = route.path.substring(1);
 
     //TODO(Vasilis): Add Worlds Crump pointing to World Selection when it's ready
     let url = '';
     const pages = path.split('/');
-    for(let i = 0; i < pages.length-1; i++)
+    const lastpage = pages.pop() ?? '';
+    for(const page of pages)
     {
-        const page = pages[i];
         url += `/${page}`;
         crumbs.value.push({ 'name': toFormalize.includes(page) ? formalize(page) : page, 'url': url });
     }
-    const lastpage = pages[pages.length - 1];
     url += `/${lastpage}`;
     lastcrumb.value = { 'name': toFormalize.includes(lastpage) ? formalize(lastpage) : lastpage, 'url': url };
     
-    const params = get_params(document.location.search);
-    if(params.hasOwnProperty('id'))
+    const params = get_params(route.fullPath);
+    if(params.id !== undefined)
     {
         lastcrumb.value['name'] += 's';
         lastcrumb.value['url'] += 's';
         crumbs.value.push(lastcrumb.value);
-        url += `?id=${encodeURIComponent(params['id'])}`;
+        url += `?id=${encodeURIComponent(params.id)}`;
         lastcrumb.value = { 'name': props.name, 'url': url };
 
-        if(params.hasOwnProperty('view') && params.hasOwnProperty('show'))
-            addview(params['view'], params['show']);
-        else if(params.hasOwnProperty('view'))
-            addview(params['view'])
+        if(params.view !== undefined)
+            addview(params.view, params.show);
         else
-            addview('overview')
+            addview('overview');
     }
     
-    function addview(view, show='')
+    function addview(view: string, show: string = '')
     {
         if(view != 'overview')
             url += `&view=${encodeURIComponent(view)}`;
@@ -57,7 +54,7 @@ onMounted(() => {
         crumbs.value.push(lastcrumb.value);
         if(lastpage === 'player')
         {
-            const map = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'villages': 'Villages', 'changes': 'Tribe Changes' };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'villages': 'Villages', 'changes': 'Tribe Changes' };
             lastcrumb.value = { 'name': map[view], 'url': url };
             if(view === 'conquers')
             {
@@ -68,8 +65,7 @@ onMounted(() => {
         }
         else if(lastpage === 'tribe')
         {
-            const map = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'members': 'Members', 'changes': 'Member Changes' };
-            lastcrumb.value = { 'name': map[view], 'url': url };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'members': 'Members', 'changes': 'Member Changes' };
             lastcrumb.value = { 'name': map[view], 'url': url };
             if(view === 'conquers')
             {
@@ -80,7 +76,7 @@ onMounted(() => {
         }
         else//(aka lastpage == village)
         {
-            const map = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats' };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats' };
             lastcrumb.value = { 'name': map[view], 'url': url };
         }
     }
@@ -93,7 +89,7 @@ onMounted(() => {
     <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item" v-for="crumb in crumbs" :key="crumb.name">
-            <a :href="crumb.url">{{crumb.name}}</a>
+            <page-link :to="crumb.url">{{crumb.name}}</page-link>
         </li>
         <li class="breadcrumb-item active" aria-current="page">{{lastcrumb.name}}</li>
     </ol>

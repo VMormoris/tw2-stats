@@ -1,34 +1,27 @@
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
 import InfoTable from '../tables/templates/InfoTable.vue';
+import { format } from '@/lib/format';
+import type { WorldOverview } from '@/types/api';
+import type { Row } from '@/types/table';
 
-const info = ref([]);
+const props = defineProps<{ overview?: WorldOverview['world'] }>();
 
-onMounted(()=>{
-  const url = document.location.href;
-  const world = extract_world(url);
+const info: Row[] = [];
+if(props.overview)
+{
+  //Setup local variables
+  const obj = props.overview;
+  const wcond = obj['win_condition'] === 'Domination' ? '' + obj['win_ammount'] + '% Domination' : '' + format(obj['win_ammount']) + ' VP';
+  const start = new Date(Date.parse(obj['start'])).toLocaleDateString('en-uk');
+  const end = obj['end'] === null ? 'TBA' : new Date(Date.parse(obj['end'])).toLocaleDateString('en-uk');
 
-  GET(`/api/${world}`, {}, (resp) => {
-    //Setup local variables
-    const obj = resp['world'];
-    const wcond = obj['win_condition'] === 'Domination' ? '' + obj['win_ammount'] + '% Domination' : '' + format(obj['win_ammount']) + ' VP';
-    const start = new Date(Date.parse(obj['start'])).toLocaleDateString('en-uk');
-    const end = obj['end'] === null ? 'TBA' : new Date(Date.parse(obj['end'])).toLocaleDateString('en-uk');
-
-    //Update webpage
-    info.value.push({ 'Players': format(obj['players']) });
-    info.value.push({ 'Tribes': format(obj['tribes']) });
-    info.value.push({ 'Villages': format(obj['villages']) });
-    info.value.push({ 'Win Condition': wcond });
-    info.value.push({ 'Starting Date': start });
-    info.value.push({ 'Ending Date': end });
-        
-    //Store variable for later use
-    globals.wcond = obj['win_condition'];
-  });
-
-});
-
+  info.push({ 'Players': format(obj['players']) });
+  info.push({ 'Tribes': format(obj['tribes']) });
+  info.push({ 'Villages': format(obj['villages']) });
+  info.push({ 'Win Condition': wcond });
+  info.push({ 'Starting Date': start });
+  info.push({ 'Ending Date': end });
+}
 </script>
 
 <template>

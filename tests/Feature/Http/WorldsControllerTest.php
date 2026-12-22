@@ -7,19 +7,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class WorldsControllerTest extends HttpTestCase
 {
-    public function test_index_looks_up_name(): void
-    {
-        $service = $this->spyService(WorldService::class);
-        $service->shouldReceive('name')->andReturn('');
-
-        $this->get('/en109')
-            ->assertOk()
-            ->assertViewIs('world')
-            ->assertViewHas(['world' => 'en109', 'page' => 'en109']);
-
-        $service->shouldHaveReceived('name')->once()->with('en109');
-    }
-
     #[DataProvider('views')]
     public function test_details_calls_service_for_view(string $query, string $method): void
     {

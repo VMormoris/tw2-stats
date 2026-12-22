@@ -12,16 +12,6 @@ __* tw2-stats is not associated with or endorsed by InnoGames.__
 * _If you want to contribute or suggest a new feature open an issue describing what you want._
 * _Feel free to work to any of the open issues and make a pull request._
 
-## Third Party Tools
-* [PostgreSQL](https://www.postgresql.org/)
-* [Nginx](https://nginx.org/)
-* [Vite](https://vite.dev/)
-* [Laravel](https://laravel.com/)
-* [laravel-cte](https://github.com/staudenmeir/laravel-cte)
-* [Vue3](https://vuejs.org/)
-* [Bootstrap](https://getbootstrap.com/)
-* [vue-chartjs](https://vue-chartjs.org/)
-* [ChartJS](https://www.chartjs.org/)
-* [ForkAwesome](https://forkaweso.me/Fork-Awesome/)
+See [Third Party Tools](./tools.md) for the tools and libraries used by this project.
 
 If you want to **keep up with changes** or if you have **questions** that don't require opening issue come and join our [discord server](https://discord.com/invite/vxZbCrShaP).

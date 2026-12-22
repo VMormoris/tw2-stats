@@ -65,6 +65,7 @@ sail artisan key:generate # Generates random key for your app
 sail restart app # Reloads the generated key into the development server
 sail npm ci # Installs all front-end dependencies from scratch
 sail npm run build # Builds the front-end assets
+sail npm run type-check # Checks the TypeScript types, also part of the build
 sail npm run dev # Starts the vite development server, with hot reload
 sail test # Runs the tests
 sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh # Creates the tests' database again, e.g. after a schema change

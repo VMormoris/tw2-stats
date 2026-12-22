@@ -1,66 +1,46 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
+import { GET } from '@/lib/api';
+import { compared, comparedRank, link } from '@/lib/cells';
+import { format } from '@/lib/format';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
+import type { Compared, MemberRow } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    id?: number | string;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref(['#', 'Name', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points']);
 
-function Update(obj)
-{
-    const nochange = ' <a class="text-warning no-u"><span></span></a>';
-    const increase = ' <a class="text-success no-u">&uarr;</a>';
-    const decrease = ' <a class="text-danger no-u">&darr;</a>';
-    //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old, current, onIncrease, onDecrease) => old == null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
-    const url = document.location.href;
-    const world = extract_world(url);
+const world = use_world();
 
+function Update(obj: TableState)
+{
     const reqobj = { 'id': props.id, 'view': 'members', 'page': obj['page'], 'items': obj['items'], 'filter': obj['filter'] };
-    GET(`/api/${world}/tribe`, reqobj, (resp) => {
+    GET<Compared<MemberRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];
-        const details = resp['details'];
-        details.forEach((item) => {
-            const id = item['id'];
-            delete item.id;
-            rows.forEach((row) => {
-                if(row['id'] === id)
-                {
-                    for(const prop in item)
-                        row[prop] = item[prop];
-                }
-            });
-        });
         
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const villstr = row['villages'] === 0 ? row['villages'] : `<a href="/${world}/player?id=${row['id']}&view=villages">${format(row['villages'])}</a>`;
-            const extra = {
-                'rankno': getChangeIndicator(row['oldrank'], row['rankno'], decrease, increase),
-                'points': getChangeIndicator(row['oldpoints'], row['points'], increase, decrease),
-                'villages': getChangeIndicator(row['oldvillages'], row['villages'], increase, decrease),
-                'offbash': getChangeIndicator(row['oldoffbash'], row['offbash'], increase, decrease),
-                'defbash': getChangeIndicator(row['olddefbash'], row['defbash'], increase, decrease),
-                'totalbash': getChangeIndicator(row['oldtotalbash'], row['totalbash'], increase, decrease),
-                'vp': getChangeIndicator(row['oldvp'], row['vp'], increase, decrease),
-            };
+            const old = resp.details.find((item) => item.id === row.id);
 
             obj['rows'].push({
                 'num': format(offset+index),
-                'name': `<a href="/${world}/player?id=${row['id']}">${row['name']}</a>`,
-                'points': format(row['points']) + extra['points'],
-                'villages': format(row['villages']) + extra['villages'],
-                'offbash': format(row['offbash']) + extra['offbash'], 'defbash': format(row['defbash']) + extra['defbash'], 'totalbash': format(row['totalbash']) + extra['totalbash'],
-                'rankno': format(row['rankno']) + extra['rankno'],
-                'vp': format(row['vp']) + extra['vp']
+                'name': link(`/${world}/player?id=${row['id']}`, row['name']),
+                'points': compared(format(row['points']), old?.oldpoints, row['points']),
+                'villages': compared(format(row['villages']), old?.oldvillages, row['villages']),
+                'offbash': compared(format(row['offbash']), old?.oldoffbash, row['offbash']), 'defbash': compared(format(row['defbash']), old?.olddefbash, row['defbash']), 'totalbash': compared(format(row['totalbash']), old?.oldtotalbash, row['totalbash']),
+                'rankno': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
+                'vp': compared(format(row['vp']), old?.oldvp, row['vp'])
             });
         });
     });

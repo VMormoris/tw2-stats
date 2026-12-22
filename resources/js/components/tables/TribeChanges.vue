@@ -1,32 +1,38 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
+import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
+import { format } from '@/lib/format';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
+import type { TribeChangeRow, Paged } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    id?: number | string;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref(['#', 'Old Tribe', 'New Tribe', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points', 'Timestamp']);
 
-function Update(obj)
-{
-    const url = document.location.href;
-    const world = extract_world(url);
+const world = use_world();
 
+function Update(obj: TableState)
+{
     const reqobj = { 'id': props.id, 'view': 'changes', 'page': obj['page'], 'items': obj['items'] };
-    GET(`/api/${world}/player`, reqobj, (resp) => {
+    GET<Paged<TribeChangeRow>>(`/api/${world}/player`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : `<a href="/${world}/tribe?id=${row['prevtid']}">${row['old tribe']}</a>`;
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['nexttid']}">${row['new tribe']}</a>`;
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
 
             obj['rows'].push({
                 'num': offset + index,

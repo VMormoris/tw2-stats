@@ -7,29 +7,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class PlayersControllerTest extends HttpTestCase
 {
-    public function test_index_renders_page(): void
-    {
-        $this->get('/en109/players')
-            ->assertOk()
-            ->assertViewIs('players')
-            ->assertViewHas(['world' => 'en109', 'page' => 'Players']);
-    }
-
-    public function test_show_looks_up_name(): void
-    {
-        $service = $this->spyService(PlayerService::class);
-        $service->shouldReceive('name')
-            ->andReturn('');
-
-        $this->get('/en109/player?id=7')
-            ->assertOk()
-            ->assertViewIs('player');
-
-        $service->shouldHaveReceived('name')
-            ->once()
-            ->with('en109', 7);
-    }
-
     #[DataProvider('paging')]
     public function test_leaderboard_calls_service(string $query, string $filter, int $page, int $items): void
     {
@@ -76,6 +53,15 @@ class PlayersControllerTest extends HttpTestCase
         ];
     }
 
+    public function test_details_answers_with_the_name(): void
+    {
+        $this->mock(PlayerService::class)->shouldReceive('name')->once()->with('en109', 7)->andReturn('Alpha');
+
+        $this->get('/api/en109/player?id=7&view=name')
+            ->assertOk()
+            ->assertExactJson(['name' => 'Alpha']);
+    }
+
     #[DataProvider('invalid')]
     public function test_details_rejects_invalid_arguments(string $query, string $field): void
     {
@@ -93,7 +79,6 @@ class PlayersControllerTest extends HttpTestCase
             'missing id' => ['view=overview', 'id'],
             'negative id' => ['id=-1', 'id'],
             'unknown view' => ['id=7&view=members', 'view'],
-            'name view' => ['id=7&view=name', 'view'],
             'unknown show' => ['id=7&view=conquers&show=internals', 'show'],
             'stats without spec' => ['id=7&view=stats', 'spec'],
             'unknown spec' => ['id=7&view=stats&spec=pvt_gains', 'spec'],

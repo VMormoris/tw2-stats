@@ -1,11 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
-import { ScatterChart } from '../../charts';
+import { ScatterChart, type Point } from '../../charts';
+import type { ChartData, ChartOptions } from 'chart.js';
+import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
+import { createDateLabel, format } from '@/lib/format';
+import { use_world } from '@/lib/query';
+import type { TopPlayers, TopTribes, WinCondition } from '@/types/api';
+import type { Row } from '@/types/table';
 
-const world = ref('');
-const link = ref({ 'tribe': '', 'player': '' });
-const rows = ref({ 'tribe': [], 'player': []});
+type Ranked = 'tribe' | 'player';
+
+const props = defineProps<{ wcond?: WinCondition }>();
+
+const world = use_world();
+const showall = { 'tribe': `/${world}/tribes`, 'player': `/${world}/players` };
+const rows = ref<Record<Ranked, Row[]>>({ 'tribe': [], 'player': []});
 const headers = ref({
     'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', 'Domination/VP'],
     'player': ['#', 'Name', 'Points', 'Villages', 'Domination/VP']
@@ -13,22 +25,18 @@ const headers = ref({
 
 const loadingTribe = ref(true);
 const loadingPlayer = ref(true);
-const graphdata = ref({'tribe': { }, 'player': { } });
-const options = ref({scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(parseInt(val)) : '';}}}, y:{ reverse: true, ticks:{ stepSize: 1 } }}});
+const graphdata = ref<Record<Ranked, ChartData<'scatter', Point[]>>>({'tribe': { 'datasets': [] }, 'player': { 'datasets': [] } });
+const options = ref<ChartOptions<'scatter'>>({scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, ticks:{ stepSize: 1 } }}});
 
 onMounted(() => {
-    const url = document.location.href;
-    world.value = extract_world(url);
-
-    link.value = { 'tribe': `/${world.value}/tribes`, 'player': `/${world.value}/players` };
-    GET(`/api/${world.value}`, {'view': 'players'}, (resp) => { updateRankAndGraph('player', resp); });
-    GET(`/api/${world.value}`, {'view': 'tribes'}, (resp) => { updateRankAndGraph('tribe', resp); });
+    GET<TopPlayers>(`/api/${world}`, {'view': 'players'}, (resp) => { updateRankAndGraph('player', resp); });
+    GET<TopTribes>(`/api/${world}`, {'view': 'tribes'}, (resp) => { updateRankAndGraph('tribe', resp); });
 
 });
 
-function updateRankAndGraph(endpoint, obj)
+function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
 {
-    if(globals.wcond === 'Domination')
+    if(props.wcond === 'Domination')
     {
         headers.value['tribe'][5] = 'Domination';
         headers.value['player'][4] = 'Domination';
@@ -46,36 +54,35 @@ function updateRankAndGraph(endpoint, obj)
 
     const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)'];
     //Setup local variables
-    const top5 = obj['top5'];
+    const top5: (TopPlayers['top5'][number] & { members?: number })[] = obj['top5'];//Only tribes have members
     const history = obj['history'];
     const count = obj['count'];
-    const indexes = {};
-    const datasets = [];
+    const datasets: ChartData<'scatter', Point[]>['datasets'] = [];
+    const points: Record<number, Point[]> = {};//Data of each dataset, by id
 
     //Setup table
     top5.forEach((obj) => {
         //Setup local variables
-        const name = `<a href="/${world.value}/${endpoint}?id=${obj['id']}">${obj['name']}</a>`;
-        const villages =  endpoint === 'tribe' ? format(obj['villages']) : `<a href="/${world.value}/${endpoint}?id=${obj['id']}&view=villages">${format(obj['villages'])}</a>`;
-        const members = `<a href="/${world.value}/${endpoint}?id=${obj['id']}&view=members">${obj['members']}</a>`;
+        const name = link(`/${world}/${endpoint}?id=${obj['id']}`, obj['name']);
+        const villages =  endpoint === 'tribe' ? format(obj['villages']) : link(`/${world}/${endpoint}?id=${obj['id']}&view=villages`, format(obj['villages']));
         const index = obj['rankno'] - 1;
 
-        const row = {
+        const row: Row = {
             'num': obj['rankno'],
             'name': name,
             'points': format(obj['points'])
         };
 
-        if(endpoint === 'tribe')
-            row['members'] = members;
+        if(obj['members'] !== undefined)
+            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, obj['members']);
         row['villages'] = villages;
-        row['domination'] = globals.wcond === 'Domination' ? format(obj['villages']/count*100) + '%' : format(obj['vp']);
+        row['domination'] = props.wcond === 'Domination' ? format(obj['villages']/count*100) + '%' : format(obj['vp']);
         rows.value[endpoint].push(row);
         
-        indexes[obj['id']] = datasets.length;
+        const data: Point[] = points[obj['id']] = [];
         datasets.push({
-            'label': obj['name'],
-            'data': [],
+            'label': obj['name'] ?? '',
+            'data': data,
             'backgroundColor': colorpalette[index],
             'borderColor': colorpalette[index],
             'showLine': true,
@@ -84,9 +91,8 @@ function updateRankAndGraph(endpoint, obj)
     });
 
     history.forEach((obj) => {
-        const data = datasets[indexes[obj['id']]].data;
         const timestamp = new Date(obj['timestamp']).getTime();
-        data.push({ 'x': timestamp, 'y': obj['rankno']});
+        points[obj['id']]?.push({ 'x': timestamp, 'y': obj['rankno']});
     });
 
     graphdata.value[endpoint]['datasets'] = datasets;
@@ -98,7 +104,7 @@ function updateRankAndGraph(endpoint, obj)
     <div class="container" style="width: 50%;">
         
         <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 tribes </a></strong><a style="font-size: 20px" :href="link.tribe">show all</a>
+            <strong><a style="font-size: 20px">Top 5 tribes </a></strong><page-link style="font-size: 20px" :to="showall.tribe">show all</page-link>
         </div>
 
         <div class="mt-2">
@@ -114,7 +120,7 @@ function updateRankAndGraph(endpoint, obj)
     <div class="container" style="width: 50%;">
         
         <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 players </a></strong><a style="font-size: 20px" :href="link.player">show all</a>
+            <strong><a style="font-size: 20px">Top 5 players </a></strong><page-link style="font-size: 20px" :to="showall.player">show all</page-link>
         </div>
 
         <div class="mt-2">
