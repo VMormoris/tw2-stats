@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/js/layout.ts', 'resources/js/app.ts'],
+            input: 'resources/js/app.ts',
             refresh: true,
         }),
         vue({
@@ -23,11 +23,5 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         hmr: { host: 'localhost' },
-    },
-    resolve: {
-        alias: {
-            // The pages use in-DOM templates, which need the build with the template compiler
-            vue: 'vue/dist/vue.esm-bundler.js',
-        },
     },
 });

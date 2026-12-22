@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
+import { useRoute } from 'vue-router';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
+import { cancel_requests } from '@/lib/api';
 import { get_params } from '@/lib/query';
 import type { Show } from '@/types/api';
 import type { TableState } from '@/types/table';
@@ -29,10 +31,15 @@ const data = ref<TableState>({
     'loading': true
 });
 
+const route = useRoute();
+//Going back to the table shows again what was typed
+const search = ref<string>(history.state?.search ?? '');
+
 let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
 function TriggerUpdate()
 {
+    cancel_requests();//A late answer would mix its rows with the new ones
     data.value['rows'] = [];
     data.value['loading'] = true;  
     emit('update', data.value);
@@ -68,6 +75,7 @@ function onFilterChange(event: Event)
         data.value['page'] = 1;
         clearTimeout(clockHandle);
         clockHandle = setTimeout(TriggerUpdate, 500);
+        history.replaceState({ ...history.state, 'search': search.value }, '');
     }
 }
 
@@ -82,8 +90,7 @@ function onPageChange(newpage: number)
 
 onMounted(() => {
     //Check arguments and set the apropriate value if needed it. The API rejects NaN, like it does what the visitor typed
-    const paramstr = document.location.search;
-    const params = get_params(paramstr);
+    const params = get_params(route.fullPath);
     if(params.page !== undefined && params.page !== '')
         data.value['page'] = typeof params.page === 'number' ? params.page : NaN;
     if(params.items !== undefined && params.items !== '')
@@ -95,6 +102,8 @@ onMounted(() => {
 
     TriggerUpdate();
 });
+
+onUnmounted(() => { clearTimeout(clockHandle); });
 
 </script>
 <template>
@@ -122,7 +131,7 @@ onMounted(() => {
             <div class="col" v-if="props.hasSearchbar">
                 <div class="d-flex flex-row-reverse">
                     <button type="submit" class="btn btn-primary ml-2" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
-                    <input type="search" :placeholder="props.searchBarHint" class="searchbar" @keyup="onFilterChange" style="width: 250px">
+                    <input type="search" v-model="search" :placeholder="props.searchBarHint" class="searchbar" @keyup="onFilterChange" style="width: 250px">
                 </div>
             </div>
         </div>

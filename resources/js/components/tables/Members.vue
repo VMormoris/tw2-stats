@@ -4,7 +4,8 @@ import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { compared, comparedRank, link } from '@/lib/cells';
 import { format } from '@/lib/format';
-import { build_url_params, extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
 import type { Compared, MemberRow } from '@/types/api';
 import type { TableState } from '@/types/table';
 
@@ -16,15 +17,14 @@ const props = defineProps<{
 //Constant(s)
 const headers = ref(['#', 'Name', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points']);
 
+const world = use_world();
+
 function Update(obj: TableState)
 {
-    const url = document.location.href;
-    const world = extract_world(url);
-
     const reqobj = { 'id': props.id, 'view': 'members', 'page': obj['page'], 'items': obj['items'], 'filter': obj['filter'] };
     GET<Compared<MemberRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];

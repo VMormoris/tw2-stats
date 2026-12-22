@@ -3,12 +3,25 @@
 namespace App\Repositories;
 
 use App\Models\World;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Queries on the worlds table
  */
 class WorldRepository
 {
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @return bool Whether the world is in the table, whose ids are cached for a few minutes
+     */
+    public function exists(string $world): bool
+    {
+        $worlds = Cache::remember('worlds.ids', 300, function () {
+            return World::on('tw2-stats')->pluck('wid')->all();
+        });
+        return in_array($world, $worlds, true);
+    }
+
     /**
      * @param string $world Name of the world (in game ID)
      * @return World The world's name, win condition, counts and dates

@@ -4,6 +4,7 @@ namespace Tests\Feature\Repositories;
 
 use App\Models\World;
 use App\Repositories\WorldRepository;
+use Illuminate\Support\Facades\Cache;
 
 class WorldRepositoryTest extends RepositoryTestCase
 {
@@ -40,6 +41,15 @@ class WorldRepositoryTest extends RepositoryTestCase
             'start' => '2026-01-01',
             'end' => '2026-06-01',
         ], $this->repository->overview(self::WORLD)->toArray());
+    }
+
+    public function test_exists_finds_only_the_worlds_in_the_table(): void
+    {
+        Cache::forget('worlds.ids');
+
+        $this->assertTrue($this->repository->exists(self::WORLD));
+        $this->assertFalse($this->repository->exists('zz9'));
+        $this->assertFalse($this->repository->exists(strtoupper(self::WORLD)));
     }
 
     public function test_name_returns_the_name(): void

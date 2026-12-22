@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import PageLink from './PageLink.vue';
 import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
 
@@ -7,17 +9,13 @@ interface Crumb { name: string | undefined; url: string; }
 
 const props = withDefaults(defineProps<{ name?: string }>(), { name: '' });
 
+const route = useRoute();
 const crumbs = ref<Crumb[]>([{ 'name': 'Home', 'url': '/' }]);
 const lastcrumb = ref<Crumb>({'name': '', 'url': '#' });
 
 onMounted(() => {
     const toFormalize = ['tribes', 'tribe', 'players', 'player', 'villages', 'village'];
-    const path = document.location.pathname.substring(1);
-    if(path === '/privacy')
-    {
-        lastcrumb.value = { 'name': 'privacy', 'url': '/privacy' };
-        return;
-    }
+    const path = route.path.substring(1);
 
     //TODO(Vasilis): Add Worlds Crump pointing to World Selection when it's ready
     let url = '';
@@ -31,7 +29,7 @@ onMounted(() => {
     url += `/${lastpage}`;
     lastcrumb.value = { 'name': toFormalize.includes(lastpage) ? formalize(lastpage) : lastpage, 'url': url };
     
-    const params = get_params(document.location.search);
+    const params = get_params(route.fullPath);
     if(params.id !== undefined)
     {
         lastcrumb.value['name'] += 's';
@@ -91,7 +89,7 @@ onMounted(() => {
     <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item" v-for="crumb in crumbs" :key="crumb.name">
-            <a :href="crumb.url">{{crumb.name}}</a>
+            <page-link :to="crumb.url">{{crumb.name}}</page-link>
         </li>
         <li class="breadcrumb-item active" aria-current="page">{{lastcrumb.name}}</li>
     </ol>

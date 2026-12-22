@@ -4,7 +4,8 @@ import StatsComponent from './templates/StatsComponent.vue';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
-import { build_url_params, extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
 import type { ChartData } from 'chart.js';
 import type { Endpoint, Spec, StatsBySpec, StatsRow } from '@/types/api';
 import type { Row } from '@/types/table';
@@ -49,10 +50,11 @@ const graphData = ref<Record<Spec, PieData>>({ 'gvt': emptyPie(), 'lvt': emptyPi
 
 function emptyPie(): PieData { return { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] }; }
 
+const world = use_world();
+
 onMounted(() => {
-    const world = extract_world(document.location.href);
     const url = `/api/${world}/${props.endpoint}`;
-    build_url_params({ 'id': props.id , 'view': 'stats' });
+    update_url({ 'id': props.id , 'view': 'stats' });
     GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvt' }, (resp) => { updateStats(resp, 'gvt'); });
     GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvt' }, (resp) => { updateStats(resp, 'lvt'); });
     GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvp' }, (resp) => { updateStats(resp, 'gvp'); });
@@ -66,7 +68,6 @@ function updateStats(resp: StatsBySpec, key: Spec)
     const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)', 'rgb(153, 102, 255)', 'rgb(201, 203, 207)'];
     const amount = (row: StatsRow) => (key === 'gvp' || key === 'gvt' ? row.gains : row.losses) ?? 0;
     const page = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
-    const world = extract_world(document.location.href);
 
     const tdata = resp[key] ?? [];
     let total = 0;

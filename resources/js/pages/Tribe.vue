@@ -1,41 +1,33 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import Breadcrumb from './navigation/Breadcrumb.vue';
-import Tabs from './navigation/Tabs.vue';
-import Overview from './inspection/Overview.vue';
-import History from './tables/History.vue';
-import Conquers from './tables/Conquers.vue';
-import ConquerStats from './inspection/ConquerStats.vue';
-import Members from './tables/Members.vue';
-import MemberChanges from './tables/MemberChanges.vue';
+import { useRoute } from 'vue-router';
+import LoadingSpinner from '../components/layout/LoadingSpinner.vue';
+import Breadcrumb from '../components/navigation/Breadcrumb.vue';
+import Tabs from '../components/navigation/Tabs.vue';
+import Overview from '../components/inspection/Overview.vue';
+import History from '../components/tables/History.vue';
+import Conquers from '../components/tables/Conquers.vue';
+import ConquerStats from '../components/inspection/ConquerStats.vue';
+import Members from '../components/tables/Members.vue';
+import MemberChanges from '../components/tables/MemberChanges.vue';
 import { get_params } from '@/lib/query';
 
-const props = defineProps<{
-    name: string;
-}>();
-
-const id = ref<number | string | undefined>(0);
-const view = ref<string>();
-
-onMounted(() => {
-    const paramstr = document.location.search;
-    const params = get_params(paramstr);
-    id.value = params.id;
-    view.value = params.view ?? 'overview';
-});
+const route = useRoute();
+const { id, view = 'overview' } = get_params(route.fullPath);
+const name = route.meta.answer?.name;
 </script>
 
 <template>
-<div class="container">
+<loading-spinner v-if="name === undefined"></loading-spinner>
+<div v-else class="container">
     
-    <breadcrumb :name="props.name"></breadcrumb>
+    <breadcrumb :name="name"></breadcrumb>
     
     <tabs :endpoint="'tribe'" :active="view" :id="id"></tabs>
 
     <div class="tab">
         <overview v-if="view==='overview'"
             :endpoint="'tribe'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </overview>
     </div>
@@ -43,7 +35,7 @@ onMounted(() => {
     <div class="tab">
         <history v-if="view==='history'"
             :endpoint="'tribe'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </history>
     </div>
@@ -51,7 +43,7 @@ onMounted(() => {
     <div class="tab">
         <conquers v-if="view==='conquers'"
             :endpoint="'tribe'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </conquers>
     </div>
@@ -59,21 +51,21 @@ onMounted(() => {
     <div class="tab">
         <conquer-stats v-if="view==='stats'"
             :endpoint="'tribe'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </conquer-stats>
     </div>
 
     <div class="tab">
         <members v-if="view==='members'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </members>
     </div>
 
     <div class="tab">
         <member-changes v-if="view==='changes'"
-            :name="props.name"
+            :name="name"
             :id="id">
         </member-changes>
     </div>

@@ -4,7 +4,8 @@ import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
-import { build_url_params, extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
 import type { ConquerRow, ConquersByShow, Endpoint, Paged } from '@/types/api';
 import type { Piece, TableState } from '@/types/table';
 
@@ -16,14 +17,14 @@ const props = defineProps<{
 
 const headers = ref(['#', 'Name', 'Points', 'Old Owner', 'New Owner', 'Old Tribe', 'New Tribe', 'Timestamp']);
 
+const world = use_world();
+
 function Update(obj: TableState)
 {
-    const url = document.location.href;
-    const world = extract_world(url);
     const reqobj = {'id': props.id, 'view': 'conquers', 'page': obj['page'], 'items': obj['items'], 'show': obj['show'], 'filter': obj['filter'] };
     GET<ConquersByShow | Paged<ConquerRow>>(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         //Only the conquers of a village come without their kind
         const conquers = props.endpoint === 'village' ? resp as Paged<ConquerRow> : (resp as ConquersByShow)[obj['show']];

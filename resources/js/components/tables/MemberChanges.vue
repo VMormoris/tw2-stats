@@ -4,7 +4,8 @@ import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
-import { build_url_params, extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
 import type { MemberChangeRow, Paged } from '@/types/api';
 import type { Piece, TableState } from '@/types/table';
 
@@ -16,18 +17,17 @@ const props = defineProps<{
 //Constant(s)
 const headers = ref(['#', 'Name', 'Action', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points', 'Timestamp']);
 
+const world = use_world();
+
 function Update(obj: TableState)
 {
     const joined: Piece = { 'text': 'joined', 'style': 'text-success', 'bold': true };
     const left: Piece = { 'text': 'left', 'style': 'text-danger', 'bold': true };
 
-    const url = document.location.href;
-    const world = extract_world(url);
-
     const reqobj = { 'id': props.id, 'view': 'changes', 'page': obj['page'], 'items': obj['items'] };
     GET<Paged<MemberChangeRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];

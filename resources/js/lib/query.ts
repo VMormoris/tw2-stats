@@ -1,3 +1,5 @@
+import { useRoute } from 'vue-router';
+
 /** Arguments of a request or a page's url; an undefined one is written as 'undefined' */
 export type QueryArgs = Record<string, string | number | undefined>;
 
@@ -65,32 +67,22 @@ export function get_params(url: string): UrlParams
 }
 
 /**
- * Extracts world from a given url
- * @param url The url from which the world will be extracted
+ * World of the open page, for a component's setup
  * @returns World name
  */
-export function extract_world(url: string): string
-{
-    const start = url.indexOf('/', 9) + 1;
-    const endindex = url.indexOf('/', start);
-    const end = endindex === -1 ? url.length : endindex;
-    return url.substring(start, end);
-}
+export function use_world(): string { return String(useRoute().params.world); }
 
 /**
- * Sets the url parameters for the given user input
+ * Builds the query string of a page's url, which leaves out the default values
+ * @param args Arguments of the page's request
  */
-export function build_url_params(reqobj: QueryArgs): void
+export function page_query(args: QueryArgs): string
 {
-    const params = query_string(reqobj, (prop, value) =>
-        //Ingore default values
+    return query_string(args, (prop, value) =>
         (prop === 'page' && value === 1 ) ||
         (prop === 'filter' && value === '') ||
         (prop === 'items' && value === 12) ||
         (prop === 'view' && value === 'overview') ||
         (prop === 'show' && value === 'all')
     );
-
-    const fullurl = document.location.pathname + params;
-    window.history.replaceState(null, '', fullurl);
 }

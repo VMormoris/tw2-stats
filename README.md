@@ -19,6 +19,8 @@ __* tw2-stats is not associated with or endorsed by InnoGames.__
 * [Laravel](https://laravel.com/)
 * [laravel-cte](https://github.com/staudenmeir/laravel-cte)
 * [Vue3](https://vuejs.org/)
+* [Vue Router](https://router.vuejs.org/)
+* [TypeScript](https://www.typescriptlang.org/)
 * [Bootstrap](https://getbootstrap.com/)
 * [vue-chartjs](https://vue-chartjs.org/)
 * [ChartJS](https://www.chartjs.org/)

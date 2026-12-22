@@ -4,7 +4,8 @@ import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { changed, link } from '@/lib/cells';
 import { format } from '@/lib/format';
-import { build_url_params, extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
+import { update_url } from '@/router';
 import type { Endpoint, Paged, PlayerHistoryRow, TribeHistoryRow, VillageHistoryRow } from '@/types/api';
 import type { TableState } from '@/types/table';
 
@@ -21,9 +22,10 @@ const headers = ref({
     'village': ['#', 'Name', 'Owner', 'Points', 'Timestamp']
 });
 
+const world = use_world();
+
 function Update(obj: TableState)
 {
-    const world = extract_world(document.location.href);
     const reqobj = { 'id': props.id, 'view': 'history', 'page': obj['page'], 'items': obj['items'] };
     const url = `/api/${world}/${props.endpoint}`;
     if(props.endpoint === 'tribe')
@@ -36,7 +38,7 @@ function Update(obj: TableState)
     function Loaded<T>(resp: Paged<T>, update: (row: T, nextrow: T | undefined, num: number) => void)
     {
         obj['loading'] = false;
-        build_url_params(reqobj);
+        update_url(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];

@@ -7,29 +7,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class TribesControllerTest extends HttpTestCase
 {
-    public function test_index_renders_page(): void
-    {
-        $this->get('/en109/tribes')
-            ->assertOk()
-            ->assertViewIs('tribes')
-            ->assertViewHas(['world' => 'en109', 'page' => 'Tribes']);
-    }
-
-    public function test_show_looks_up_name(): void
-    {
-        $service = $this->spyService(TribeService::class);
-        $service->shouldReceive('name')
-            ->andReturn('');
-
-        $this->get('/en109/tribe?id=7')
-            ->assertOk()
-            ->assertViewIs('tribe');
-
-        $service->shouldHaveReceived('name')
-            ->once()
-            ->with('en109', 7);
-    }
-
     #[DataProvider('paging')]
     public function test_leaderboard_calls_service(string $query, string $filter, int $page, int $items): void
     {

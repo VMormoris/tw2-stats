@@ -1,10 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PlayersController;
-use App\Http\Controllers\TribesController;
-use App\Http\Controllers\VillagesController;
-use App\Http\Controllers\WorldsController;
+use App\Http\Controllers\PagesController;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,19 +14,6 @@ use App\Http\Controllers\WorldsController;
 |
 */
 
-Route::get('/', function () {
-    return view('home', ['page' => 'Home']);
-});
-
-Route::view('/privacy', 'privacy', ['page' => 'privacy']);
-
-Route::get('/{world}/tribes', [TribesController::class, 'index']);
-Route::get('/{world}/tribe', [TribesController::class, 'show']);
-
-Route::get('/{world}/players', [PlayersController::class, 'index']);
-Route::get('/{world}/player', [PlayersController::class, 'show']);
-
-Route::get('/{world}/villages', [VillagesController::class, 'index']);
-Route::get('/{world}/village', [VillagesController::class, 'show']);
-
-Route::get('/{world}', [WorldsController::class, 'index']);
+// Vue routes the pages (resources/js/router.ts). A wrong API path or a missing
+// asset stays a 404 instead of a page
+Route::get('/{path?}', PagesController::class)->where('path', '(?!(api|build)(/|$)).*');

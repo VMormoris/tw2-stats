@@ -6,7 +6,7 @@ import type { ChartData, ChartOptions } from 'chart.js';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { asString, createDateLabel, format } from '@/lib/format';
-import { extract_world } from '@/lib/query';
+import { use_world } from '@/lib/query';
 import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
 import type { Row } from '@/types/table';
 
@@ -59,8 +59,9 @@ const options = ref<GraphsOptions>({
     'villages': {scales:{x:{ticks:{callback: function(val, index) { return createDateLabel(Number(this.getLabelForValue(Number(val)))); }}}, y:{ suggestedMin: -3, suggestedMax: 3 }},plugins:{tooltip:{callbacks:{title: function(ctx) { return ctx[0]?.dataset.label; },label: function(ctx){const timestamp = parseInt(ctx.label);return (ctx.parsed.y == 0.05 ? 0 : format(ctx.parsed.y ?? 0)) + ' villages at ' + asString(timestamp);}}}}}
 });
 
+const world = use_world();
+
 onMounted(() => {
-    const world = extract_world(document.location.href);
     const url = `/api/${world}/${props.endpoint}`;
     const reqobj = { 'id': props.id };
     if(props.endpoint === 'tribe')
