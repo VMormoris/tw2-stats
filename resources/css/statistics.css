@@ -179,7 +179,8 @@
 }
 
 /* Pages of text */
-.prose { max-width: 72ch; color: var(--soft); line-height: 1.65 }
+.prose { max-width: 72ch; margin-inline: auto; color: var(--soft); line-height: 1.65 }
+.prose h1 { color: var(--ink) }
 .prose h2 { display: block; margin: 40px 0 10px; color: var(--ink) }
 .prose :is(h3, strong) { color: var(--ink); font-size: inherit; font-weight: 600 }
 .prose h3 { margin: 22px 0 4px }

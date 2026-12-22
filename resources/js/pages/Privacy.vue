@@ -7,9 +7,8 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
 
     <breadcrumb :name="''"></breadcrumb>
 
-    <h1>Privacy Policy</h1>
-
     <div class="prose">
+        <h1>Privacy Policy</h1>
         <h2>Introduction</h2>
         <p>
             We at tw2-stats, accessible from tw2-stats.com, don't want your personal
