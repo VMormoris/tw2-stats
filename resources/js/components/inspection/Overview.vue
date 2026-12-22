@@ -4,6 +4,7 @@ import InfoTable from '../tables/templates/InfoTable.vue';
 import { ScatterChart, BarChart, type Point } from '../../charts';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { asString, createDateLabel, format } from '@/lib/format';
 import { extract_world } from '@/lib/query';
 import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
@@ -146,9 +147,14 @@ onMounted(() => {
     {
         const all = details['conquers']['gains'] + details['conquers']['losses'] - details['conquers']['internals'];
         const conquersendpoint = `/${world}/tribe?id=${props.id}&view=conquers`
-        const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>) Internally: <a href="${conquersendpoint}&show=internals">${details['conquers']['internals']}</a>`;
-        const members = details['members'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=members">${details['members']}</a>`;
-        const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=changes">${details['tchanges']}</a>`;
+        const conquers = [
+            link(conquersendpoint, all), '(',
+            link(`${conquersendpoint}&show=gains`, `+${details['conquers']['gains']}`), ',',
+            link(`${conquersendpoint}&show=losses`, `-${details['conquers']['losses']}`), ') Internally: ',
+            link(`${conquersendpoint}&show=internals`, details['conquers']['internals'])
+        ];
+        const members = details['members'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=members`, details['members']);
+        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=changes`, details['tchanges']);
         info.value.push({ 'Rank': details['rankno'] });
         info.value.push({ 'Name': details['name'] });
         info.value.push({ 'Points': format(details['points']) });
@@ -169,10 +175,14 @@ onMounted(() => {
     {
         const all = details['conquers']['gains'] + details['conquers']['losses'];
         const conquersendpoint = `/${world}/player?id=${props.id}&view=conquers`
-        const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>)`;
-        const tribe = details['tid'] === 0 ? details['tname'] : `<a href="/${world}/tribe?id=${details['tid']}">${details['tname']}</a>`;
-        const villages = details['villages'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=villages">${details['villages']}</a>`;
-        const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=changes">${details['tchanges']}</a>`;
+        const conquers = [
+            link(conquersendpoint, all), '(',
+            link(`${conquersendpoint}&show=gains`, `+${details['conquers']['gains']}`), ',',
+            link(`${conquersendpoint}&show=losses`, `-${details['conquers']['losses']}`), ')'
+        ];
+        const tribe = details['tid'] === 0 ? details['tname'] : link(`/${world}/tribe?id=${details['tid']}`, details['tname']);
+        const villages = details['villages'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=villages`, details['villages']);
+        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=changes`, details['tchanges']);
         info.value.push({ 'Rank': details['rankno'] });
         info.value.push({ 'Name': details['name'] });
         info.value.push({ 'Tribe': tribe });
@@ -189,11 +199,11 @@ onMounted(() => {
 
     function VillageInfo(details: VillageOverview['details'])
     {
-        const conquers = details['conquers'] === 0 ? '0' : `<a href="/${world}/village?id=${props.id}&view=conquers">${format(details['conquers'])}</a>`;
+        const conquers = details['conquers'] === 0 ? '0' : link(`/${world}/village?id=${props.id}&view=conquers`, format(details['conquers']));
         info.value.push({ 'ID': details['id'] });
         info.value.push({ 'Name': details['name']});
         info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
-        info.value.push({ 'Owner': `<a href="/${world}/player?id=${details['pid']}">${details['owner']}</a>` });
+        info.value.push({ 'Owner': link(`/${world}/player?id=${details['pid']}`, details['owner']) });
         info.value.push({ 'Points': format(details['points']) });
         info.value.push({ 'Conquers': conquers });
         info.value.push({ 'Province': details['provname'] });

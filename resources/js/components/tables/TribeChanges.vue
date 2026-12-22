@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { TribeChangeRow, Paged } from '@/types/api';
@@ -30,8 +31,8 @@ function Update(obj: TableState)
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : `<a href="/${world}/tribe?id=${row['prevtid']}">${row['old tribe']}</a>`;
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['nexttid']}">${row['new tribe']}</a>`;
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
 
             obj['rows'].push({
                 'num': offset + index,

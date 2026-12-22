@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue';
 import StatsComponent from './templates/StatsComponent.vue';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { ChartData } from 'chart.js';
@@ -64,7 +65,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
     //Constant pie color palette
     const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)', 'rgb(153, 102, 255)', 'rgb(201, 203, 207)'];
     const amount = (row: StatsRow) => (key === 'gvp' || key === 'gvt' ? row.gains : row.losses) ?? 0;
-    const link = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
+    const page = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
     const world = extract_world(document.location.href);
 
     const tdata = resp[key] ?? [];
@@ -76,7 +77,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
     const datapoints: number[] = [];
     const colors: (string | undefined)[] = [];
     tdata.forEach((row, index) => {
-        const name = row['id'] === 0 ? row['name'] : `<a href="/${world}/${link}?id=${row['id']}">${row['name']}</a>`;
+        const name = row['id'] === 0 ? row['name'] : link(`/${world}/${page}?id=${row['id']}`, row['name']);
         rows.value[key].push({
             'num': index + 1,
             'name': name,
@@ -85,7 +86,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
         });
 
         //Fill data to use in pie later
-        labels.push(String(row['name']));
+        labels.push(row['name'] ?? '');
         
         datapoints.push(amount(row));
         colors.push(colorpalette[index]);

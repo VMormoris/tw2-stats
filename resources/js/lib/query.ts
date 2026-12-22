@@ -60,7 +60,7 @@ export function get_params(url: string): UrlParams
     const numeric = ['id', 'page', 'items'];
     const obj: Record<string, string | number> = {};
     for(const [name, value] of new URLSearchParams(raw))
-        obj[name] = numeric.includes(name) && /^-?\d+$/.test(value) ? parseInt(value) : value;
+        obj[name] = numeric.includes(name) && /^\s*[+-]?\d+\s*$/.test(value) ? parseInt(value) : value;
     return obj;
 }
 

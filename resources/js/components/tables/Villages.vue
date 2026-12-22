@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { VillageRow, Paged } from '@/types/api';
 import type { TableState } from '@/types/table';
@@ -28,7 +29,7 @@ function Update(obj: TableState)
         const rows = resp['data'];
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const name = `<a href="/${world}/village?id=${row['id']}">${row['name']} (${row['x']}|${row['y']})</a>`
+            const name = link(`/${world}/village?id=${row['id']}`, `${row['name']} (${row['x']}|${row['y']})`)
             obj['rows'].push({
                 '#': offset + index,
                 'id': row['id'],

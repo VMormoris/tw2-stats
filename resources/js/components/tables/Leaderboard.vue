@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { compared, comparedRank, link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { Compared, ConquerRow, Leaderboards, Paged, PlayerRow, PlayerYesterday, TribeRow, TribeYesterday } from '@/types/api';
@@ -22,11 +23,6 @@ const headers = ref({
 
 function Update(obj: TableState)
 {
-    const nochange = ' <a class="text-warning no-u"><span></span></a>';
-    const increase = ' <a class="text-success no-u">&uarr;</a>';
-    const decrease = ' <a class="text-danger no-u">&darr;</a>';
-    //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old: number | null | undefined, current: number | null, onIncrease: string, onDecrease: string) => old == null || current === null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
     const world = extract_world(document.location.href);
     const reqobj = {'page': obj['page'], 'items': obj['items'], 'filter': obj['filter'] };
     const url = `/api/${world}/${props.endpoint}`;
@@ -56,14 +52,14 @@ function Update(obj: TableState)
 
     function UpdateVillages(row: ConquerRow, num: number)
     {
-        const oldowner = row['prevpid'] === 0 ? row['old owner'] : `<a href="/${world}/player?id=${row['prevpid']}">${row['old owner']}</a>`;
-        const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : `<a href="/${world}/tribe?id=${row['prevtid']}">${row['old tribe']}</a>`;
-        const newtribe = row['nexttid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['nexttid']}">${row['new tribe']}</a>`;
+        const oldowner = row['prevpid'] === 0 ? row['old owner'] : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']);
+        const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+        const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
         obj['rows'].push({
             'num': format(num),
-            'name': `<a href="/${world}/village?id=${row['vid']}">${row['name']} (${row['x']}|${row['y']})</a>`,
+            'name': link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`),
             'points': format(row['points']),
-            'oldowner': oldowner, 'newowner': `<a href="/${world}/player?id=${row['nextpid']}">${row['new owner']}</a>`,
+            'oldowner': oldowner, 'newowner': link(`/${world}/player?id=${row['nextpid']}`, row['new owner']),
             'oldtribe': oldtribe, 'newtribe': newtribe,
             'timestamp': row['timestamp']
         });
@@ -71,51 +67,32 @@ function Update(obj: TableState)
 
     function UpdatePlayers(row: PlayerRow, old?: PlayerYesterday)
     {
-        const villstr = row['villages'] === 0 ? row['villages'] : `<a href="/${world}/player?id=${row['id']}&view=villages">${format(row['villages'])}</a>`;
-        const tribestr = row['tid'] === 0 ? row['tname'] : `<a href="/${world}/tribe?id=${row['tid']}">${row['tname']}</a>`;
-        const extra = {
-            'rankno': getChangeIndicator(old?.oldrank, row['rankno'], decrease, increase),
-            'points': getChangeIndicator(old?.oldpoints, row['points'], increase, decrease),
-            'villages': getChangeIndicator(old?.oldvillages, row['villages'], increase, decrease),
-            'offbash': getChangeIndicator(old?.oldoffbash, row['offbash'], increase, decrease),
-            'defbash': getChangeIndicator(old?.olddefbash, row['defbash'], increase, decrease),
-            'totalbash': getChangeIndicator(old?.oldtotalbash, row['totalbash'], increase, decrease),
-            'vp': getChangeIndicator(old?.oldvp, row['vp'], increase, decrease),
-        };
+        const villstr = row['villages'] === 0 ? '0' : link(`/${world}/player?id=${row['id']}&view=villages`, format(row['villages']));
+        const tribestr = row['tid'] === 0 ? row['tname'] : link(`/${world}/tribe?id=${row['tid']}`, row['tname']);
 
         obj['rows'].push({
-            'num': format(row['rankno']) + extra['rankno'],
-            'name': `<a href="/${world}/player?id=${row['id']}">${row['name']}</a>`,
+            'num': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
+            'name': link(`/${world}/player?id=${row['id']}`, row['name']),
             'tribe': tribestr,
-            'points': format(row['points']) + extra['points'],
-            'villages': villstr + extra['villages'],
-            'offbash': format(row['offbash']) + extra['offbash'], 'defbash': format(row['defbash']) + extra['defbash'], 'totalbash': format(row['totalbash']) + extra['totalbash'],
-            'vp': format(row['vp']) + extra['vp']
+            'points': compared(format(row['points']), old?.oldpoints, row['points']),
+            'villages': compared(villstr, old?.oldvillages, row['villages']),
+            'offbash': compared(format(row['offbash']), old?.oldoffbash, row['offbash']), 'defbash': compared(format(row['defbash']), old?.olddefbash, row['defbash']), 'totalbash': compared(format(row['totalbash']), old?.oldtotalbash, row['totalbash']),
+            'vp': compared(format(row['vp']), old?.oldvp, row['vp'])
         });        
     }
 
     function UpdateTribes(row: TribeRow, old?: TribeYesterday)
     {
-        const memberstr = row['members'] === 0 ? row['members'] : `<a href="/${world}/tribe?id=${row['id']}&view=members">${row['members']}</a>`;
-        const extra = {
-            'rankno': getChangeIndicator(old?.oldrank, row['rankno'], decrease, increase),
-            'points': getChangeIndicator(old?.oldpoints, row['points'], increase, decrease),
-            'members': getChangeIndicator(old?.oldmembers, row['members'], increase, decrease),
-            'villages': getChangeIndicator(old?.oldvillages, row['villages'], increase, decrease),
-            'offbash': getChangeIndicator(old?.oldoffbash, row['offbash'], increase, decrease),
-            'defbash': getChangeIndicator(old?.olddefbash, row['defbash'], increase, decrease),
-            'totalbash': getChangeIndicator(old?.oldtotalbash, row['totalbash'], increase, decrease),
-            'vp': getChangeIndicator(old?.oldvp, row['vp'], increase, decrease),
-        };
+        const memberstr = row['members'] === 0 ? '0' : link(`/${world}/tribe?id=${row['id']}&view=members`, row['members']);
         
         obj['rows'].push({
-            'num': format(row['rankno']) + extra['rankno'],
-            'name': `<a href="/${world}/tribe?id=${row['id']}">${row['name']}</a>`, 'tag': row['tag'],
-            'points': format(row['points']) + extra['points'],
-            'members': memberstr + extra['members'],
-            'villages': format(row['villages']) + extra['villages'],
-            'offbash': format(row['offbash']) + extra['offbash'], 'defbash': format(row['defbash']) + extra['defbash'], 'totalbash': format(row['totalbash']) + extra['totalbash'],
-            'vp': format(row['vp']) + extra['vp']
+            'num': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
+            'name': link(`/${world}/tribe?id=${row['id']}`, row['name']), 'tag': row['tag'],
+            'points': compared(format(row['points']), old?.oldpoints, row['points']),
+            'members': compared(memberstr, old?.oldmembers, row['members']),
+            'villages': compared(format(row['villages']), old?.oldvillages, row['villages']),
+            'offbash': compared(format(row['offbash']), old?.oldoffbash, row['offbash']), 'defbash': compared(format(row['defbash']), old?.olddefbash, row['defbash']), 'totalbash': compared(format(row['totalbash']), old?.oldtotalbash, row['totalbash']),
+            'vp': compared(format(row['vp']), old?.oldvp, row['vp'])
         });
     }
 }

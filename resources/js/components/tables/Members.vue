@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { compared, comparedRank, link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { Compared, MemberRow } from '@/types/api';
@@ -17,11 +18,6 @@ const headers = ref(['#', 'Name', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Ra
 
 function Update(obj: TableState)
 {
-    const nochange = ' <a class="text-warning no-u"><span></span></a>';
-    const increase = ' <a class="text-success no-u">&uarr;</a>';
-    const decrease = ' <a class="text-danger no-u">&darr;</a>';
-    //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old: number | null | undefined, current: number | null, onIncrease: string, onDecrease: string) => old == null || current === null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
     const url = document.location.href;
     const world = extract_world(url);
 
@@ -36,24 +32,15 @@ function Update(obj: TableState)
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
             const old = resp.details.find((item) => item.id === row.id);
-            const extra = {
-                'rankno': getChangeIndicator(old?.oldrank, row['rankno'], decrease, increase),
-                'points': getChangeIndicator(old?.oldpoints, row['points'], increase, decrease),
-                'villages': getChangeIndicator(old?.oldvillages, row['villages'], increase, decrease),
-                'offbash': getChangeIndicator(old?.oldoffbash, row['offbash'], increase, decrease),
-                'defbash': getChangeIndicator(old?.olddefbash, row['defbash'], increase, decrease),
-                'totalbash': getChangeIndicator(old?.oldtotalbash, row['totalbash'], increase, decrease),
-                'vp': getChangeIndicator(old?.oldvp, row['vp'], increase, decrease),
-            };
 
             obj['rows'].push({
                 'num': format(offset+index),
-                'name': `<a href="/${world}/player?id=${row['id']}">${row['name']}</a>`,
-                'points': format(row['points']) + extra['points'],
-                'villages': format(row['villages']) + extra['villages'],
-                'offbash': format(row['offbash']) + extra['offbash'], 'defbash': format(row['defbash']) + extra['defbash'], 'totalbash': format(row['totalbash']) + extra['totalbash'],
-                'rankno': format(row['rankno']) + extra['rankno'],
-                'vp': format(row['vp']) + extra['vp']
+                'name': link(`/${world}/player?id=${row['id']}`, row['name']),
+                'points': compared(format(row['points']), old?.oldpoints, row['points']),
+                'villages': compared(format(row['villages']), old?.oldvillages, row['villages']),
+                'offbash': compared(format(row['offbash']), old?.oldoffbash, row['offbash']), 'defbash': compared(format(row['defbash']), old?.olddefbash, row['defbash']), 'totalbash': compared(format(row['totalbash']), old?.oldtotalbash, row['totalbash']),
+                'rankno': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
+                'vp': compared(format(row['vp']), old?.oldvp, row['vp'])
             });
         });
     });

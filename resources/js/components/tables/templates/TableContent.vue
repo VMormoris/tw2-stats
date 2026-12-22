@@ -8,8 +8,8 @@ const props = defineProps<{ rows: TableRow[] }>();
 
 <template>
     <tbody>
-        <row v-for="obj in rows"
-            :key="obj.num ?? undefined"
+        <row v-for="(obj, index) in props.rows"
+            :key="index"
             :row="obj"
         ></row>
     </tbody>

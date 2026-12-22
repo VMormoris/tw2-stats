@@ -81,13 +81,13 @@ function onPageChange(newpage: number)
 }
 
 onMounted(() => {
-    //Check arguments and set the apropriate value if needed it
+    //Check arguments and set the apropriate value if needed it. The API rejects NaN, like it does what the visitor typed
     const paramstr = document.location.search;
     const params = get_params(paramstr);
     if(params.page !== undefined && params.page !== '')
-        data.value['page'] = Number(params.page);
+        data.value['page'] = typeof params.page === 'number' ? params.page : NaN;
     if(params.items !== undefined && params.items !== '')
-        data.value['items'] = Number(params.items);
+        data.value['items'] = typeof params.items === 'number' ? params.items : NaN;
     if(params.filter !== undefined)
         data.value['filter'] = params.filter;
     if(params.show !== undefined)

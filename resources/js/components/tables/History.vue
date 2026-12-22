@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { changed, link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { Endpoint, Paged, PlayerHistoryRow, TribeHistoryRow, VillageHistoryRow } from '@/types/api';
@@ -49,87 +50,51 @@ function Update(obj: TableState)
 
     function UpdateTribe(row: TribeHistoryRow, nextrow: TribeHistoryRow | undefined, num: number)
     {
-        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-        const memberstr = `<a>${format(row['members'])}</a>${change(row, nextrow, 'members')}`;
-        const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
-        const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
-        const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
-        const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
-        const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
 
         obj['rows'].push({
             'num': num,
-            'points': pointstr,
-            'members': memberstr,
-            'villages': villstr,
-            'offbash': offbashstr,
-            'defbash': defbashstr,
-            'totalbash': totalbashstr,
+            'points': changed(row['points'], nextrow?.['points']),
+            'members': changed(row['members'], nextrow?.['members']),
+            'villages': changed(row['villages'], nextrow?.['villages']),
+            'offbash': changed(row['offbash'], nextrow?.['offbash']),
+            'defbash': changed(row['defbash'], nextrow?.['defbash']),
+            'totalbash': changed(row['totalbash'], nextrow?.['totalbash']),
             'rankno': format(row['rankno']),
-            'vp': vpstr,
+            'vp': changed(row['vp'], nextrow?.['vp']),
             'timestamp': row.timestamp
         });
     }
 
     function UpdatePlayer(row: PlayerHistoryRow, nextrow: PlayerHistoryRow | undefined, num: number)
     {
-        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-        const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
-        const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
-        const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
-        const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
-        const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
-        const tribestr = row['tid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['tid']}">${row['new tribe']}</a>`;
+        const tribestr = row['tid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
 
         obj['rows'].push({
             'num': num,
             'tribe': tribestr,
-            'points': pointstr,
-            'villages': villstr,
-            'offbash': offbashstr,
-            'defbash': defbashstr,
-            'totalbash': totalbashstr,
+            'points': changed(row['points'], nextrow?.['points']),
+            'villages': changed(row['villages'], nextrow?.['villages']),
+            'offbash': changed(row['offbash'], nextrow?.['offbash']),
+            'defbash': changed(row['defbash'], nextrow?.['defbash']),
+            'totalbash': changed(row['totalbash'], nextrow?.['totalbash']),
             'rankno': format(row['rankno']),
-            'vp': vpstr,
+            'vp': changed(row['vp'], nextrow?.['vp']),
             'timestamp': row.timestamp
         });
     }
 
     function UpdateVillage(row: VillageHistoryRow, nextrow: VillageHistoryRow | undefined, num: number)
     {
-        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-        const owner = row['pid'] === 0 ? row['owner'] : `<a href="/${world}/player?id=${row['pid']}">${row['owner']}</a>`;
+        const owner = row['pid'] === 0 ? row['owner'] : link(`/${world}/player?id=${row['pid']}`, row['owner']);
         
         obj['rows'].push({
             'num': num,
             'name': `${row['name']} (${row['x']}|${row['y']})`,
             'owmer': owner,
-            'points': pointstr,
+            'points': changed(row['points'], nextrow?.['points']),
             'timestamp': row.timestamp
         });
     }
-}
-
-function change<K extends string>(row: Record<K, number | null>, nextrow: Record<K, number | null> | undefined, key: K)
-{
-    return nextrow ? pretify((row[key] ?? 0) - (nextrow[key] ?? 0)) : '';
-}
-
-function pretify(offset: number)
-{
-    let style = 'text-warning';
-    let symbol = '='
-    if(offset > 0)
-    {
-        style = 'text-success';
-        symbol = '+';
-    }
-    else if(offset < 0)
-    {
-        style = 'text-danger';
-        symbol = '';
-    }
-    return `<a class="${style}">(${symbol}${format(offset)})</a>`;
 }
 
 </script>

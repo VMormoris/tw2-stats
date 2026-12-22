@@ -2,10 +2,11 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { MemberChangeRow, Paged } from '@/types/api';
-import type { TableState } from '@/types/table';
+import type { Piece, TableState } from '@/types/table';
 
 const props = defineProps<{
     id?: number | string;
@@ -17,8 +18,8 @@ const headers = ref(['#', 'Name', 'Action', 'Points', 'Villages', 'OBP', 'DBP', 
 
 function Update(obj: TableState)
 {
-    const joined = '<b><a class="text-success">joined</a></b>';
-    const left = '<b><a class="text-danger">left</a></b>';
+    const joined: Piece = { 'text': 'joined', 'style': 'text-success', 'bold': true };
+    const left: Piece = { 'text': 'left', 'style': 'text-danger', 'bold': true };
 
     const url = document.location.href;
     const world = extract_world(url);
@@ -33,7 +34,7 @@ function Update(obj: TableState)
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const playername = row['pid'] == 0 ? row['player'] : `<a href="/${world}/player?id=${row['pid']}">${row['player']}</a>`;
+            const playername = row['pid'] == 0 ? row['player'] : link(`/${world}/player?id=${row['pid']}`, row['player']);
             const action = row['nexttid'] == props.id ? joined : left;
             obj['rows'].push({
                 'num': offset + index,

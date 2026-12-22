@@ -2,10 +2,11 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
+import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
 import type { ConquerRow, ConquersByShow, Endpoint, Paged } from '@/types/api';
-import type { TableState } from '@/types/table';
+import type { Piece, TableState } from '@/types/table';
 
 const props = defineProps<{
     endpoint: Endpoint;
@@ -32,12 +33,13 @@ function Update(obj: TableState)
         obj['total'] = Math.ceil(conquers.total/obj['items']);
         const rows = conquers.data;
         const offset = (obj['page'] - 1) * obj['items']+1;
+        const own: Piece = { 'text': props.name, 'bold': true };
         rows.forEach((row, index) => {
-            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? `<b>${props.name}</b>` : `<a href="/${world}/player?id=${row['prevpid']}">${row['old owner']}</a>`);
-            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? `<b>${props.name}</b>` : `<a href="/${world}/player?id=${row['nextpid']}">${row['new owner']}</a>`;
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? `<b>${props.name}</b>` : `<a href="/${world}/tribe?id=${row['prevtid']}">${row['old tribe']}</a>`);
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? `<b>${props.name}</b>` : `<a href="/${world}/tribe?id=${row['nexttid']}">${row['new tribe']}</a>`);
-            const name = `<a href="/${world}/village?id=${row['vid']}">${row['name']} (${row['x']}|${row['y']})</a>`;
+            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? own : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']));
+            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own : link(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
+            const name = link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`);
 
             obj['rows'].push({
                 'num': format(offset+index),
