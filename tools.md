@@ -11,3 +11,5 @@
 * [vue-chartjs](https://vue-chartjs.org/)
 * [ChartJS](https://www.chartjs.org/)
 * [ForkAwesome](https://forkaweso.me/Fork-Awesome/)
+* [Figtree](https://github.com/erikdkennedy/figtree)
+* [Cormorant](https://github.com/CatharsisFonts/Cormorant)

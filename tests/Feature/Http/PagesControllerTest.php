@@ -40,6 +40,7 @@ class PagesControllerTest extends HttpTestCase
     {
         return [
             'home' => ['/', 'Home - tw2 stats', self::ABOUT],
+            'worlds' => ['/worlds', 'World Statistics - tw2 stats', 'Every Tribal Wars 2 world that tw2-stats has statistics for.'],
             'privacy' => ['/privacy', 'privacy - tw2 stats', 'The privacy policy document that contains essential information about the collection of your data and use of cookies by tw2-stats.'],
             'world' => ['/en109', 'en109 - tw2 stats', 'Overview of the world: [en109] Alpha'],
             'tribes' => ['/en109/tribes?page=2', 'Tribes - tw2 stats', "Tribes' leaderboard on world: [en109]"],

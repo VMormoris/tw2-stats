@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import LoadingSpinner from '../layout/LoadingSpinner.vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
 import { ScatterChart, BarChart, type Point } from '../../charts';
 import type { ChartData, ChartOptions } from 'chart.js';
@@ -35,21 +36,21 @@ const props = defineProps<{
 const info = ref<Row[]>([]);
 const loading = ref(true);
 const graphsData = ref<Graphs>({
-    'points': { 'datasets': [{ 'label': 'Points', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'fill': true, 'showLine': true, 'pointRadius': 0, 'data': [] }] },
-    'rank': { 'datasets': [{ 'label': 'Rank', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'showLine': true, 'pointRadius': 0, 'data': [] }] },
+    'points': { 'datasets': [{ 'label': 'Points', 'backgroundColor': '#b6baff26', 'borderColor': '#b6baff', 'fill': true, 'showLine': true, 'pointRadius': 0, 'data': [] }] },
+    'rank': { 'datasets': [{ 'label': 'Rank', 'backgroundColor': '#b6baff26', 'borderColor': '#b6baff', 'showLine': true, 'pointRadius': 0, 'data': [] }] },
     'bash': {
         'datasets':
         [
-            { 'label': 'Offensive', 'backgroundColor': 'rgba(255, 66, 32, 0.2)', 'borderColor': 'rgb(225,66,32)', 'showLine': true, 'data': [] },
-            { 'label': 'Defensive', 'backgroundColor': 'rgba(75, 192, 102, 0.2)', 'borderColor': 'rgb(75, 192, 102)', 'showLine': true, 'data': [] },
-            { 'label': 'Total', 'backgroundColor': 'rgba(54, 162, 235, 0.2)', 'borderColor': 'rgb(54, 162, 235)', 'showLine': true, 'data': [] }
+            { 'label': 'Offensive', 'backgroundColor': '#ff998b33', 'borderColor': '#ff998b', 'showLine': true, 'data': [] },
+            { 'label': 'Defensive', 'backgroundColor': '#91d6ad33', 'borderColor': '#91d6ad', 'showLine': true, 'data': [] },
+            { 'label': 'Total', 'backgroundColor': '#91baf433', 'borderColor': '#91baf4', 'showLine': true, 'data': [] }
         ]
     },
     'villages': { 'labels': [], 'datasets':
         [
-            { 'label': 'Same number of villages', 'data': [], 'backgroundColor': 'rgb(255, 205, 86)' },
-            { 'label': 'Gain villages', 'data': [], 'backgroundColor': 'rgb(75, 192, 102)' },
-            { 'label': 'Lost villages', 'data': [], 'backgroundColor': 'rgb(225, 66, 32)' },
+            { 'label': 'Same number of villages', 'data': [], 'backgroundColor': '#b6baff' },
+            { 'label': 'Gain villages', 'data': [], 'backgroundColor': '#91d6ad' },
+            { 'label': 'Lost villages', 'data': [], 'backgroundColor': '#ff998b' },
         ]
     }
 });
@@ -214,32 +215,19 @@ onMounted(() => {
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Overview</h1>
-</div>
-<div  v-if="loading" class="text-center mt-2">
-    <a>
-        <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
-        <span class="sr-only">Loading...</span>
-    </a>
-</div>
-<div v-else class="mt-2">
-    <div class="d-flex flex-row">
-        <div class="container col">
-            <div class="center-content">
-                <info-table :info="info"></info-table>
-            </div>
-        </div>
-        <div class="container col">
-            <ScatterChart :data="graphsData.points" :options="options.points" style="height: 320px"/>
-            <ScatterChart v-if="props.endpoint!='village'" :data="graphsData.rank" :options="options.rank" style="height: 320px"/>
+<h1>{{ props.name }}'s Overview</h1>
+<loading-spinner v-if="loading"></loading-spinner>
+<template v-else>
+    <div class="overview">
+        <info-table :info="info"></info-table>
+        <div>
+            <ScatterChart :data="graphsData.points" :options="options.points"/>
+            <ScatterChart v-if="props.endpoint!='village'" :data="graphsData.rank" :options="options.rank"/>
         </div>
     </div>
 
-    <div class="text-center">Differnce in bash points in last 3 days</div>
+    <h2 class="graph-title">Difference in bash points in last 3 days</h2>
     <ScatterChart :data="graphsData.bash" :options="options.bash"/>
-    <div class="mt-2 mb-2">
-        <BarChart :data="graphsData.villages" :options="options.villages"/>
-    </div>
-</div>
+    <BarChart :data="graphsData.villages" :options="options.villages"/>
+</template>
 </template>

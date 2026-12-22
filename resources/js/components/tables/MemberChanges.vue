@@ -55,9 +55,7 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Member Changes</h1>
-</div>
+<h1>{{ props.name }}'s Member Changes</h1>
 <interactive-table
     :headers="headers"
     :hasSearchbar="false"

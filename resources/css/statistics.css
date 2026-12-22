@@ -1,0 +1,193 @@
+.page {
+    --gain: #91d6ad;
+    --loss: #ff998b;
+    --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+    flex: 1;
+    padding: 0 var(--gap) 48px;
+    container-type: inline-size;
+}
+.page :is(ul, ol) { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 }
+.page h1 {
+    font-size: clamp(40px, 5.3cqw, 74px);
+    letter-spacing: -.035em;
+    margin: 26px 0 34px;
+    overflow-wrap: anywhere;
+}
+.page h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font: 600 30px/1.2 var(--display);
+    letter-spacing: -.025em;
+    margin: 0 0 14px;
+}
+.page h2 a {
+    font: 600 14px 'Figtree Variable', sans-serif;
+    letter-spacing: normal;
+    white-space: nowrap;
+}
+.page :is(h2, table) a[href] { color: var(--accent) }
+.page :is(h2, table, .breadcrumb) a[href]:hover { text-decoration: underline; text-underline-offset: 3px }
+.world-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 3cqw, 42px);
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    color: var(--soft);
+}
+.world-links a { padding: 25px 0 19px; border-bottom: 2px solid transparent }
+.world-links [aria-current] { border-color: var(--accent); color: var(--accent) }
+.page .breadcrumb { margin: 22px 0; color: var(--soft); font-size: 14px; gap: 6px 12px; overflow-wrap: anywhere }
+.breadcrumb-item + li::before { content: '›'; padding-right: 12px; color: var(--soft) }
+.breadcrumb .active { color: var(--ink) }
+.page .nav-tabs { gap: 3px; font-size: 15px; margin-inline: -10px }
+.nav-link, .dropdown-item { display: block; padding: 10px 12px; font-weight: 550; color: var(--soft); border-radius: 6px }
+.nav-link:is(.active, .show), .dropdown-item:hover { color: var(--accent); background: var(--tint) }
+.dropdown { position: relative }
+.dropdown-toggle::after { content: ''; display: inline-block; border: 4px solid transparent; border-top-color: currentColor; margin: 0 0 -3px 8px }
+.dropdown-menu {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    padding: 4px;
+    min-width: 144px;
+    background: var(--rail);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 10px 32px #0007;
+}
+.dropdown-menu.show { display: block }
+
+/* Keep each table independently scrollable, including the paired world tables. */
+.world-summary, .rankings, .overview, .conquest-stats { display: grid; gap: 32px 4cqw; align-items: start }
+.world-summary { grid-template-columns: minmax(230px, 1fr) minmax(0, 3fr) }
+.rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 40px }
+.overview { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) }
+.conquest-stats { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; padding: 24px 0; border-top: 1px solid var(--line) }
+.table-scroll { overflow-x: auto; scrollbar-color: #68717d transparent; scrollbar-width: thin }
+.page table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums }
+.page :is(td, th) { padding: 15px 10px; text-align: right; border-bottom: 1px solid var(--line) }
+.page th { font-weight: 600; color: var(--soft) }
+.page thead { font-size: 14px }
+.page tbody tr:hover { background: var(--rail) }
+.table :is(th,td) { white-space: nowrap }
+.table :is(th,td):is(:first-child,:nth-child(2)), .conquest-summary :is(td,th), .info-table th { text-align: left }
+.table tbody :is(th,td):nth-child(2) a { font-weight: 600 }
+.info-table td { overflow-wrap: anywhere }
+.info-table th { font-weight: 500 }
+.world-summary :is(td,th), .rankings :is(td,th) { font-size: 14px; padding: 13px 7px; white-space: normal; overflow-wrap: anywhere }
+.world-summary .info-table :is(td,th) { padding-block: 15px }
+.rankings .table th { overflow-wrap: normal }
+.text-success { color: var(--gain) }
+.text-danger { color: var(--loss) }
+.text-warning { color: var(--accent) }
+.table :is(.text-success,.text-danger,.text-warning) { font-size: .92em; margin-left: 2px }
+.text-warning span { display: inline-block; width: 8px; height: 2px; background: currentColor; vertical-align: middle }
+.table-notes div > span { display: inline-block; width: 15px }
+.fa-spinner { display: block; margin: 48px auto; font-size: 32px; color: var(--accent) }
+.sr-only, .btn-check { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0 }
+
+/* Pagination and table filters */
+.table-controls, .table-notes { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between }
+.table-controls select { display: none }
+.table-controls { margin: 0 0 16px }
+.table-controls .choices, .pagination { display: flex; gap: 4px; flex-wrap: wrap }
+.table-controls .search-control { flex: 1 1 260px; max-width: 420px; min-width: 0 }
+.table-controls .table-search { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; gap: 8px }
+.table-search button, .searchbar {
+    padding: 11px 14px;
+    background: var(--rail);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+}
+.searchbar { min-width: 0; flex: 1 }
+.searchbar::placeholder { color: var(--soft) }
+.table-search button { color: var(--accent); width: 44px }
+.table-search button:hover, .searchbar:focus { border-color: var(--accent) }
+.btn, .page-link {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 5px;
+    color: var(--soft);
+    cursor: pointer;
+}
+.btn-check:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px }
+.btn:hover, .page-link:enabled:hover { background: var(--tint); color: var(--accent) }
+.btn-check:checked + label, .page-item.active button { background: var(--accent); color: var(--base) }
+.btn-check:checked + .show-gains { background: var(--gain) }
+.btn-check:checked + .show-losses { background: var(--loss) }
+.table-notes { margin-top: 22px; color: var(--soft); font-size: 14px; line-height: 1.65 }
+.table-notes nav { margin-left: auto }
+.page-link:disabled { cursor: default }
+.disabled .page-link { opacity: .5 }
+
+/* Charts */
+.page .graph-title { margin: 40px 0 8px; font: 600 19px 'Figtree Variable', sans-serif; letter-spacing: normal }
+.plot { position: relative; height: 320px; min-width: 0; margin-top: 20px }
+.overview .plot { height: 265px; margin: 0 0 12px }
+.conquest-stats .plot { height: 340px; margin: 0 }
+.page .plot.empty { height: 150px }
+.plot.empty span { position: absolute; inset: 48px 0 0; display: grid; place-items: center; color: var(--soft); font-size: 14px }
+@container (max-width: 980px) {
+    .world-summary, .rankings { grid-template-columns: minmax(0, 1fr) }
+    .world-summary .table :is(td, th) { white-space: nowrap }
+}
+@container (max-width: 740px) {
+    .overview, .conquest-stats { grid-template-columns: minmax(0, 1fr) }
+    .table-controls .search-control { max-width: none }
+    .page .nav-tabs { font-size: 14px }
+    .nav-link { padding: 9px }
+    .plot { height: 270px }
+}
+@container (max-width: 520px) {
+    .world-links { font-size: 14px; justify-content: space-between; gap: 5px }
+    .world-links a { padding: 20px 0 14px }
+    .page h1 { font-size: 36px; margin: 20px 0 24px }
+    .page h2 { font-size: 26px }
+    .page .breadcrumb { margin: 16px 0; gap: 5px 8px; font-size: 13px }
+    .breadcrumb-item + li::before { padding-right: 8px }
+    .page .nav-tabs { font-size: 13px; margin-inline: -6px }
+    .nav-link { padding: 9px 6px }
+    .page :is(th, td) { padding: 12px 7px; font-size: 14px }
+    .rankings .table :is(th,td) { white-space: nowrap }
+    .btn, .page-link { min-width: 33px; padding-inline: 6px; font-size: 14px }
+    .table-controls { gap: 10px }
+    .conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .conquest-controls .choices { display: none }
+    .conquest-controls select {
+        display: block;
+        width: 100%;
+        height: 44px;
+        padding-inline: 8px;
+        border: 1px solid var(--line);
+        background: var(--rail);
+        color: var(--ink);
+        border-radius: 7px;
+        font-size: 14px;
+    }
+    .conquest-controls .search-control { grid-column: 1 / -1 }
+    .table-controls .table-search { gap: 4px }
+    .searchbar { padding-inline: 8px; font-size: 14px }
+    .table-notes nav { margin: 0 }
+}
+
+/* Pages of text */
+.prose { max-width: 72ch; color: var(--soft); line-height: 1.65 }
+.prose h2 { display: block; margin: 40px 0 10px; color: var(--ink) }
+.prose :is(h3, strong) { color: var(--ink); font-size: inherit; font-weight: 600 }
+.prose h3 { margin: 22px 0 4px }
+.prose p { line-height: inherit }
+.page .prose ul { display: block; list-style: disc; margin: 12px 0; padding-left: 22px }
+.prose li { padding: 4px 0 }
+.prose li::marker { color: var(--accent) }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+.missing { display: grid; place-content: center; justify-items: center; text-align: center }
+.page.missing h1 { font-size: clamp(96px, 20cqw, 200px); margin: 0 }
+.missing p { color: var(--soft); font-size: 20px }

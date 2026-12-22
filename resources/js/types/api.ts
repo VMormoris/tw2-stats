@@ -211,6 +211,19 @@ export interface VillageOverview
 
 //World
 
+export interface WorldDirectory
+{
+    worlds: {
+        wid: string;
+        name: string;
+        server: string;
+        finished: boolean;
+        players: number;
+        tribes: number;
+        villages: number;
+    }[];
+}
+
 export interface WorldOverview
 {
     world: {

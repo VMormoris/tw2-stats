@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import LoadingSpinner from '../../layout/LoadingSpinner.vue';
 import TableComponent from '../../tables/templates/TableComponent.vue';
 import { PieChart } from '../../../charts';
 import type { ChartData, ChartOptions } from 'chart.js';
@@ -16,25 +17,16 @@ const options = ref<ChartOptions<'pie'>>({ 'responsive': true, 'plugins': { 'leg
 </script>
 
 <template>
-<div v-if="props.loading" class="container text-center" style="height: 475px">
-    <a>
-        <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
-        <span class="sr-only">Loading...</span>
-    </a>
-</div>
-<div v-else class="row mt-4 mb-2">
-    <div class="col">
-        <div class="text-center">
-            <h2>{{ props.subtitle }}</h2>
-        </div>
+<loading-spinner v-if="props.loading"></loading-spinner>
+<div v-else class="conquest-stats">
+    <div>
+        <h2>{{ props.subtitle }}</h2>
         <table-component
             :headers="props.headers"
             :rows="props.rows"
             :loading="props.loading">
         </table-component>
     </div>
-    <div class="col">
-        <PieChart :data="graphData" :options="options"/>
-    </div>
+    <PieChart :data="graphData" :options="options"/>
 </div>
 </template>

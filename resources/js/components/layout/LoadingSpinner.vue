@@ -1,8 +1,6 @@
 <template>
-<div class="text-center mt-2">
-    <a>
-        <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
-        <span class="sr-only">Loading...</span>
-    </a>
+<div role="status">
+    <i class="fa fa-spinner fa-pulse fa-fw" aria-hidden="true"></i>
+    <span class="sr-only">Loading...</span>
 </div>
 </template>

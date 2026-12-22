@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import StatsComponent from './templates/StatsComponent.vue';
+import { palette } from '../../charts';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
@@ -64,8 +65,6 @@ onMounted(() => {
 function updateStats(resp: StatsBySpec, key: Spec)
 {
     loadingFlags.value[key] = false;
-    //Constant pie color palette
-    const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)', 'rgb(153, 102, 255)', 'rgb(201, 203, 207)'];
     const amount = (row: StatsRow) => (key === 'gvp' || key === 'gvt' ? row.gains : row.losses) ?? 0;
     const page = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
 
@@ -90,7 +89,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
         labels.push(row['name'] ?? '');
         
         datapoints.push(amount(row));
-        colors.push(colorpalette[index]);
+        colors.push(palette[index]);
     });
 
     graphData.value[key] = { 'labels': labels, 'datasets': [{ 'data': datapoints, 'backgroundColor': colors }] };
@@ -98,9 +97,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Conquer Stats</h1>
-</div>
+<h1>{{ props.name }}'s Conquer Stats</h1>
 <stats-component
     :subtitle="subtitles.gvt"
     :headers="headers.gvt"

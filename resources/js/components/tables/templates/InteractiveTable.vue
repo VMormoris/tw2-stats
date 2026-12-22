@@ -5,6 +5,7 @@ import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
 import { cancel_requests } from '@/lib/api';
+import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
 import type { Show } from '@/types/api';
 import type { TableState } from '@/types/table';
@@ -34,6 +35,8 @@ const data = ref<TableState>({
 const route = useRoute();
 //Going back to the table shows again what was typed
 const search = ref<string>(history.state?.search ?? '');
+
+const shows: Show[] = props.hasInternals ? ['all', 'gains', 'losses', 'internals'] : ['all', 'gains', 'losses'];
 
 let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
@@ -106,52 +109,40 @@ onMounted(() => {
 onUnmounted(() => { clearTimeout(clockHandle); });
 
 </script>
+
 <template>
-<div>
-    <div class="container mt-2">
-        <div class="row">
-            <div class="col">
-                <item-selection :items="data.items" @itemsChange="onItemsChange"></item-selection>
-            </div>
-            <div class="col" v-if="props.hasShow">
-                <div class="text-center">
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="all" autocomplete="off" @click="onShowChange('all')" :checked="data.show==='all'">
-                    <label class="btn btn-outline-primary cnqrs-type" for="all">all</label>
-
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="gains" autocomplete="off" @click="onShowChange('gains')" :checked="data.show==='gains'">
-                    <label class="btn btn-outline-success cnqrs-type ml-2" for="gains">gains</label>
-
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="losses" autocomplete="off" @click="onShowChange('losses')" :checked="data.show==='losses'">
-                    <label class="btn btn-outline-danger cnqrs-type ml-2" for="losses">losses</label>
-
-                    <input v-if="props.hasInternals" type="radio" class="btn-check conquers-type" name="conquers-type" id="internals" autocomplete="off" @click="onShowChange('internals')" :checked="data.show==='internals'">
-                    <label v-if="props.hasInternals" class="btn btn-outline-warning big-cnqrs-type ml-2" for="internals">internals</label>
-                </div>
-            </div>
-            <div class="col" v-if="props.hasSearchbar">
-                <div class="d-flex flex-row-reverse">
-                    <button type="submit" class="btn btn-primary ml-2" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
-                    <input type="search" v-model="search" :placeholder="props.searchBarHint" class="searchbar" @keyup="onFilterChange" style="width: 250px">
-                </div>
-            </div>
+<div class="table-controls" :class="{ 'conquest-controls': props.hasShow }">
+    <div>
+        <item-selection :items="data.items" @itemsChange="onItemsChange"></item-selection>
+    </div>
+    <div v-if="props.hasShow">
+        <div class="choices" role="group" aria-label="Conquest type">
+            <template v-for="show in shows" :key="show">
+                <input type="radio" class="btn-check" name="conquers-type" :id="show" autocomplete="off" @click="onShowChange(show)" :checked="data.show === show">
+                <label class="btn" :class="`show-${show}`" :for="show">{{ show }}</label>
+            </template>
+        </div>
+        <!-- Replaces the buttons on narrow screens -->
+        <select aria-label="Conquest type" :value="data.show" @change="onShowChange(($event.target as HTMLSelectElement).value as Show)">
+            <option v-for="show in shows" :key="show" :value="show">{{ show === 'all' ? 'All types' : formalize(show) }}</option>
+        </select>
+    </div>
+    <div class="search-control" v-if="props.hasSearchbar">
+        <div class="table-search">
+            <button type="submit" aria-label="Search" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
+            <input type="search" v-model="search" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @keyup="onFilterChange">
         </div>
     </div>
+</div>
 
-    <div class="container mt-1">
-        <table-component :headers="headers" :rows="data.rows" :loading="data.loading"></table-component>
-        <div v-if="!data.loading" class="row mb-2">
-            <div v-if="props.hasDetails" class="col">
-                <div class="disclaimer">
-                    <a class="text-warning no-u"><span></span></a> Same as yesterday's max <br>
-                    <a class="text-success no-u">&uarr;</a> Greater than yesterday's max <br>
-                    <a class="text-danger no-u">&darr;</a> Less than yesterday's max <br>
-                </div>
-            </div>
-            <div v-else-if="props.isHistory" class="col">* The number inside the parenthesis represents the difference between two records</div>
-            <div class="col">
-                <pagination :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
-            </div>
-        </div>
+<table-component :headers="headers" :rows="data.rows" :loading="data.loading"></table-component>
+<div v-if="!data.loading" class="table-notes">
+    <div v-if="props.hasDetails">
+        <span class="text-warning"><span></span></span> Same as yesterday's max <br>
+        <span class="text-success">&uarr;</span> Greater than yesterday's max <br>
+        <span class="text-danger">&darr;</span> Less than yesterday's max <br>
     </div>
+    <div v-else-if="props.isHistory">* The number inside the parenthesis represents the difference between two records</div>
+    <pagination :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
 </div>
 </template>

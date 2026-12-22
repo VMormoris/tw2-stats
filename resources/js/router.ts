@@ -1,6 +1,7 @@
 import { nextTick, ref, watch } from 'vue';
 import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
 import Home from './pages/Home.vue';
+import NotFound from './pages/NotFound.vue';
 import { ask, cancel_requests, missing, settled } from '@/lib/api';
 import { get_params, page_query, type QueryArgs } from '@/lib/query';
 import type { Endpoint, Named, WorldOverview } from '@/types/api';
@@ -30,10 +31,11 @@ declare module 'vue-router'
 }
 
 //Reloading a page empties its search bar
-if(history.state?.search)
-    history.replaceState({ ...history.state, 'search': '' }, '');
+if(history.state?.search || history.state?.server)
+    history.replaceState({ ...history.state, 'search': '', 'server': '' }, '');
+//scroll_back does it, once the page has its answers
+history.scrollRestoration = 'manual';
 
-const NotFound = () => import('./pages/NotFound.vue');
 const Leaderboards = () => import('./pages/Leaderboards.vue');
 
 export const router = createRouter({
@@ -41,6 +43,7 @@ export const router = createRouter({
     sensitive: true,
     routes: [
         { path: '/', component: Home, meta: { page: 'Home' } },
+        { path: '/worlds', component: () => import('./pages/Worlds.vue'), meta: { page: 'World Statistics' } },
         { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { page: 'privacy' } },
         { path: '/:world', name: 'world', component: () => import('./pages/World.vue') },
         { path: '/:world/tribes', component: Leaderboards, props: { endpoint: 'tribes' }, meta: { page: 'Tribes' } },
@@ -55,7 +58,7 @@ export const router = createRouter({
 
 /** Counts the pages opened so far. Every page is built from scratch, even when only the url's parameters differ */
 export const opened = ref(0);
-/** How far each entry of the browser's history was scrolled when the visitor left it. The body scrolls, not the window */
+/** How far each entry of the browser's history was scrolled when the visitor left it */
 const tops = new Map<number, number>();
 /** Entry of the open page in the browser's history */
 let entry = 0;
@@ -123,7 +126,7 @@ router.afterEach((to, from, failure) => {
     entry = history.state.position;
     if(from !== START_LOCATION && without_hash(to) === without_hash(from))
         return;
-    tops.set(left, document.body.scrollTop);
+    tops.set(left, window.scrollY);
     open(to);
     if(to.meta.travelled)
         scroll_back(tops.get(entry) ?? 0);
@@ -139,7 +142,7 @@ function open(page: RouteLocationNormalized): void
     if(!missing.value)
         document.title = `${page.meta.page ?? page.params.world} - tw2 stats`;
     opened.value++;
-    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
     sessionStorage.removeItem('reloaded');
 }
 
@@ -161,7 +164,7 @@ async function scroll_back(top: number): Promise<void>
     await nextTick();
     await settled();
     if(page === opened.value)
-        document.body.scrollTop = top;
+        window.scrollTo(0, top);
 }
 
 //A page's code couldn't be loaded, e.g. because a deploy replaced it: load the page from the server, with the new code

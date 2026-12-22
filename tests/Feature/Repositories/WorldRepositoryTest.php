@@ -16,6 +16,22 @@ class WorldRepositoryTest extends RepositoryTestCase
         $this->repository = new WorldRepository();
     }
 
+    public function test_directory_lists_public_fields_across_servers_by_player_count(): void
+    {
+        World::factory()->create([
+            'wid' => 'gr2', 'name' => 'Alpha', 'server' => 'gr', 'finished' => true,
+            'tribes' => 3, 'players' => 20, 'villages' => 400,
+        ]);
+
+        $worlds = collect($this->repository->directory())->whereIn('wid', ['gr2', self::WORLD])->values();
+
+        $this->assertSame(['gr2', self::WORLD], $worlds->pluck('wid')->all());
+        $this->assertSame([
+            'wid' => 'gr2', 'name' => 'Alpha', 'server' => 'gr', 'finished' => true,
+            'players' => 20, 'tribes' => 3, 'villages' => 400,
+        ], $worlds->first());
+    }
+
     public function test_overview_returns_the_listed_columns(): void
     {
         // Updated after zz0 is added, zz1's row is stored after zz0's,

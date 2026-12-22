@@ -17,7 +17,8 @@ onMounted(() => {
     const toFormalize = ['tribes', 'tribe', 'players', 'player', 'villages', 'village'];
     const path = route.path.substring(1);
 
-    //TODO(Vasilis): Add Worlds Crump pointing to World Selection when it's ready
+    if(route.params.world !== undefined)
+        crumbs.value.push({ 'name': 'Worlds', 'url': '/worlds' });
     let url = '';
     const pages = path.split('/');
     const lastpage = pages.pop() ?? '';
@@ -85,14 +86,12 @@ onMounted(() => {
 </script>
 
 <template>
-<div class="mt-4 ml-breadcrumb">
-    <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+<nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item" v-for="crumb in crumbs" :key="crumb.name">
             <page-link :to="crumb.url">{{crumb.name}}</page-link>
         </li>
         <li class="breadcrumb-item active" aria-current="page">{{lastcrumb.name}}</li>
     </ol>
-    </nav>
-</div>
+</nav>
 </template>

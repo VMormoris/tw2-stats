@@ -102,16 +102,11 @@ function Update(obj: TableState)
 </script>
 
 <template>
-
-<div class="text-center mt-2">
-    <h1>{{ props.title }}</h1>
-</div>
-
+<h1>{{ props.title }}</h1>
 <interactive-table
     :headers="headers[props.endpoint]"
     :searchBarHint="props.placeholder"
     :hasDetails="props.endpoint!='villages'"
     @update="Update">
 </interactive-table>
-
 </template>

@@ -16,6 +16,12 @@ class WorldService
     public function __construct(private WorldRepository $worlds, private TribeRepository $tribes, private PlayerRepository $players, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
+     * Getter for the list of worlds
+     * @return array The worlds, those with the most players first
+     */
+    public function directory(): array { return $this->worlds->directory(); }
+
+    /**
      * Getter for all data that need from tw2-stats Db for world Overview
      * @param string $world Name of the world that we are intrested
      * @return array json object containing world's overview information

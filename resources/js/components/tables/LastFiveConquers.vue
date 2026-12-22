@@ -39,12 +39,8 @@ onMounted(() => {
 
 
 <template>
-    <div class="container" style="width: 75%;">
-        <div class="text-center mt-2">
-            <strong><a style="font-size: 20px">Latest conquers </a></strong><page-link style="font-size: 20px" :to="showall">show all</page-link>
-        </div>
-        <div class="mt-2">
-            <table-component :headers="headers" :rows="rows" :loading="loading"></table-component>
-        </div>
-    </div>
+    <section class="conquest-summary">
+        <h2>Latest conquers <page-link :to="showall">Show all</page-link></h2>
+        <table-component :headers="headers" :rows="rows" :loading="loading"></table-component>
+    </section>
 </template>

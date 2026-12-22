@@ -40,6 +40,9 @@ class PageHeadService
         if ($path === ['']) {
             return ['Home', self::ABOUT];
         }
+        if ($path === ['worlds']) {
+            return ['World Statistics', 'Every Tribal Wars 2 world that tw2-stats has statistics for.'];
+        }
         if ($path === ['privacy']) {
             return ['privacy', 'The privacy policy document that contains essential information about the collection of your data and use of cookies by tw2-stats.'];
         }

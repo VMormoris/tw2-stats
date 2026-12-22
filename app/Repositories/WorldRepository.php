@@ -23,6 +23,17 @@ class WorldRepository
     }
 
     /**
+     * @return array Every world's name, server, state and counts, those with the most players first
+     */
+    public function directory(): array
+    {
+        return World::on('tw2-stats')
+            ->orderByDesc('players')->orderBy('wid')
+            ->get(['wid', 'name', 'server', 'finished', 'players', 'tribes', 'villages'])
+            ->toArray();
+    }
+
+    /**
      * @param string $world Name of the world (in game ID)
      * @return World The world's name, win condition, counts and dates
      */

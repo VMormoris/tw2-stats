@@ -57,12 +57,10 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Conquers</h1>
-</div>
+<h1>{{ props.name }}'s Conquers</h1>
 <interactive-table
     :headers="headers"
-    :searchBarHint="'Search Village, Player or Tribe'"
+    :searchBarHint="'Village, player or tribe'"
     :hasShow="props.endpoint != 'village'"
     :hasInternals="props.endpoint === 'tribe'"
     @update="Update">

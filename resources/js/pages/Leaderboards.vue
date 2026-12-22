@@ -13,8 +13,6 @@ const texts = {
 </script>
 
 <template>
-<div class="container">
-    <breadcrumb></breadcrumb>
-    <leaderboard :endpoint="props.endpoint" :title="texts.title" :placeholder="texts.placeholder"></leaderboard>
-</div>
+<breadcrumb></breadcrumb>
+<leaderboard :endpoint="props.endpoint" :title="texts.title" :placeholder="texts.placeholder"></leaderboard>
 </template>

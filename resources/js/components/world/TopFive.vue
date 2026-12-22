@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
-import { ScatterChart, type Point } from '../../charts';
+import { ScatterChart, palette, type Point } from '../../charts';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
@@ -11,7 +11,8 @@ import { use_world } from '@/lib/query';
 import type { TopPlayers, TopTribes, WinCondition } from '@/types/api';
 import type { Row } from '@/types/table';
 
-type Ranked = 'tribe' | 'player';
+const ranked = ['tribe', 'player'] as const;
+type Ranked = typeof ranked[number];
 
 const props = defineProps<{ wcond?: WinCondition }>();
 
@@ -23,8 +24,7 @@ const headers = ref({
     'player': ['#', 'Name', 'Points', 'Villages', 'Domination/VP']
 });
 
-const loadingTribe = ref(true);
-const loadingPlayer = ref(true);
+const loading = ref<Record<Ranked, boolean>>({ 'tribe': true, 'player': true });
 const graphdata = ref<Record<Ranked, ChartData<'scatter', Point[]>>>({'tribe': { 'datasets': [] }, 'player': { 'datasets': [] } });
 const options = ref<ChartOptions<'scatter'>>({scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, ticks:{ stepSize: 1 } }}});
 
@@ -47,12 +47,8 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         headers.value['player'][4] = 'Victory Points';
     }
 
-    if(endpoint === 'player')
-        loadingPlayer.value = false;
-    else if(endpoint === 'tribe')
-        loadingTribe.value = false;
+    loading.value[endpoint] = false;
 
-    const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)'];
     //Setup local variables
     const top5: (TopPlayers['top5'][number] & { members?: number })[] = obj['top5'];//Only tribes have members
     const history = obj['history'];
@@ -83,8 +79,8 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         datasets.push({
             'label': obj['name'] ?? '',
             'data': data,
-            'backgroundColor': colorpalette[index],
-            'borderColor': colorpalette[index],
+            'backgroundColor': palette[index],
+            'borderColor': palette[index],
             'showLine': true,
             'pointRadius': 0
         });
@@ -101,34 +97,9 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
 </script>
 
 <template>
-    <div class="container" style="width: 50%;">
-        
-        <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 tribes </a></strong><page-link style="font-size: 20px" :to="showall.tribe">show all</page-link>
-        </div>
-
-        <div class="mt-2">
-            <table-component :headers="headers.tribe" :rows="rows.tribe" :loading="loadingTribe"></table-component>
-        </div>
-
-        <div class="mt-5 mb-2" v-if="!loadingTribe">
-            <ScatterChart :data="graphdata.tribe" :options="options"/>
-        </div>
-
-    </div>
-
-    <div class="container" style="width: 50%;">
-        
-        <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 players </a></strong><page-link style="font-size: 20px" :to="showall.player">show all</page-link>
-        </div>
-
-        <div class="mt-2">
-            <table-component :headers="headers.player" :rows="rows.player" :loading="loadingPlayer"></table-component>
-        </div>
-        <div class="mt-5 mb-2" v-if="!loadingPlayer">
-            <ScatterChart :data="graphdata.player" :options="options"/>
-        </div>
-
-    </div>
+    <section v-for="type in ranked" :key="type">
+        <h2>Top 5 {{ type }}s <page-link :to="showall[type]">Show all</page-link></h2>
+        <table-component :headers="headers[type]" :rows="rows[type]" :loading="loading[type]"></table-component>
+        <ScatterChart v-if="!loading[type]" :data="graphdata[type]" :options="options"/>
+    </section>
 </template>

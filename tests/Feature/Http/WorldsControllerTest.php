@@ -7,6 +7,16 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class WorldsControllerTest extends HttpTestCase
 {
+    public function test_directory_lists_worlds_without_a_world_parameter(): void
+    {
+        $service = $this->spyService(WorldService::class);
+        $service->shouldReceive('directory')->once()->andReturn([['wid' => 'us1', 'server' => 'us']]);
+
+        $this->getJson('/api/worlds/directory')
+            ->assertOk()
+            ->assertExactJson(['worlds' => [['wid' => 'us1', 'server' => 'us']]]);
+    }
+
     #[DataProvider('views')]
     public function test_details_calls_service_for_view(string $query, string $method): void
     {

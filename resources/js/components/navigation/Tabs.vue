@@ -27,7 +27,7 @@ const map = ref<Partial<Record<View, string>>>({
 </script>
 
 <template>
-<ul class="nav nav-tabs mt-4">
+<ul class="nav-tabs">
     <li v-for="tab in tabs[props.endpoint]" :key="tab" :class="tab==='conquers' ? 'nav-item dropdown' : 'nav-item'">
         <a v-if="tab==='conquers' && props.active === tab && props.endpoint==='village'" class="nav-link active" aria-current="page" href="#">Conquers</a>
         <page-link v-else-if="tab==='conquers' && props.endpoint === 'village'" class="nav-link" :to="`${url}&view=conquers`">Conquers</page-link>

@@ -18,7 +18,7 @@ const name = route.meta.answer?.name;
 
 <template>
 <loading-spinner v-if="name === undefined"></loading-spinner>
-<div v-else class="container">
+<div v-else>
     
     <breadcrumb :name="name"></breadcrumb>
 

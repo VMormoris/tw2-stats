@@ -3,26 +3,24 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
 </script>
 
 <template>
-<div class="container">
+<section class="page">
 
     <breadcrumb :name="''"></breadcrumb>
 
-    <div class="text-center mt-2">
-        <h1>Privacy Policy</h1>
-    </div>
+    <h1>Privacy Policy</h1>
 
-    <div class="container mw-840 mt-5 mb-5">
-        <h3>Introduction</h3>
+    <div class="prose">
+        <h2>Introduction</h2>
         <p>
-            We at tw2-stats, accessible from tw2-stats.com, don't want your personal 
-            data. You should also know that <strong>will never sell any information 
-            to third parties.</strong> This privacy policy document contains essential 
+            We at tw2-stats, accessible from tw2-stats.com, don't want your personal
+            data. You should also know that <strong>will never sell any information
+            to third parties.</strong> This privacy policy document contains essential
             information about the collection of your data and use of cookies by tw2-stats.
         </p>
-        <h3>Log Files</h3>
+        <h2>Log Files</h2>
         <p>
-            tw2-stats follows a standard procedure of using log files. These files 
-            log visitor when they visit our website. The information we collect 
+            tw2-stats follows a standard procedure of using log files. These files
+            log visitor when they visit our website. The information we collect
             using this log files are:
         </p>
         <ul>
@@ -30,35 +28,37 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
             <li>Browser type</li>
             <li>Date and time stamp</li>
         </ul>
-        <strong>Why we use logs?</strong><br>
-        We use logs in order to be able to indetify malicious users.
-        <p></p>
-        <h3>Cookies</h3>
+        <h3>Why we use logs?</h3>
+        <p>We use logs in order to be able to indetify malicious users.</p>
+        <h2>Cookies</h2>
         <p>
-            A "cookie" is a small text file that is send from the server of tw2-stats 
+            A "cookie" is a small text file that is send from the server of tw2-stats
             and is stored on your computer or mobile phone when visiting our website.
         </p>
         <ul>
             <li><strong>XSRF-token:</strong> This cookie validates the user session
-            and is necessary to guarantee safety during the website visit to avoid 
+            and is necessary to guarantee safety during the website visit to avoid
             a cross-site request forgery.</li>
-            <li><strong>Session cookie:</strong> This is a unique cookie to identify a 
+            <li><strong>Session cookie:</strong> This is a unique cookie to identify a
             specific website visitor for the duration of his visit (session).</li>
         </ul>
-        <strong>Why we use cookies?</strong><br>
-        Our website uses cookies to distinguish you from other users. As well as provide 
-        us with protection against malicious users.<br>
-        <strong>How to control and adjust your cookie settings:</strong><br>
-        You can always adjust your browser settings. However, keep in mind that we can't 
-        guarantee an optimal service of the website. Bellow you can find instructions on how
-        to adjust your settings on a few frequently used browsers:
+        <h3>Why we use cookies?</h3>
+        <p>
+            Our website uses cookies to distinguish you from other users. As well as provide
+            us with protection against malicious users.
+        </p>
+        <h3>How to control and adjust your cookie settings:</h3>
+        <p>
+            You can always adjust your browser settings. However, keep in mind that we can't
+            guarantee an optimal service of the website. Bellow you can find instructions on how
+            to adjust your settings on a few frequently used browsers:
+        </p>
         <ul>
             <li>Cookie settings within <a href="https://support.google.com/accounts/answer/61416">Google Chrome</a></li>
             <li>Cookie settings within <a href="https://support.apple.com/en-us/HT201265">Apple's Safari</a></li>
             <li>Cookie settings within <a href="https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop?redirectslug=enable-and-disable-cookies-website-preferences&redirectlocale=en-US">Mozilla Firefox</a></li>
             <li>Cookie settings within <a href="https://help.opera.com/en/latest/web-preferences/#cookies">Opera</a></li>
         </ul>
-        <p></p>
     </div>
-</div>
+</section>
 </template>

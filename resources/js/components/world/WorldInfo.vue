@@ -25,10 +25,8 @@ if(props.overview)
 </script>
 
 <template>
-  <div class="container" style="width: 25%">
-    <div class="text-center mt-2">
-      <strong><a style="font-size: 20px">General Information</a></strong>
-    </div>
+  <section>
+    <h2>General Information</h2>
     <info-table :info="info"></info-table>
-  </div>
+  </section>
 </template>
