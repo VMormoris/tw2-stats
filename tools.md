@@ -1,9 +1,12 @@
 # Third Party Tools
 * [PostgreSQL](https://www.postgresql.org/)
 * [Nginx](https://nginx.org/)
+* [Vite](https://vite.dev/)
 * [Laravel](https://laravel.com/)
 * [laravel-cte](https://github.com/staudenmeir/laravel-cte)
 * [Vue3](https://vuejs.org/)
+* [Vue Router](https://router.vuejs.org/)
+* [TypeScript](https://www.typescriptlang.org/)
 * [Bootstrap](https://getbootstrap.com/)
 * [vue-chartjs](https://vue-chartjs.org/)
 * [ChartJS](https://www.chartjs.org/)
