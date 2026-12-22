@@ -47,6 +47,22 @@ class PlayerRepository
     }
 
     /**
+     * Players that left a world keep their last points, so only those of its latest dump count
+     * @return Collection Number of players with points, by the world's id. Worlds without players are left out
+     */
+    public function active(): Collection
+    {
+        $players = Player::select('wid', 'points')
+            ->selectRaw('"timestamp" = MAX("timestamp") OVER (PARTITION BY wid) AS latest')
+            ->where('id', '<>', 0);
+
+        return Player::fromSub($players, 'players')->where('latest', true)
+            ->groupBy('wid')
+            ->selectRaw('wid, COUNT(*) FILTER (WHERE points > 0) AS active')
+            ->pluck('active', 'wid');
+    }
+
+    /**
      * Every field is its own MAX over the values the player held from $start to $end,
      * the value carried in from before $start included, so the fields are not one snapshot
      * @param string $world Name of the world (in game ID)

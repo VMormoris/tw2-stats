@@ -2,11 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import SiteIcon from '../components/layout/SiteIcon.vue';
 import PageLink from '../components/navigation/PageLink.vue';
+import ServerPicker from '../components/world/ServerPicker.vue';
 import { ask } from '@/lib/api';
 import { format } from '@/lib/format';
 import type { WorldDirectory } from '@/types/api';
 
-const worlds = ref<WorldDirectory['worlds']>([]);
+type World = WorldDirectory['worlds'][number];
+
+const worlds = ref<World[]>([]);
 const state = ref<'loading' | 'failed' | 'ready'>('loading');
 //Going back to the page shows again what was picked and typed
 const server = ref<string>(history.state?.server ?? '');
@@ -17,7 +20,12 @@ const results = computed(() => worlds.value.filter((world) =>
     (!server.value || server.value === world.server) &&
     `${world.wid} ${world.name}`.toLowerCase().includes(search.value.trim().toLowerCase())
 ));
-const most = computed(() => Math.max(1, ...worlds.value.map((world) => world.players)));
+
+const status = (world: World) => world.finished ? 'Inactive' : 'Active';
+/** What the bar shows, undefined for the worlds that have none */
+const activity = (world: World) => world.active === null ? undefined : `${format(world.active)} of ${format(world.players)} players have points`;
+/** Explains the dot and the bar */
+const hint = (world: World) => [`${status(world)} world`, activity(world)].filter(Boolean).join(', ');
 
 async function load()
 {
@@ -42,23 +50,24 @@ watch([server, search], () => {
         <p v-else-if="!worlds.length">No worlds are available yet.</p>
         <template v-else>
             <div class="filters">
-                <select v-model="server" aria-label="Game server">
-                    <option value="">All servers</option>
-                    <option v-for="code in servers" :key="code" :value="code">{{ code.toUpperCase() }}</option>
-                </select>
-                <input v-model="search" type="search" aria-label="Search worlds" placeholder="World name or ID">
+                <server-picker v-model="server" :servers="servers"></server-picker>
+                <input v-model="search" type="search" aria-label="Search worlds" placeholder="Name or ID">
             </div>
             <p v-if="!results.length" role="status">No matching worlds. Try a different name or server.</p>
             <div v-else class="world-list">
                 <table aria-label="Worlds by player count">
                     <thead>
-                        <tr><th>World</th><th class="status">Status</th><th>Players</th><th>Tribes</th><th>Villages</th><th></th></tr>
+                        <tr><th><span class="sr-only">Status</span></th><th>World</th><th>Players</th><th>Tribes</th><th>Villages</th><th></th></tr>
                     </thead>
                     <tbody>
-                        <tr v-for="world in results" :key="world.wid">
+                        <tr v-for="world in results" :key="world.wid" :title="hint(world)">
+                            <td class="status" :class="{ active: !world.finished }"><span class="sr-only">{{ status(world) }}</span></td>
                             <th scope="row"><page-link :to="`/${world.wid}`"><b>{{ world.wid.toUpperCase() }}</b>{{ world.name }}</page-link></th>
-                            <td class="status"><span :class="{ active: !world.finished }">{{ world.finished ? 'Inactive' : 'Active' }}</span></td>
-                            <td>{{ format(world.players) }} <span class="meter" :style="{ '--size': `${world.players / most * 100}%` }"></span></td>
+                            <td>
+                                {{ format(world.players) }}
+                                <span class="meter" :class="{ unknown: world.active === null }" role="img" :aria-label="activity(world)" :aria-hidden="world.active === null"
+                                    :style="{ '--size': `${(world.active ?? 0) / Math.max(world.players, 1) * 100}%` }"></span>
+                            </td>
                             <td>{{ format(world.tribes) }}</td>
                             <td>{{ format(world.villages) }}</td>
                             <td><site-icon name="arrow"></site-icon></td>

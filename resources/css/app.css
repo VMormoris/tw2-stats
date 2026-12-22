@@ -104,15 +104,19 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
 .browser h1 { margin: clamp(30px, 6vh, 80px) 0 32px }
 #directory { container-type: inline-size; display: flex; flex-direction: column; flex: 1 0 0 }
 .world-list { flex: 1 0 0; overflow: auto; scrollbar-color: var(--line) transparent; scrollbar-width: thin; scroll-padding-top: 54px }
-.status { text-align: left; white-space: nowrap }
-.status span { font-size: 14px; color: var(--soft); display: inline-flex; gap: 8px; align-items: center }
-.status span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor }
-.status .active { color: #90d9ae; font-weight: 600 }
-.status .active::before { background: currentColor }
-#directory button { color: var(--accent) }
+.status { width: 32px; color: var(--soft) }
+.status::before { content: ''; display: block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid currentColor }
+.status.active { color: #90d9ae }
+.status.active::before { background: currentColor }
+#directory p button { color: var(--accent) }
 .filters { display: flex; gap: 12px; padding: 6px 5px 18px }
-.filters > * { padding: 12px 16px; background: var(--rail); border: 1px solid var(--line); border-radius: 7px }
-.filters select { cursor: pointer }
+.filters :is(input, .dropdown-toggle) { padding: 12px 16px; background: var(--rail); border: 1px solid var(--line); border-radius: 7px }
+.server-picker .dropdown-toggle { white-space: nowrap }
+.server-picker .dropdown-toggle:is(:hover, .show) { border-color: var(--accent) }
+.server-picker .dropdown-menu { max-height: min(420px, 60dvh); overflow-y: auto; scrollbar-width: thin }
+.server-picker .dropdown-item { width: 100% }
+.server-picker .dropdown-item[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent) }
+.server-picker span { margin-right: 6px }
 .filters input { flex: 1; min-width: 0 }
 .filters input::placeholder { color: var(--soft) }
 #directory {
@@ -120,26 +124,28 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     th, td { padding: 16px 12px; border-bottom: 1px solid var(--line) }
     tr { position: relative }
     tbody tr:hover, tbody tr:focus-within { background: var(--rail) }
-    th:first-child { text-align: left }
+    th:nth-child(2) { text-align: left }
     th { font-weight: 600 }
     thead { position: sticky; top: 0; z-index: 1; background: var(--base); color: var(--soft); font-size: 14px }
     th b { display: inline-block; color: var(--accent); min-width: 76px; font-size: 14px }
     td:last-child { color: var(--accent) }
     th a::after { content: ''; position: absolute; inset: 0 }
     .meter { display: inline-block; width: 8cqw; height: 7px; background: linear-gradient(to right, var(--accent) var(--size), var(--line) var(--size)); margin: 0 0 2px 12px }
+    .meter.unknown { visibility: hidden }
     @container (max-width: 800px) {
         .meter, tr > :last-child { display: none }
         th b { display: block; margin-bottom: 4px }
         th, td { padding: 14px 6px }
     }
     @container (max-width: 540px) {
-        .filters { flex-direction: column; gap: 6px }
+        .filters { gap: 8px }
+        .filters :is(input, .dropdown-toggle) { padding-inline: 10px }
+        .status { width: 22px }
         tr > :nth-child(4), tr > :nth-child(5) { display: none }
     }
     @container (max-width: 360px) {
         th, td { padding-inline: 3px; font-size: 14px }
-        th:first-child { overflow-wrap: anywhere }
-        .status span { gap: 4px; font-size: 13px }
+        th:nth-child(2) { overflow-wrap: anywhere }
     }
 }
 

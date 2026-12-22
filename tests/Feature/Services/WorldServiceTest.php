@@ -24,6 +24,17 @@ class WorldServiceTest extends ServiceTestCase
         $this->service = $this->app->make(WorldService::class);
     }
 
+    public function test_directory_adds_the_active_players(): void
+    {
+        World::factory()->create(['wid' => 'zz0']);
+        Player::factory()->create(['wid' => self::WORLD, 'points' => 10]);
+
+        $active = array_column($this->service->directory(), 'active', 'wid');
+
+        $this->assertSame(1, $active[self::WORLD]);
+        $this->assertNull($active['zz0']);
+    }
+
     public function test_overview_holds_the_world(): void
     {
         World::where('wid', self::WORLD)->update(['tribes' => 3]);

@@ -50,6 +50,23 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame([17], $this->ids($this->repository->leaderboard(self::WORLD, 'νικος', 1, 12)));
     }
 
+    public function test_active_counts_the_players_with_points_in_each_worlds_latest_dump(): void
+    {
+        World::factory()->create(['wid' => 'zz0']);
+        World::factory()->create(['wid' => 'zz2']);
+        Player::factory()->count(2)->create(['wid' => self::WORLD, 'points' => 10]);
+        Player::factory()->create(['wid' => self::WORLD, 'points' => 0]);
+        Player::factory()->create(['wid' => self::WORLD, 'points' => 10, 'timestamp' => '2026-01-09 12:00:00']);
+        // Its latest dump is older than zz1's
+        Player::factory()->create(['wid' => 'zz0', 'points' => 0, 'timestamp' => '2026-01-01 12:00:00']);
+
+        $active = $this->repository->active();
+
+        $this->assertSame(2, $active[self::WORLD]);
+        $this->assertSame(0, $active['zz0']);
+        $this->assertFalse($active->has('zz2'));
+    }
+
     public function test_max_between_takes_the_max_of_every_field(): void
     {
         // Three dumps on the 10th; every column peaks at a different one

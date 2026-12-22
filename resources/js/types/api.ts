@@ -219,6 +219,8 @@ export interface WorldDirectory
         server: string;
         finished: boolean;
         players: number;
+        /** Players with points, null when the world has no players to count */
+        active: number | null;
         tribes: number;
         villages: number;
     }[];

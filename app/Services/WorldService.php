@@ -17,9 +17,18 @@ class WorldService
 
     /**
      * Getter for the list of worlds
-     * @return array The worlds, those with the most players first
+     * @return array The worlds, those with the most players first, with how many of the
+     *  players are active: null when the world has no players to count
      */
-    public function directory(): array { return $this->worlds->directory(); }
+    public function directory(): array
+    {
+        $active = $this->players->active();
+
+        return array_map(
+            fn (array $world) => [...$world, 'active' => $active->get($world['wid'])],
+            $this->worlds->directory()
+        );
+    }
 
     /**
      * Getter for all data that need from tw2-stats Db for world Overview
