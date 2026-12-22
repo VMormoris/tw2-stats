@@ -55,10 +55,6 @@ sh vendor/bin/sail npm run dev
 > [!TIP]
 > `sail` passes your user and group ids to the app container, so the files it writes in the repository are owned by you. Plain `docker compose` commands work too, but take them from `WWWUSER` and `WWWGROUP` in `docker/.env`: set those to `id -u` and `id -g`.
 
-## Pages
-
-[Vue Router](https://router.vuejs.org/) owns the pages: add them to `resources/js/router.ts` and `resources/js/pages`. Laravel answers every path outside `/api` and `/build` with the same document and status 200, and Vue shows the "Not Found" page when the path is unknown or the API answers 404. Only a page's title and link preview come from Laravel (`app/Services/PageHeadService.php`), because chat apps don't run the page's scripts.
-
 ## Useful `sail` commands
 
 ```sh
