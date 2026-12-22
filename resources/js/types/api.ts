@@ -91,6 +91,9 @@ export interface ConquerRow
 
 //Views of a tribe, player or village
 
+/** The name view of a tribe, player or village */
+export interface Named { name: string | null; }
+
 /** Holds only the requested kind of conquers, a Show */
 export type ConquersByShow = Record<string, Paged<ConquerRow> | undefined>;
 
@@ -211,6 +214,7 @@ export interface VillageOverview
 export interface WorldOverview
 {
     world: {
+        name: string;
         win_condition: WinCondition;
         win_ammount: number;
         tribes: number;

@@ -67,6 +67,15 @@ class VillagesControllerTest extends HttpTestCase
         ];
     }
 
+    public function test_details_answers_with_the_name(): void
+    {
+        $this->mock(VillageService::class)->shouldReceive('name')->once()->with('en109', 7)->andReturn('Alpha');
+
+        $this->get('/api/en109/village?id=7&view=name')
+            ->assertOk()
+            ->assertExactJson(['name' => 'Alpha']);
+    }
+
     #[DataProvider('invalid')]
     public function test_details_rejects_invalid_arguments(string $query, string $field): void
     {
@@ -84,7 +93,6 @@ class VillagesControllerTest extends HttpTestCase
             'missing id' => ['view=overview', 'id'],
             'negative id' => ['id=-1', 'id'],
             'unknown view' => ['id=7&view=stats&spec=gvt', 'view'],
-            'name view' => ['id=7&view=name', 'view'],
             'zero page' => ['id=7&view=history&page=0', 'page'],
             'too many items' => ['id=7&view=history&items=101', 'items'],
         ];

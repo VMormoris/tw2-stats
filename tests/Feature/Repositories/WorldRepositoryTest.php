@@ -31,6 +31,7 @@ class WorldRepositoryTest extends RepositoryTestCase
         ]);
 
         $this->assertSame([
+            'name' => 'Alpha',
             'win_condition' => 'VP',
             'win_ammount' => 1000,
             'tribes' => 3,

@@ -57,6 +57,7 @@ class VillagesController extends Controller
             'overview' => $this->service->overview($world, $req->id()),
             'history' => $this->service->history($world, $req->id(), $req->page(), $req->items()),
             'conquers' => $this->service->conquers($world, $req->id(), $req->filter(), $req->page(), $req->items()),
+            'name' => ['name' => $this->service->name($world, $req->id())],
         };
     }
 }

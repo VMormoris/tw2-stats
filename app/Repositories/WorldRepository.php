@@ -11,11 +11,12 @@ class WorldRepository
 {
     /**
      * @param string $world Name of the world (in game ID)
-     * @return World The world's win condition, counts and dates
+     * @return World The world's name, win condition, counts and dates
      */
     public function overview(string $world): World
     {
         return World::on('tw2-stats')->select(
+            'name',
             'win_condition', 'win_ammount',
             'tribes', 'players', 'villages',
             'start', 'end'
