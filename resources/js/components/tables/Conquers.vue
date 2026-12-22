@@ -1,30 +1,35 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
+import type { ConquerRow, ConquersByShow, Endpoint, Paged } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'endpoint': String,
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    endpoint: Endpoint;
+    id?: number;
+    name: string;
+}>();
 
 const headers = ref(['#', 'Name', 'Points', 'Old Owner', 'New Owner', 'Old Tribe', 'New Tribe', 'Timestamp']);
 
-function Update(obj)
+function Update(obj: TableState)
 {
     const url = document.location.href;
     const world = extract_world(url);
     const reqobj = {'id': props.id, 'view': 'conquers', 'page': obj['page'], 'items': obj['items'], 'show': obj['show'], 'filter': obj['filter'] };
-    GET(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
+    GET<Paged<ConquerRow> | ConquersByShow>(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
         obj['loading'] = false;
         build_url_params(reqobj);
 
+        const conquers = 'data' in resp ? resp : resp[obj['show']];
+        if(!conquers)
+            return;
 
-        obj['total'] = Math.ceil((props.endpoint === 'village' ? resp['total'] : resp[obj['show']]['total'])/obj['items']);
-        const rows = props.endpoint === 'village' ? resp['data'] : resp[obj['show']]['data'];
+        obj['total'] = Math.ceil(conquers.total/obj['items']);
+        const rows = conquers.data;
         const offset = (obj['page'] - 1) * obj['items']+1;
         rows.forEach((row, index) => {
             const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? `<b>${props.name}</b>` : `<a href="/${world}/player?id=${row['prevpid']}">${row['old owner']}</a>`);

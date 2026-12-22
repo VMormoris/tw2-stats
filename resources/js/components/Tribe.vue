@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import Breadcrumb from './navigation/Breadcrumb.vue';
 import Tabs from './navigation/Tabs.vue';
@@ -9,22 +9,20 @@ import ConquerStats from './inspection/ConquerStats.vue';
 import Members from './tables/Members.vue';
 import MemberChanges from './tables/MemberChanges.vue';
 import { get_params } from '@/lib/query';
+import type { View } from '@/types/api';
 
-const props = defineProps({
-    'name': String
-});
+const props = defineProps<{
+    name: string;
+}>();
 
-const id = ref(0);
-const view = ref('');
-const show = ref('all');
+const id = ref<number | undefined>(0);
+const view = ref<View>();
 
 onMounted(() => {
     const paramstr = document.location.search;
     const params = get_params(paramstr);
-    id.value = params['id'];
-    view.value = params.hasOwnProperty('view') ? params['view'] : 'overview';
-    if(params.hasOwnProperty('show'))
-        show.value = params['show'];
+    id.value = params.id;
+    view.value = params.view ?? 'overview';
 });
 </script>
 

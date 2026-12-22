@@ -1,16 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import TableComponent from '../../tables/templates/TableComponent.vue';
 import { PieChart } from '../../../charts';
+import type { ChartData, ChartOptions } from 'chart.js';
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    'subtitle': String,
-    'headers': Array,
-    'rows': Array,
-    'graphData': Object,
-    'loading': Boolean
-});
-const options = ref({ 'responsive': true, 'plugins': { 'legend': { 'position': 'top' } } });
+const props = defineProps<{
+    subtitle: string;
+    headers: string[];
+    rows: Row[];
+    graphData: ChartData<'pie', number[], string>;
+    loading: boolean;
+}>();
+const options = ref<ChartOptions<'pie'>>({ 'responsive': true, 'plugins': { 'legend': { 'position': 'top' } } });
 </script>
 
 <template>

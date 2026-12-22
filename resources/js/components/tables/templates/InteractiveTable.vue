@@ -1,23 +1,25 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
 import { get_params } from '@/lib/query';
+import type { Show } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'headers': Array,
-    'hasSearchbar': { 'type': Boolean, 'default': true },
-    'hasShow': { 'type': Boolean, 'default': false },
-    'hasInternals': { 'type': Boolean, 'default': false },
-    'hasDetails': { 'type': Boolean, 'default': false },
-    'isHistory': { 'type': Boolean, 'default': false },
-    'searchBarHint': { 'type': String, 'default': '' }
-});
+const props = withDefaults(defineProps<{
+    headers: string[];
+    hasSearchbar?: boolean;
+    hasShow?: boolean;
+    hasInternals?: boolean;
+    hasDetails?: boolean;
+    isHistory?: boolean;
+    searchBarHint?: string;
+}>(), { hasSearchbar: true, searchBarHint: '' });
 
-const emit = defineEmits(['update']);
+const emit = defineEmits<{ update: [state: TableState] }>();
 
-const data = ref({
+const data = ref<TableState>({
     'page': 1,
     'items': 12,
     'filter': '',
@@ -27,7 +29,7 @@ const data = ref({
     'loading': true
 });
 
-let clockHandle = null;
+let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
 function TriggerUpdate()
 {
@@ -36,7 +38,7 @@ function TriggerUpdate()
     emit('update', data.value);
 }
 
-function onItemsChange(newitems)
+function onItemsChange(newitems: number)
 {
     if(newitems != data.value['items'])
     {
@@ -47,7 +49,7 @@ function onItemsChange(newitems)
     }
 }
 
-function onShowChange(newshow)
+function onShowChange(newshow: Show)
 {
     if(newshow != data.value['show'])
     {
@@ -57,9 +59,9 @@ function onShowChange(newshow)
     }
 }
 
-function onFilterChange(event)
+function onFilterChange(event: Event)
 {
-    const str = event.target.value.toLowerCase();
+    const str = (event.target as HTMLInputElement).value.toLowerCase();
     if(str != data.value['filter'])
     {
         data.value['filter'] = str;
@@ -69,7 +71,7 @@ function onFilterChange(event)
     }
 }
 
-function onPageChange(newpage)
+function onPageChange(newpage: number)
 {
     if(newpage != data.value['page'])
     {
@@ -82,14 +84,14 @@ onMounted(() => {
     //Check arguments and set the apropriate value if needed it
     const paramstr = document.location.search;
     const params = get_params(paramstr);
-    if(params.hasOwnProperty('page'))
-        data.value['page'] = params['page'];
-    if(params.hasOwnProperty('items'))
-        data.value['items'] = params['items'];
-    if(params.hasOwnProperty('filter'))
-        data.value['filter'] = params['filter'];
-    if(params.hasOwnProperty('show'))
-        data.value['show'] = params['show'];
+    if(params.page !== undefined)
+        data.value['page'] = params.page;
+    if(params.items !== undefined)
+        data.value['items'] = params.items;
+    if(params.filter !== undefined)
+        data.value['filter'] = params.filter;
+    if(params.show !== undefined)
+        data.value['show'] = params.show;
 
     TriggerUpdate();
 });
@@ -104,16 +106,16 @@ onMounted(() => {
             </div>
             <div class="col" v-if="props.hasShow">
                 <div class="text-center">
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="all" autocomplete="off" @click="onShowChange('all')" :checked="data.show==='all' ? 'true' : null">
+                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="all" autocomplete="off" @click="onShowChange('all')" :checked="data.show==='all'">
                     <label class="btn btn-outline-primary cnqrs-type" for="all">all</label>
 
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="gains" autocomplete="off" @click="onShowChange('gains')" :checked="data.show==='gains' ? 'true' : null">
+                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="gains" autocomplete="off" @click="onShowChange('gains')" :checked="data.show==='gains'">
                     <label class="btn btn-outline-success cnqrs-type ml-2" for="gains">gains</label>
 
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="losses" autocomplete="off" @click="onShowChange('losses')" :checked="data.show==='losses' ? 'true' : null">
+                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="losses" autocomplete="off" @click="onShowChange('losses')" :checked="data.show==='losses'">
                     <label class="btn btn-outline-danger cnqrs-type ml-2" for="losses">losses</label>
 
-                    <input v-if="props.hasInternals" type="radio" class="btn-check conquers-type" name="conquers-type" id="internals" autocomplete="off" @click="onShowChange('internals')" :checked="data.show==='internals' ? 'true' : null">
+                    <input v-if="props.hasInternals" type="radio" class="btn-check conquers-type" name="conquers-type" id="internals" autocomplete="off" @click="onShowChange('internals')" :checked="data.show==='internals'">
                     <label v-if="props.hasInternals" class="btn btn-outline-warning big-cnqrs-type ml-2" for="internals">internals</label>
                 </div>
             </div>

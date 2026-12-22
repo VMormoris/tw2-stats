@@ -1,12 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import TableComponent from './templates/TableComponent.vue';
 import { GET } from '@/lib/api';
 import { extract_world } from '@/lib/query';
+import type { LatestConquers } from '@/types/api';
+import type { Row } from '@/types/table';
 
 const world = ref('');
 const link = ref('');
-const rows = ref([]);
+const rows = ref<Row[]>([]);
 const headers = ref(['#', 'Name', 'Old Owner', 'New owner', 'Old Tribe', 'New Tribe', 'Timestamp']);
 const loading = ref(true);
 
@@ -14,7 +16,7 @@ onMounted(() => {
     const url = document.location.href;
     world.value = extract_world(url);
     link.value = `/${world.value}/villages`;
-    GET(`/api/${world.value}`, {'view': 'villages'}, (resp) => {
+    GET<LatestConquers>(`/api/${world.value}`, {'view': 'villages'}, (resp) => {
         loading.value = false;
         resp['top5'].forEach((row, index) => {
             //Setup local variables

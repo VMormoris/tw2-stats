@@ -1,19 +1,21 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
+import type { MemberChangeRow, Paged } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    id?: number;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref(['#', 'Name', 'Action', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points', 'Timestamp']);
 
-function Update(obj)
+function Update(obj: TableState)
 {
     const joined = '<b><a class="text-success">joined</a></b>';
     const left = '<b><a class="text-danger">left</a></b>';
@@ -22,7 +24,7 @@ function Update(obj)
     const world = extract_world(url);
 
     const reqobj = { 'id': props.id, 'view': 'changes', 'page': obj['page'], 'items': obj['items'] };
-    GET(`/api/${world}/tribe`, reqobj, (resp) => {
+    GET<Paged<MemberChangeRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
         build_url_params(reqobj);
 

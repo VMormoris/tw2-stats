@@ -16,5 +16,5 @@
 <div id="app">
     <village name="{{ $name }}"></village>
 </div>
-@vite('resources/js/app.js')
+@vite('resources/js/app.ts')
 @endsection

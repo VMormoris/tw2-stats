@@ -4,23 +4,24 @@ Component for creating a row using a JavaScript object.
 
     * Use property 'num' as the first property to indicate the number of row (we will be using th)
 -->
-<script setup>
+<script setup lang="ts">
 
 import { ref, onMounted } from 'vue';
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    row: Object//Object to display it's properties as rows
-});
+const props = defineProps<{
+    row: Row;//Object to display it's properties as rows
+}>();
 
 const hflag = ref('num' in props.row);//Flag for whether header exists
-const header = ref(hflag ? props.row['num'] : '');
-const data = ref({});
+const header = ref(props.row['num']);
+const data = ref<Row>({});
 
 onMounted(() => {
-    for(const prop in props.row)
+    for(const [prop, value] of Object.entries(props.row))
     {
         if(prop === 'num') continue;
-        data.value[prop] = props.row[prop];
+        data.value[prop] = value;
     }
 });
 

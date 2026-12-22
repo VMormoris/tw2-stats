@@ -1,59 +1,49 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
+import type { Compared, MemberRow } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    id?: number;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref(['#', 'Name', 'Points', 'Villages', 'OBP', 'DBP', 'TBP', 'Rank', 'Victory Points']);
 
-function Update(obj)
+function Update(obj: TableState)
 {
     const nochange = ' <a class="text-warning no-u"><span></span></a>';
     const increase = ' <a class="text-success no-u">&uarr;</a>';
     const decrease = ' <a class="text-danger no-u">&darr;</a>';
     //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old, current, onIncrease, onDecrease) => old == null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
+    const getChangeIndicator = (old: number | null | undefined, current: number, onIncrease: string, onDecrease: string) => old == null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
     const url = document.location.href;
     const world = extract_world(url);
 
     const reqobj = { 'id': props.id, 'view': 'members', 'page': obj['page'], 'items': obj['items'], 'filter': obj['filter'] };
-    GET(`/api/${world}/tribe`, reqobj, (resp) => {
+    GET<Compared<MemberRow>>(`/api/${world}/tribe`, reqobj, (resp) => {
         obj['loading'] = false;
         build_url_params(reqobj);
 
         obj['total'] = Math.ceil(resp['total']/obj['items']);
         const rows = resp['data'];
-        const details = resp['details'];
-        details.forEach((item) => {
-            const id = item['id'];
-            delete item.id;
-            rows.forEach((row) => {
-                if(row['id'] === id)
-                {
-                    for(const prop in item)
-                        row[prop] = item[prop];
-                }
-            });
-        });
         
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const villstr = row['villages'] === 0 ? row['villages'] : `<a href="/${world}/player?id=${row['id']}&view=villages">${format(row['villages'])}</a>`;
+            const old = resp.details.find((item) => item.id === row.id);
             const extra = {
-                'rankno': getChangeIndicator(row['oldrank'], row['rankno'], decrease, increase),
-                'points': getChangeIndicator(row['oldpoints'], row['points'], increase, decrease),
-                'villages': getChangeIndicator(row['oldvillages'], row['villages'], increase, decrease),
-                'offbash': getChangeIndicator(row['oldoffbash'], row['offbash'], increase, decrease),
-                'defbash': getChangeIndicator(row['olddefbash'], row['defbash'], increase, decrease),
-                'totalbash': getChangeIndicator(row['oldtotalbash'], row['totalbash'], increase, decrease),
-                'vp': getChangeIndicator(row['oldvp'], row['vp'], increase, decrease),
+                'rankno': getChangeIndicator(old?.oldrank, row['rankno'], decrease, increase),
+                'points': getChangeIndicator(old?.oldpoints, row['points'], increase, decrease),
+                'villages': getChangeIndicator(old?.oldvillages, row['villages'], increase, decrease),
+                'offbash': getChangeIndicator(old?.oldoffbash, row['offbash'], increase, decrease),
+                'defbash': getChangeIndicator(old?.olddefbash, row['defbash'], increase, decrease),
+                'totalbash': getChangeIndicator(old?.oldtotalbash, row['totalbash'], increase, decrease),
+                'vp': getChangeIndicator(old?.oldvp, row['vp'], increase, decrease),
             };
 
             obj['rows'].push({

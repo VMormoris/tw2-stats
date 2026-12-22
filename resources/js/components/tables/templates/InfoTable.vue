@@ -1,9 +1,7 @@
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    'info': Array
-});
+const props = defineProps<{ info: Row[] }>();
 </script>
 
 <template>

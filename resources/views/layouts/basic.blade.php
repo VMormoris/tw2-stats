@@ -22,7 +22,7 @@
         <!-- Core theme CSS -->
         <link href="/css/general.css" rel="stylesheet"/>
         <!-- Bootstrap and Fork Awesome -->
-        @vite('resources/js/layout.js')
+        @vite('resources/js/layout.ts')
     </head>
     <body>
         <!-- Responsive navbar-->

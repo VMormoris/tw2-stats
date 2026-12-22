@@ -1,20 +1,39 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
-import { ScatterChart, BarChart } from '../../charts';
+import { ScatterChart, BarChart, type Point } from '../../charts';
+import type { ChartData, ChartOptions } from 'chart.js';
 import { GET } from '@/lib/api';
 import { asString, createDateLabel, format } from '@/lib/format';
 import { extract_world } from '@/lib/query';
+import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
+import type { Row } from '@/types/table';
 
-const props = defineProps({
-    'endpoint': String,
-    'name': String,
-    'id': Number
-});
+interface Graphs
+{
+    points: ChartData<'scatter', Point[]>;
+    rank: ChartData<'scatter', Point[]>;
+    bash: ChartData<'scatter', Point[]>;
+    villages: ChartData<'bar', Point[], number>;
+}
 
-const info = ref([]);
+interface GraphsOptions
+{
+    points: ChartOptions<'scatter'>;
+    rank?: ChartOptions<'scatter'>;
+    bash: ChartOptions<'scatter'>;
+    villages: ChartOptions<'bar'>;
+}
+
+const props = defineProps<{
+    endpoint: Endpoint;
+    name: string;
+    id?: number;
+}>();
+
+const info = ref<Row[]>([]);
 const loading = ref(true);
-const graphsData = ref({
+const graphsData = ref<Graphs>({
     'points': { 'datasets': [{ 'label': 'Points', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'fill': true, 'showLine': true, 'pointRadius': 0, 'data': [] }] },
     'rank': { 'datasets': [{ 'label': 'Rank', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'showLine': true, 'pointRadius': 0, 'data': [] }] },
     'bash': {
@@ -33,49 +52,56 @@ const graphsData = ref({
         ]
     }
 });
-const options = ref({
-    'points': {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(parseInt(val)) : '';}}}}},
-    'bash': {scales:{x:{ticks:{callback: function(val, index) { return index % 3 === 0 ? createDateLabel(parseInt(val)) : ''; }}}}, plugins:{tooltip:{callbacks:{label: function(ctx){const label = ctx.dataset.label || ''; return label + ': ' + format(ctx.parsed.y) + ' at ' + asString(ctx.parsed.x);}}}}},
-    'villages': {scales:{x:{ticks:{callback: function(val, index) { return createDateLabel(this.getLabelForValue(val)); }}}, y:{ suggestedMin: -3, suggestedMax: 3 }},plugins:{tooltip:{callbacks:{title: function(ctx) { return ctx[0].dataset.label; },label: function(ctx){const timestamp = parseInt(ctx.label);return (ctx.parsed.y == 0.05 ? 0 : format(ctx.parsed.y)) + ' villages at ' + asString(timestamp);}}}}},
-    'rank': null
+const options = ref<GraphsOptions>({
+    'points': {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}}},
+    'bash': {scales:{x:{ticks:{callback: function(val, index) { return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : ''; }}}}, plugins:{tooltip:{callbacks:{label: function(ctx){const label = ctx.dataset.label || ''; return label + ': ' + format(ctx.parsed.y ?? 0) + ' at ' + asString(ctx.parsed.x ?? 0);}}}}},
+    'villages': {scales:{x:{ticks:{callback: function(val, index) { return createDateLabel(Number(this.getLabelForValue(Number(val)))); }}}, y:{ suggestedMin: -3, suggestedMax: 3 }},plugins:{tooltip:{callbacks:{title: function(ctx) { return ctx[0]?.dataset.label; },label: function(ctx){const timestamp = parseInt(ctx.label);return (ctx.parsed.y == 0.05 ? 0 : format(ctx.parsed.y ?? 0)) + ' villages at ' + asString(timestamp);}}}}}
 });
 
 onMounted(() => {
-    const url = document.location.href;
-    const world = extract_world(url);
-
+    const world = extract_world(document.location.href);
+    const url = `/api/${world}/${props.endpoint}`;
     const reqobj = { 'id': props.id };
-    GET(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
-        loading.value = false;
-        if(props.endpoint === 'tribe')
-            TribeInfo(resp['details']);
-        else if(props.endpoint === 'player')
-            PlayerInfo(resp['details']);
-        else
-            VillageInfo(resp['details']);
+    if(props.endpoint === 'tribe')
+        GET<TribeOverview>(url, reqobj, (resp) => {
+            loading.value = false;
+            TribeInfo(resp.details);
+            if(resp.details.vp !== null)//Tribe 0, which has no history
+                UpdateGraphs(resp.graphs_data);
+        });
+    else if(props.endpoint === 'player')
+        GET<PlayerOverview>(url, reqobj, (resp) => {
+            loading.value = false;
+            PlayerInfo(resp.details);
+            UpdateGraphs(resp.graphs_data);
+        });
+    else
+        GET<VillageOverview>(url, reqobj, (resp) => {
+            loading.value = false;
+            VillageInfo(resp.details);
+            setData('points', [resp.graphs_data.map((obj) => ({ 'x': new Date(obj['timestamp']).getTime(), 'y': obj['points'] }))]);
+        });
 
-        const gd = resp['graphs_data'];
-        if(props.endpoint === 'village')
-        {
-            const datapoints = []; 
-            gd.forEach((obj) => {
-                const timestamp = new Date(obj['timestamp']).getTime();
-                datapoints.push({ 'x': timestamp, 'y': obj['points'] });
-            });
-            graphsData.value['points']['datasets'][0]['data'] = datapoints;
-            return;
-        }
+    /** Sets the data of a graph's datasets, in their order */
+    function setData(graph: keyof Graphs, data: Point[][])
+    {
+        graphsData.value[graph].datasets.forEach((dataset, index) => { dataset.data = data[index] ?? []; });
+    }
 
+    function UpdateGraphs(gd: GraphsData)
+    {
+        const points: Point[] = [], rank: Point[] = [];
+        const offensive: Point[] = [], defensive: Point[] = [], total: Point[] = [];
         const prevbash = { 'obp': 0, 'dbp': 0, 'tbp': 0 };
         gd['general'].forEach((obj, index) => {
             const timestamp = new Date(obj['timestamp']).getTime();
-            graphsData.value['points']['datasets'][0]['data'].push({ 'x': timestamp, 'y': obj['points'] });
-            graphsData.value['rank']['datasets'][0]['data'].push({ 'x': timestamp, 'y': obj['rankno'] });
+            points.push({ 'x': timestamp, 'y': obj['points'] });
+            rank.push({ 'x': timestamp, 'y': obj['rankno'] });
             if(index > 0)
             {
-                graphsData.value['bash']['datasets'][0]['data'].push({ 'x': timestamp, 'y': obj['offbash'] - prevbash['obp'] });
-                graphsData.value['bash']['datasets'][1]['data'].push({ 'x': timestamp, 'y': obj['defbash'] - prevbash['dbp'] });
-                graphsData.value['bash']['datasets'][2]['data'].push({ 'x': timestamp, 'y': obj['totalbash'] - prevbash['tbp'] });
+                offensive.push({ 'x': timestamp, 'y': obj['offbash'] - prevbash['obp'] });
+                defensive.push({ 'x': timestamp, 'y': obj['defbash'] - prevbash['dbp'] });
+                total.push({ 'x': timestamp, 'y': obj['totalbash'] - prevbash['tbp'] });
             }
             else
             {
@@ -84,88 +110,96 @@ onMounted(() => {
                 prevbash['tbp'] = obj['totalbash'];
             }
         });
-        
-        for(let i = 1; i < gd['villages'].length; i++)
-        {
-            const now = gd['villages'][i]['villages'];
-            const yesterday = gd['villages'][i-1]['villages'];
-            const timestamp = new Date(gd['villages'][i]['timestamp']).getTime();
-            graphsData.value['villages']['labels'].push(timestamp);
+
+        const labels: number[] = [];
+        const same: Point[] = [], gained: Point[] = [], lost: Point[] = [];
+        gd['villages'].forEach((obj, index) => {
+            const previous = gd['villages'][index-1];
+            if(!previous)
+                return;
+            const now = obj['villages'];
+            const yesterday = previous['villages'];
+            const timestamp = new Date(obj['timestamp']).getTime();
+            labels.push(timestamp);
             if(now === yesterday)
-                graphsData.value['villages']['datasets'][0]['data'].push({ 'x': timestamp, 'y': 0.05 });
+                same.push({ 'x': timestamp, 'y': 0.05 });
             else if(now > yesterday)
-                graphsData.value['villages']['datasets'][1]['data'].push({ 'x': timestamp, 'y': now - yesterday});
+                gained.push({ 'x': timestamp, 'y': now - yesterday});
             else
-                graphsData.value['villages']['datasets'][2]['data'].push({ 'x': timestamp, 'y': now - yesterday});
-        }
+                lost.push({ 'x': timestamp, 'y': now - yesterday});
+        });
 
-        {//Ranking graph options
-            const datapoints = [];
-            graphsData.value['rank']['datasets'][0]['data'].forEach((obj) => { datapoints.push(obj['y']); });
-            const min = Math.max(Math.min(...datapoints) - 3, 1);
-            const max = Math.max(Math.max(...datapoints) + 2, 5);
-            options.value['rank'] = {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(parseInt(val)) : '';}}}, y:{ reverse: true, suggestedMin: min, suggestedMax: max, ticks:{ stepSize: 1 } }}};
-        }
+        setData('points', [points]);
+        setData('rank', [rank]);
+        setData('bash', [offensive, defensive, total]);
+        setData('villages', [same, gained, lost]);
+        graphsData.value.villages.labels = labels;
 
-        
+        //Ranking graph options
+        const ranks = rank.map((point) => point.y);
+        const min = Math.max(Math.min(...ranks) - 3, 1);
+        const max = Math.max(Math.max(...ranks) + 2, 5);
+        options.value['rank'] = {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, suggestedMin: min, suggestedMax: max, ticks:{ stepSize: 1 } }}};
+    }
 
-        function TribeInfo(details)
-        {
-            const all = details['conquers']['gains'] + details['conquers']['losses'] - details['conquers']['internals'];
-            const conquersendpoint = `/${world}/tribe?id=${props.id}&view=conquers`
-            const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>) Internally: <a href="${conquersendpoint}&show=internals">${details['conquers']['internals']}</a>`;
-            const members = details['members'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=members">${details['members']}</a>`;
-            const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=changes">${details['tchanges']}</a>`;
-            info.value.push({ 'Rank': details['rankno'] });
-            info.value.push({ 'Name': details['name'] });
-            info.value.push({ 'Points': format(details['points']) });
-            info.value.push({ 'Members': members });
-            info.value.push({ 'Average Points per Member': details['members'] === 0 ? 'N/A' : format(parseInt(details['points']/details['members'])) });
-            info.value.push({ 'Villages': format(details['villages']) });
-            info.value.push({ 'Average Points per Village': details['villages'] === 0 ? 'N/A' : format(parseInt(details['points']/details['villages'])) });
-            info.value.push({ 'Member Changes': changes });
-            info.value.push({ 'Conquers': conquers });
-            info.value.push({ 'OBP': format(details['offbash']) });
-            info.value.push({ 'DBP': format(details['defbash']) });
-            info.value.push({ 'TBP': format(details['totalbash']) });
+    function TribeInfo(details: TribeOverview['details'])
+    {
+        const all = details['conquers']['gains'] + details['conquers']['losses'] - details['conquers']['internals'];
+        const conquersendpoint = `/${world}/tribe?id=${props.id}&view=conquers`
+        const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>) Internally: <a href="${conquersendpoint}&show=internals">${details['conquers']['internals']}</a>`;
+        const members = details['members'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=members">${details['members']}</a>`;
+        const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/tribe?id=${props.id}&view=changes">${details['tchanges']}</a>`;
+        info.value.push({ 'Rank': details['rankno'] });
+        info.value.push({ 'Name': details['name'] });
+        info.value.push({ 'Points': format(details['points']) });
+        info.value.push({ 'Members': members });
+        info.value.push({ 'Average Points per Member': details['members'] === 0 ? 'N/A' : format(Math.trunc(details['points']/details['members'])) });
+        info.value.push({ 'Villages': format(details['villages']) });
+        info.value.push({ 'Average Points per Village': details['villages'] === 0 ? 'N/A' : format(Math.trunc(details['points']/details['villages'])) });
+        info.value.push({ 'Member Changes': changes });
+        info.value.push({ 'Conquers': conquers });
+        info.value.push({ 'OBP': format(details['offbash']) });
+        info.value.push({ 'DBP': format(details['defbash']) });
+        info.value.push({ 'TBP': format(details['totalbash']) });
+        if(details['vp'] !== null)
             info.value.push({ 'Victory Points': format(details['vp']) });
-        }
-        
-        function PlayerInfo(details)
-        {
-            const all = details['conquers']['gains'] + details['conquers']['losses'];
-            const conquersendpoint = `/${world}/player?id=${props.id}&view=conquers`
-            const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>)`;
-            const tribe = details['tid'] === 0 ? details['tname'] : `<a href="/${world}/tribe?id=${details['tid']}">${details['tname']}</a>`;
-            const villages = details['villages'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=villages">${details['villages']}</a>`;
-            const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=changes">${details['tchanges']}</a>`;
-            info.value.push({ 'Rank': details['rankno'] });
-            info.value.push({ 'Name': details['name'] });
-            info.value.push({ 'Tribe': tribe });
-            info.value.push({ 'Points': format(details['points']) });
-            info.value.push({ 'Villages': villages });
-            info.value.push({ 'Average Points per Village': details['villages'] === 0 ? 'N/A' : format(parseInt(details['points']/details['villages'])) });
-            info.value.push({ 'Tribe Changes': changes });
-            info.value.push({ 'Conquers': conquers });
-            info.value.push({ 'OBP': format(details['offbash']) });
-            info.value.push({ 'DBP': format(details['defbash']) });
-            info.value.push({ 'TBP': format(details['totalbash']) });
-            info.value.push({ 'Victory Points': format(details['vp']) });
-        }
+    }
 
-        function VillageInfo(details)
-        {
-            const conquers = details['conquers'] === 0 ? '0' : `<a href="/${world}/village?id=${props.id}&view=conquers">${format(details['conquers'])}</a>`;
-            info.value.push({ 'ID': details['id'] });
-            info.value.push({ 'Name': details['name']});
-            info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
-            info.value.push({ 'Owner': `<a href="/${world}/player?id=${details['pid']}">${details['owner']}</a>` });
-            info.value.push({ 'Points': format(details['points']) });
-            info.value.push({ 'Conquers': conquers });
-            info.value.push({ 'Province': details['provname'] });
-        }
-    });
+    function PlayerInfo(details: PlayerOverview['details'])
+    {
+        const all = details['conquers']['gains'] + details['conquers']['losses'];
+        const conquersendpoint = `/${world}/player?id=${props.id}&view=conquers`
+        const conquers = `<a href="${conquersendpoint}">${all}</a>(<a href="${conquersendpoint}&show=gains">+${details['conquers']['gains']}</a>,<a href="${conquersendpoint}&show=losses">-${details['conquers']['losses']}</a>)`;
+        const tribe = details['tid'] === 0 ? details['tname'] : `<a href="/${world}/tribe?id=${details['tid']}">${details['tname']}</a>`;
+        const villages = details['villages'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=villages">${details['villages']}</a>`;
+        const changes = details['tchanges'] === 0 ? 0 : `<a href="/${world}/player?id=${props.id}&view=changes">${details['tchanges']}</a>`;
+        info.value.push({ 'Rank': details['rankno'] });
+        info.value.push({ 'Name': details['name'] });
+        info.value.push({ 'Tribe': tribe });
+        info.value.push({ 'Points': format(details['points']) });
+        info.value.push({ 'Villages': villages });
+        info.value.push({ 'Average Points per Village': details['villages'] === 0 ? 'N/A' : format(Math.trunc(details['points']/details['villages'])) });
+        info.value.push({ 'Tribe Changes': changes });
+        info.value.push({ 'Conquers': conquers });
+        info.value.push({ 'OBP': format(details['offbash']) });
+        info.value.push({ 'DBP': format(details['defbash']) });
+        info.value.push({ 'TBP': format(details['totalbash']) });
+        info.value.push({ 'Victory Points': format(details['vp']) });
+    }
+
+    function VillageInfo(details: VillageOverview['details'])
+    {
+        const conquers = details['conquers'] === 0 ? '0' : `<a href="/${world}/village?id=${props.id}&view=conquers">${format(details['conquers'])}</a>`;
+        info.value.push({ 'ID': details['id'] });
+        info.value.push({ 'Name': details['name']});
+        info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
+        info.value.push({ 'Owner': `<a href="/${world}/player?id=${details['pid']}">${details['owner']}</a>` });
+        info.value.push({ 'Points': format(details['points']) });
+        info.value.push({ 'Conquers': conquers });
+        info.value.push({ 'Province': details['provname'] });
+    }
 });
+
 </script>
 
 <template>

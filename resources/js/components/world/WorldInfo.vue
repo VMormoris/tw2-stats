@@ -1,18 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
 import { GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { globals } from '@/lib/globals';
 import { extract_world } from '@/lib/query';
+import type { WorldOverview } from '@/types/api';
+import type { Row } from '@/types/table';
 
-const info = ref([]);
+const info = ref<Row[]>([]);
 
 onMounted(()=>{
   const url = document.location.href;
   const world = extract_world(url);
 
-  GET(`/api/${world}`, {}, (resp) => {
+  GET<WorldOverview>(`/api/${world}`, {}, (resp) => {
     //Setup local variables
     const obj = resp['world'];
     const wcond = obj['win_condition'] === 'Domination' ? '' + obj['win_ammount'] + '% Domination' : '' + format(obj['win_ammount']) + ' VP';

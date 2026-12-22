@@ -1,15 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { build_url_params, extract_world } from '@/lib/query';
+import type { Endpoint, Paged, PlayerHistoryRow, TribeHistoryRow, VillageHistoryRow } from '@/types/api';
+import type { TableState } from '@/types/table';
 
-const props = defineProps({
-    'endpoint': String,
-    'id': Number,
-    'name': String
-});
+const props = defineProps<{
+    endpoint: Endpoint;
+    id?: number;
+    name: string;
+}>();
 
 //Constant(s)
 const headers = ref({
@@ -18,12 +20,20 @@ const headers = ref({
     'village': ['#', 'Name', 'Owner', 'Points', 'Timestamp']
 });
 
-function Update(obj)
+function Update(obj: TableState)
 {
-    const url = document.location.href;
-    const world = extract_world(url);
-    const reqobj = { 'id': props['id'], 'view': 'history', 'page': obj['page'], 'items': obj['items'] };
-    GET(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
+    const world = extract_world(document.location.href);
+    const reqobj = { 'id': props.id, 'view': 'history', 'page': obj['page'], 'items': obj['items'] };
+    const url = `/api/${world}/${props.endpoint}`;
+    if(props.endpoint === 'tribe')
+        GET<Paged<TribeHistoryRow>>(url, reqobj, (resp) => { Loaded(resp, UpdateTribe); });
+    else if(props.endpoint === 'player')
+        GET<Paged<PlayerHistoryRow>>(url, reqobj, (resp) => { Loaded(resp, UpdatePlayer); });
+    else
+        GET<Paged<VillageHistoryRow>>(url, reqobj, (resp) => { Loaded(resp, UpdateVillage); });
+
+    function Loaded<T>(resp: Paged<T>, update: (row: T, nextrow: T | undefined, num: number) => void)
+    {
         obj['loading'] = false;
         build_url_params(reqobj);
 
@@ -31,89 +41,81 @@ function Update(obj)
         const rows = resp['data'];
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         //The API returns one extra (older) row, which is only used for calculating the differences
-        const shown = Math.min(rows.length, obj['items']);
-        for(let i = 0; i < shown; i++)
-        {
-            const row = rows[i];
+        rows.slice(0, obj['items']).forEach((row, i) => {
             const nextrow = rows[i+1];//Undefined for the oldest record, which has nothing to compare with
-            if(props['endpoint'] === 'tribe')
-                UpdateTribe(row, nextrow, offset+i);
-            else if(props['endpoint'] === 'player')
-                UpdatePlayer(row, nextrow, offset+i);
-            else if(props['endpoint'] === 'village')
-                UpdateVillage(row, nextrow, offset+i);
-        }
+            update(row, nextrow, offset+i);
+        });
+    }
 
-        function UpdateTribe(row, nextrow, num)
-        {
-            const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-            const memberstr = `<a>${format(row['members'])}</a>${change(row, nextrow, 'members')}`;
-            const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
-            const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
-            const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
-            const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
-            const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
+    function UpdateTribe(row: TribeHistoryRow, nextrow: TribeHistoryRow | undefined, num: number)
+    {
+        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
+        const memberstr = `<a>${format(row['members'])}</a>${change(row, nextrow, 'members')}`;
+        const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
+        const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
+        const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
+        const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
+        const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
 
-            obj['rows'].push({
-                'num': num,
-                'points': pointstr,
-                'members': memberstr,
-                'villages': villstr,
-                'offbash': offbashstr,
-                'defbash': defbashstr,
-                'totalbash': totalbashstr,
-                'rankno': format(row['rankno']),
-                'vp': vpstr,
-                'timestamp': row.timestamp
-            });
-        }
+        obj['rows'].push({
+            'num': num,
+            'points': pointstr,
+            'members': memberstr,
+            'villages': villstr,
+            'offbash': offbashstr,
+            'defbash': defbashstr,
+            'totalbash': totalbashstr,
+            'rankno': format(row['rankno']),
+            'vp': vpstr,
+            'timestamp': row.timestamp
+        });
+    }
 
-        function UpdatePlayer(row, nextrow, num)
-        {
-            const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-            const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
-            const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
-            const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
-            const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
-            const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
-            const tribestr = row['tid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['tid']}">${row['new tribe']}</a>`;
+    function UpdatePlayer(row: PlayerHistoryRow, nextrow: PlayerHistoryRow | undefined, num: number)
+    {
+        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
+        const villstr = `<a>${format(row['villages'])}</a>${change(row, nextrow, 'villages')}`;
+        const offbashstr = `<a>${format(row['offbash'])}</a>${change(row, nextrow, 'offbash')}`;
+        const defbashstr = `<a>${format(row['defbash'])}</a>${change(row, nextrow, 'defbash')}`;
+        const totalbashstr = `<a>${format(row['totalbash'])}</a>${change(row, nextrow, 'totalbash')}`;
+        const vpstr = `<a>${format(row['vp'])}</a>${change(row, nextrow, 'vp')}`;
+        const tribestr = row['tid'] === 0 ? row['new tribe'] : `<a href="/${world}/tribe?id=${row['tid']}">${row['new tribe']}</a>`;
 
-            obj['rows'].push({
-                'num': num,
-                'tribe': tribestr,
-                'points': pointstr,
-                'villages': villstr,
-                'offbash': offbashstr,
-                'defbash': defbashstr,
-                'totalbash': totalbashstr,
-                'rankno': format(row['rankno']),
-                'vp': vpstr,
-                'timestamp': row.timestamp
-            });
-        }
+        obj['rows'].push({
+            'num': num,
+            'tribe': tribestr,
+            'points': pointstr,
+            'villages': villstr,
+            'offbash': offbashstr,
+            'defbash': defbashstr,
+            'totalbash': totalbashstr,
+            'rankno': format(row['rankno']),
+            'vp': vpstr,
+            'timestamp': row.timestamp
+        });
+    }
 
-        function UpdateVillage(row, nextrow, num)
-        {
-            const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
-            const owner = row['pid'] === 0 ? row['owner'] : `<a href="/${world}/player?id=${row['pid']}">${row['owner']}</a>`;
-            
-            obj['rows'].push({
-                'num': num,
-                'name': `${row['name']} (${row['x']}|${row['y']})`,
-                'owmer': owner,
-                'points': pointstr,
-                'timestamp': row.timestamp
-            });
-        }
-    });
+    function UpdateVillage(row: VillageHistoryRow, nextrow: VillageHistoryRow | undefined, num: number)
+    {
+        const pointstr = `<a>${format(row['points'])}</a>${change(row, nextrow, 'points')}`;
+        const owner = row['pid'] === 0 ? row['owner'] : `<a href="/${world}/player?id=${row['pid']}">${row['owner']}</a>`;
+        
+        obj['rows'].push({
+            'num': num,
+            'name': `${row['name']} (${row['x']}|${row['y']})`,
+            'owmer': owner,
+            'points': pointstr,
+            'timestamp': row.timestamp
+        });
+    }
 }
 
-function change(row, nextrow, key)
+function change<K extends string>(row: Record<K, number>, nextrow: Record<K, number> | undefined, key: K)
 {
     return nextrow ? pretify(row[key] - nextrow[key]) : '';
 }
 
-function pretify(offset)
+function pretify(offset: number)
 {
     let style = 'text-warning';
     let symbol = '='

@@ -1,26 +1,26 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
+import type { Endpoint, Show, View } from '@/types/api';
 
-const props = defineProps({
-    'endpoint': String,
-    'active': String,
-    'id': Number,
-    'dropDown': String
-});
+const props = defineProps<{
+    endpoint: Endpoint;
+    active?: View;
+    id?: number;
+    dropDown?: Show;
+}>();
 
 const url = ref(`${document.location.pathname}?id=${props.id}`);
-const tabs = ref({
+const tabs = ref<Record<Endpoint, View[]>>({
     'tribe': ['overview', 'history', 'conquers', 'stats', 'members', 'changes'],
     'player': ['overview', 'history', 'conquers', 'stats', 'villages', 'changes'],
     'village': ['overview', 'history', 'conquers']
 });
-const map = ref({
-    '': 'Overview', 'overview': 'Overview',
+const map = ref<Partial<Record<View, string>>>({
+    'overview': 'Overview',
     'history': 'History',
     'conquers': 'Conquers', 'stats': 'Conquer Stats',
     'members': 'Members', 'villages': 'Villages'
 });
-const active = ref('');
 
 onMounted(() => { map.value['changes'] = props.endpoint === 'tribe' ? 'Member Changes' : 'Tribe Changes'; });
 watch(props, (newprops)=> { url.value = `${document.location.pathname}?id=${newprops.id}`; });
@@ -43,7 +43,7 @@ watch(props, (newprops)=> { url.value = `${document.location.pathname}?id=${newp
         </a>
         <a v-else-if="tab==='conquers'" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" :href="`${url}&view=conquers`" role="button" aria-haspopup="true" aria-expanded="false">Conquers</a>
         <a v-else-if="props.active===tab" class="nav-link active" aria-current="page" href="#">{{ map[tab] }}</a>
-        <a v-else class="nav-link" :href="tab==='' || tab==='overview' ? `${url}` : `${url}&view=${tab}`">{{ map[tab] }}</a>
+        <a v-else class="nav-link" :href="tab==='overview' ? `${url}` : `${url}&view=${tab}`">{{ map[tab] }}</a>
         <div v-if="tab==='conquers' && props.endpoint != 'village'" class="dropdown-menu">
             <a class="dropdown-item" :href="props.dropDown === 'all' ? '#' : `${url}&view=conquers`">All</a>
             <a class="dropdown-item" :href="props.dropDown === 'gains' ? '#' : `${url}&view=conquers&show=gains`">Gains</a>

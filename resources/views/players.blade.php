@@ -19,5 +19,5 @@
         <leaderboard :endpoint="'players'" :title="'Players\' Ranking'" :placeholder="'Search Player'"></leaderboard>
     </div>
 </div>
-@vite('resources/js/app.js')
+@vite('resources/js/app.ts')
 @endsection

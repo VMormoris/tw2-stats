@@ -19,5 +19,5 @@
         <leaderboard :endpoint="'villages'" :title="'Latest world\'s conquers'" :placeholder="'Search Village, Player or Tribe'"></leaderboard>
     </div>
 </div>
-@vite('resources/js/app.js')
+@vite('resources/js/app.ts')
 @endsection

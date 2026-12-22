@@ -1,20 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
 
-const props = defineProps({
-    page: Number,
-    total: Number
-});
+const props = defineProps<{
+    page: number;
+    total: number;
+}>();
+defineEmits<{ pageChange: [page: number] }>();
 
-const continues = { 'txt': '...', 'flag': false, 'active': false };
+/** A page's button; the dots in between have no page to go to */
+interface Button { txt: number | '...'; flag: boolean; active: boolean; }
+
+const continues: Button = { 'txt': '...', 'flag': false, 'active': false };
 
 const leftArrow = ref(false);
 const rightArrow = ref(false);
 
-const pages = ref([ continues ]);
+const pages = ref<Button[]>([ continues ]);
 
 onMounted(() => { UpdateComponent(); });
-watch(props, (newprops) => { UpdateComponent(); });
+watch(props, () => { UpdateComponent(); });
 
 function UpdateComponent()
 {
@@ -53,7 +57,7 @@ function UpdateComponent()
             </li>
             <li v-for="page, index in pages" :key="index"
                 :class="page.active ? 'page-item active' : (page.flag ? 'page-item' : 'page-item disabled')">
-                <a class="page-link" @click="$emit('pageChange', page.txt)">
+                <a class="page-link" @click="page.txt !== '...' && $emit('pageChange', page.txt)">
                     {{ page.txt }}
                 </a>
             </li>

@@ -19,5 +19,5 @@
         <leaderboard :endpoint="'tribes'" :title="'Tribes\' Ranking'" :placeholder="'Search Tribe'"></leaderboard>
     </div>
 </div>
-@vite('resources/js/app.js')
+@vite('resources/js/app.ts')
 @endsection
