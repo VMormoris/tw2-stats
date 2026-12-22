@@ -84,8 +84,9 @@ async function look_up(to: RouteLocationNormalized, from?: RouteLocationNormaliz
     if(!to.meta.entity)
         return undefined;
 
-    //Without a valid id the page is about 0, though its requests carry what the visitor typed
-    const id = parseInt(String(get_params(to.fullPath).id)) || 0;
+    //Reads the id like PHP does for the link preview: it's 0 without a number, and 1e2 is 100.
+    //The page's own requests carry what the visitor typed
+    const id = Math.trunc(parseFloat(String(get_params(to.fullPath).id))) || 0;
     const entity = `${url}/${to.meta.entity}?id=${id}`;
     //The tabs of an entity share its name
     if(from?.meta.answer?.url === entity && from.meta.answer.name !== undefined)
@@ -111,7 +112,10 @@ router.afterEach((to, from, failure) => {
         return;
     }
     if(isNavigationFailure(failure, NavigationFailureType.duplicated))
+    {
+        next = undefined;//The visitor stays, wherever they were going
         reload();
+    }
     if(failure)
         return;
 
