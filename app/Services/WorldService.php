@@ -49,9 +49,9 @@ class WorldService
     {
         //Top 5 tribes
         $best5 = $this->tribes->top5($world);
-        //History data for graphs: the rank at every hour of the past 7 days of the tribes
-        //ranked 5 or better now
-        $history = $this->tribes->top5RankHistory($world, now()->subDays(7));
+        //History data for graphs: the rank at every hour of the 7 days before the
+        //world's last update of the tribes ranked 5 or better now
+        $history = $this->tribes->top5RankHistory($world, $this->worlds->lastUpdate($world)->subDays(7));
 
         return array(
             'top5' => $best5,
@@ -68,7 +68,7 @@ class WorldService
     public function players(string $world): array
     {
         $best5 = $this->players->top5($world);
-        $history = $this->players->top5RankHistory($world, now()->subDays(7));
+        $history = $this->players->top5RankHistory($world, $this->worlds->lastUpdate($world)->subDays(7));
 
         return array(
             'top5' => $best5,

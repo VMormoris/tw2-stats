@@ -95,6 +95,24 @@ class History
     }
 
     /**
+     * Entity's values at the last hours up to the last dump it was in
+     * @param int $id Entity's id
+     * @param array $columns History columns to select
+     * @param int $hours Number of hours
+     * @return Collection Values in chronological order, with the hour as "timestamp"
+     */
+    public function lastHours(int $id, array $columns, int $hours): Collection
+    {
+        // series() over the last $hours full hours up to the last dump's:
+        // generate_series(date_trunc('hour', e.timestamp) - (:hours - 1) * interval '1 hour',
+        //                 e.timestamp, interval '1 hour')
+        // ... ORDER BY timestamp
+        return $this->series([$id], $columns, "date_trunc('hour', e.timestamp) - ? * interval '1 hour'", [$hours - 1], "interval '1 hour'")
+            ->orderBy('timestamp')
+            ->get();
+    }
+
+    /**
      * Entity's values at the last midnights up to the last dump it was in
      * @param int $id Entity's id
      * @param array $columns History columns to select

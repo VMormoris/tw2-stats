@@ -56,8 +56,9 @@ class TribeService
         //AUB = A+B-(A^B)
         $all = $gains + $losses - $internals;
         
-        //History data for graphs: the values at every hour of the past 3 days
-        $history = $this->tribes->hourly($world, $id, now()->subDays(3));
+        //History data for graphs: the values at every hour of the last 3 days, up to
+        //the last dump the tribe was in
+        $history = $this->tribes->hourly($world, $id, 3 * 24);
 
         //The villages at the last 8 midnights
         $villages = $this->tribes->dailyVillages($world, $id);

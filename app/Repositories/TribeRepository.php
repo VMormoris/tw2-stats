@@ -86,19 +86,17 @@ class TribeRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param CarbonInterface $after Start of the period, not included
-     * @return Collection The tribe's points, rank and bash points at every hour after $after,
-     *                    the last held value carried forward up to the last dump the tribe was in
+     * @param int $hours Number of hours
+     * @return Collection The tribe's points, rank and bash points at every hour of the last $hours up to the last
+     *                    dump the tribe was in, the last held value carried forward
      */
-    public function hourly(string $world, int $id, CarbonInterface $after): Collection
+    public function hourly(string $world, int $id, int $hours): Collection
     {
-        return History::tribes($world)->hourly([$id], [
+        return History::tribes($world)->lastHours($id, [
             'points',
             'rankno',
             'offbash', 'defbash', 'totalbash'
-        ], $after)
-            ->orderBy('timestamp')
-            ->get();
+        ], $hours);
     }
 
     /**

@@ -41,6 +41,8 @@ class TribeServiceTest extends ServiceTestCase
 
     public function test_overview_adds_the_member_changes_the_conquers_and_the_graphs(): void
     {
+        // The graphs end at the last dump the tribe was in, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaGrows(self::WORLD);
         $this->betaGrows(self::WORLD);
         $this->membersGrow(self::WORLD);
@@ -55,11 +57,10 @@ class TribeServiceTest extends ServiceTestCase
         // All the conquers counts the one inside Alpha once
         $this->assertSame(['all' => 6, 'losses' => 3, 'gains' => 4, 'internals' => 1], $overview['details']->conquers);
         $this->assertSame(['general', 'villages'], array_keys($overview['graphs_data']));
-        // Hourly from the 8th at 15:00, the first full hour of the past 3 days, to the
-        // last dump on the 11th at 12:00
+        // Hourly for the 3 days up to the last dump, on the 11th at 12:00
         $general = collect($this->arrays($overview['graphs_data']['general']));
-        $this->assertCount(70, $general);
-        $this->assertSame(['2026-01-08 15:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
+        $this->assertCount(72, $general);
+        $this->assertSame(['2026-01-08 13:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
         $this->assertSame(['2026-01-11 12:00:00', 400], [$general->last()['timestamp'], $general->last()['points']]);
         // The midnights since Alpha's first dump
         $this->assertSame([

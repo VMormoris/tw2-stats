@@ -50,10 +50,10 @@ class PlayerService
         $gains = $this->conquers->countGainedByPlayer($world, $id);
         $player['conquers'] = array('losses' => $losses, 'gains' => $gains);
 
-        //Get history data for graphs: the values at every hour of the past 3 days (the
-        //last held value carried forward, up to the last dump the player was in) and,
-        //for the villages, the values at the last 8 midnights
-        $history = $this->players->hourly($world, $id, now()->subDays(3));
+        //Get history data for graphs: the values at every hour of the last 3 days
+        //(the last held value carried forward) and, for the villages, the values at the
+        //last 8 midnights, both up to the last dump the player was in
+        $history = $this->players->hourly($world, $id, 3 * 24);
         $villages = $this->players->dailyVillages($world, $id);
 
         return array(

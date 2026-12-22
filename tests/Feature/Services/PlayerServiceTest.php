@@ -41,9 +41,14 @@ class PlayerServiceTest extends ServiceTestCase
 
     public function test_overview_adds_the_tribe_changes_the_conquers_and_the_graphs(): void
     {
+        // The graphs end at the last dump the player was in, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->annGrows(self::WORLD);
         $this->bobGrows(self::WORLD);
         $this->annTakesFromBobAndLosesToCid(self::WORLD);
+
+        // The world went on after Ann left it
+        Player::factory()->create(['wid' => self::WORLD, 'timestamp' => '2026-02-20 12:00:00']);
 
         $overview = $this->service->overview(self::WORLD, 10);
 
@@ -52,11 +57,10 @@ class PlayerServiceTest extends ServiceTestCase
         $this->assertSame(1, $overview['details']->tchanges);
         $this->assertSame(['losses' => 1, 'gains' => 2], $overview['details']->conquers);
         $this->assertSame(['general', 'villages'], array_keys($overview['graphs_data']));
-        // Hourly from the 8th at 15:00, the first full hour of the past 3 days, to the
-        // last dump on the 11th at 12:00
+        // Hourly for the 3 days up to the last dump, on the 11th at 12:00
         $general = collect($this->arrays($overview['graphs_data']['general']));
-        $this->assertCount(70, $general);
-        $this->assertSame(['2026-01-08 15:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
+        $this->assertCount(72, $general);
+        $this->assertSame(['2026-01-08 13:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
         $this->assertSame(['2026-01-11 12:00:00', 400], [$general->last()['timestamp'], $general->last()['points']]);
         // The midnights since Ann's first dump
         $this->assertSame([

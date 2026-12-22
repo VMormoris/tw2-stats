@@ -2,7 +2,10 @@
 
 namespace App\Repositories;
 
+use App\Models\Player;
 use App\Models\World;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -46,6 +49,16 @@ class WorldRepository
             'start', 'end'
         )->where('wid', '=', $world)
             ->first();
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @return CarbonInterface Time of the world's latest dump, whose tribes, players and villages all
+     *                         carry it, or the current time if the world was never dumped
+     */
+    public function lastUpdate(string $world): CarbonInterface
+    {
+        return Carbon::parse(Player::where('wid', $world)->max('timestamp') ?? now());
     }
 
     /**

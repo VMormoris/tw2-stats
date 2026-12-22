@@ -37,9 +37,9 @@ class VillageService
         
         //Extra information
         $village['conquers'] = $this->conquers->countTakeoversOfVillage($world, $id);
-        //History data for the graph: the village's points at every hour of the past 3 days,
-        //the last held value carried forward up to the last dump the village was in
-        $history = $this->villages->hourly($world, $id, now()->subDays(3));
+        //History data for the graph: the village's points at every hour of the last 3 days
+        //up to the last dump the village was in, the last held value carried forward
+        $history = $this->villages->hourly($world, $id, 3 * 24);
         
         return array('details' => $village, 'graphs_data' => $history);
     }

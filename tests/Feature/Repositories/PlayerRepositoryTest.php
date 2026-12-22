@@ -162,7 +162,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
     {
         $this->annGrows(self::WORLD);
 
-        $points = $this->repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'));
+        $points = $this->repository->hourly(self::WORLD, 10, 3);
 
         // 12:00 and 13:00 repeat the row of the 9th, 14:00 is the last dump
         $this->assertSame([
@@ -358,7 +358,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
             'leaderboard' => [fn (PlayerRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
             'maxBetween' => [fn (PlayerRepository $repository) => $repository->maxBetween(self::WORLD, [10, 12], '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
             'overview' => [fn (PlayerRepository $repository) => $repository->overview(self::WORLD, 10)],
-            'hourly' => [fn (PlayerRepository $repository) => $repository->hourly(self::WORLD, 10, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'hourly' => [fn (PlayerRepository $repository) => $repository->hourly(self::WORLD, 10, 3)],
             'dailyVillages' => [fn (PlayerRepository $repository) => $repository->dailyVillages(self::WORLD, 10)],
             'history' => [fn (PlayerRepository $repository) => $repository->history(self::WORLD, 10, 1, 4)],
             'ofTribe' => [fn (PlayerRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],

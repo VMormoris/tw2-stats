@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Repositories;
 
+use App\Models\Player;
 use App\Models\World;
 use App\Repositories\WorldRepository;
 use Illuminate\Support\Facades\Cache;
@@ -66,6 +67,16 @@ class WorldRepositoryTest extends RepositoryTestCase
         $this->assertTrue($this->repository->exists(self::WORLD));
         $this->assertFalse($this->repository->exists('zz9'));
         $this->assertFalse($this->repository->exists(strtoupper(self::WORLD)));
+    }
+
+    public function test_last_update_is_the_worlds_latest_dump(): void
+    {
+        World::factory()->create(['wid' => 'zz0']);
+        Player::factory()->create(['wid' => self::WORLD, 'timestamp' => '2026-01-10 12:00:00']);
+        Player::factory()->create(['wid' => self::WORLD, 'timestamp' => '2026-01-09 12:00:00']);
+        Player::factory()->create(['wid' => 'zz0', 'timestamp' => '2026-01-11 12:00:00']);
+
+        $this->assertSame('2026-01-10 12:00:00', $this->repository->lastUpdate(self::WORLD)->format('Y-m-d H:i:s'));
     }
 
     public function test_name_returns_the_name(): void

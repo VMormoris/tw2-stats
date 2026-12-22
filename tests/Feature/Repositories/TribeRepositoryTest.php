@@ -162,7 +162,7 @@ class TribeRepositoryTest extends RepositoryTestCase
     {
         $this->alphaGrows(self::WORLD);
 
-        $points = $this->repository->hourly(self::WORLD, 1, CarbonImmutable::parse('2026-01-10 11:30:00'));
+        $points = $this->repository->hourly(self::WORLD, 1, 3);
 
         // 12:00 and 13:00 repeat the row of the 9th, 14:00 is the last dump
         $this->assertSame([
@@ -280,7 +280,7 @@ class TribeRepositoryTest extends RepositoryTestCase
             'leaderboard' => [fn (TribeRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
             'maxBetween' => [fn (TribeRepository $repository) => $repository->maxBetween(self::WORLD, [1, 3], '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
             'overview' => [fn (TribeRepository $repository) => $repository->overview(self::WORLD, 1)],
-            'hourly' => [fn (TribeRepository $repository) => $repository->hourly(self::WORLD, 1, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'hourly' => [fn (TribeRepository $repository) => $repository->hourly(self::WORLD, 1, 3)],
             'dailyVillages' => [fn (TribeRepository $repository) => $repository->dailyVillages(self::WORLD, 1)],
             'history' => [fn (TribeRepository $repository) => $repository->history(self::WORLD, 1, 1, 4)],
             'top5' => [fn (TribeRepository $repository) => $repository->top5(self::WORLD)],

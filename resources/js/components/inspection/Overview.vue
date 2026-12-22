@@ -226,8 +226,10 @@ onMounted(() => {
         </div>
     </div>
 
-    <h2 class="graph-title">Difference in bash points in last 3 days</h2>
-    <ScatterChart :data="graphsData.bash" :options="options.bash"/>
-    <BarChart :data="graphsData.villages" :options="options.villages"/>
+    <template v-if="props.endpoint!='village'">
+        <h2 class="graph-title">Difference in bash points in last 3 days</h2>
+        <ScatterChart :data="graphsData.bash" :options="options.bash"/>
+        <BarChart :data="graphsData.villages" :options="options.villages"/>
+    </template>
 </template>
 </template>

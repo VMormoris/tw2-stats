@@ -47,6 +47,8 @@ class WorldServiceTest extends ServiceTestCase
 
     public function test_tribes_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
+        // The graphs end at the world's last update, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaLeads(self::WORLD);
 
         $tribes = $this->service->tribes(self::WORLD);
@@ -59,6 +61,8 @@ class WorldServiceTest extends ServiceTestCase
 
     public function test_players_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
+        // The graphs end at the world's last update, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaLeads(self::WORLD);
 
         $players = $this->service->players(self::WORLD);
@@ -103,7 +107,7 @@ class WorldServiceTest extends ServiceTestCase
         $this->alphaLeads('zz0');
         $this->cidTakesSixVillages('zz0');
         Tribe::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1]);
-        Player::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1]);
+        Player::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1, 'timestamp' => '2026-01-11 12:00:00']);
         Village::factory()->create(['wid' => 'zz0', 'tid' => 2]);
 
         $this->assertEquals($expected, $call($this->service));
@@ -121,9 +125,8 @@ class WorldServiceTest extends ServiceTestCase
     }
 
     /**
-     * Checks Alpha's or Ann's ranks in a rank history: hourly from the 4th at 15:00,
-     * the first full hour of the past 7 days, to the last dump on the 10th at 12:00,
-     * where rank 2 passes to rank 1
+     * Checks Alpha's or Ann's ranks in a rank history: hourly for the 7 days up
+     * to the last dump, on the 10th at 12:00, where rank 2 passes to rank 1
      * @param iterable $history The ranks, by time
      * @param int $id Alpha's or Ann's id
      */
@@ -131,8 +134,8 @@ class WorldServiceTest extends ServiceTestCase
     {
         $rows = collect($this->arrays($history))->where('id', $id)->values();
 
-        $this->assertCount(142, $rows);
-        $this->assertSame(['id' => $id, 'rankno' => 2, 'timestamp' => '2026-01-04 15:00:00'], $rows->first());
+        $this->assertCount(168, $rows);
+        $this->assertSame(['id' => $id, 'rankno' => 2, 'timestamp' => '2026-01-03 13:00:00'], $rows->first());
         $this->assertSame(['id' => $id, 'rankno' => 1, 'timestamp' => '2026-01-10 12:00:00'], $rows->last());
     }
 
