@@ -24,6 +24,8 @@ declare module 'vue-router'
         /** Kind of entity that the page is about, if it's about one */
         entity?: Endpoint;
         answer?: Answer;
+        /** Whether the visitor went back or forward to the page */
+        travelled?: boolean;
     }
 }
 
@@ -57,7 +59,7 @@ export const opened = ref(0);
 const tops = new Map<number, number>();
 /** Entry of the open page in the browser's history */
 let entry = 0;
-/** Whether the visitor goes back or forward */
+/** Whether the navigation that is about to start goes back or forward */
 let travels = false;
 /** Where the visitor is going, until the page opens */
 let next: RouteLocationNormalized | undefined;
@@ -68,9 +70,10 @@ const without_hash = (route: RouteLocationNormalized) => route.fullPath.split('#
 
 /**
  * Asks the API about the world or entity of a page
+ * @param from The page that the visitor leaves, whose answer can be used again
  * @returns The answer, undefined for the pages that need none
  */
-async function look_up(to: RouteLocationNormalized, from: RouteLocationNormalized): Promise<Answer | undefined>
+async function look_up(to: RouteLocationNormalized, from?: RouteLocationNormalized): Promise<Answer | undefined>
 {
     const url = `/api/${encodeURIComponent(String(to.params.world))}`;
     if(to.name === 'world')
@@ -85,20 +88,21 @@ async function look_up(to: RouteLocationNormalized, from: RouteLocationNormalize
     const id = parseInt(String(get_params(to.fullPath).id)) || 0;
     const entity = `${url}/${to.meta.entity}?id=${id}`;
     //The tabs of an entity share its name
-    if(from.meta.answer?.url === entity && from.meta.answer.name !== undefined)
+    if(from?.meta.answer?.url === entity && from.meta.answer.name !== undefined)
         return from.meta.answer;
     const { status, data } = await ask<Named>(`${url}/${to.meta.entity}`, { 'id': id, 'view': 'name' });
     return { url: entity, status, name: data && (data.name ?? '') };
 }
 
 router.options.history.listen(() => { travels = true; });
-router.beforeEach((to) => { next = to; });
+router.beforeEach((to) => {
+    next = to;
+    to.meta.travelled = travels;
+    travels = false;
+});
 router.beforeResolve(async (to, from) => { to.meta.answer = await look_up(to, from); });
 
 router.afterEach((to, from, failure) => {
-    const left = entry, travelled = travels;
-    entry = history.state.position;
-    travels = false;
     if(next === to)
         next = undefined;
     if(to.fullPath === updating)
@@ -106,24 +110,45 @@ router.afterEach((to, from, failure) => {
         updating = '';
         return;
     }
-    //A link to the open page reloads it
-    const reload = isNavigationFailure(failure, NavigationFailureType.duplicated);
-    if((failure && !reload) || (!failure && from !== START_LOCATION && without_hash(to) === without_hash(from)))
+    if(isNavigationFailure(failure, NavigationFailureType.duplicated))
+        reload();
+    if(failure)
         return;
 
-    cancel_requests();
-    const status = to.meta.answer?.status;
-    //422: an id that no entity can have
-    missing.value = to.name === 'missing' || status === 404 || status === 422;
-    if(!missing.value)
-        document.title = `${to.meta.page ?? to.params.world} - tw2 stats`;
-    opened.value++;
-    if(!reload)
-        tops.set(left, document.body.scrollTop);
-    document.body.scrollTop = 0;
-    if(travelled)
+    const left = entry;
+    entry = history.state.position;
+    if(from !== START_LOCATION && without_hash(to) === without_hash(from))
+        return;
+    tops.set(left, document.body.scrollTop);
+    open(to);
+    if(to.meta.travelled)
         scroll_back(tops.get(entry) ?? 0);
 });
+
+/** Shows a page from its start, or that it's missing */
+function open(page: RouteLocationNormalized): void
+{
+    cancel_requests();
+    const status = page.meta.answer?.status;
+    //422: an id that no entity can have
+    missing.value = page.name === 'missing' || status === 404 || status === 422;
+    if(!missing.value)
+        document.title = `${page.meta.page ?? page.params.world} - tw2 stats`;
+    opened.value++;
+    document.body.scrollTop = 0;
+    sessionStorage.removeItem('reloaded');
+}
+
+/** Opens the open page again, after a click on a link to it */
+async function reload(): Promise<void>
+{
+    const count = opened.value;
+    const answer = await look_up(router.currentRoute.value);
+    if(next || count !== opened.value)
+        return;
+    router.currentRoute.value.meta.answer = answer;
+    open(router.currentRoute.value);
+}
 
 /** Scrolls a page that opened again to where the visitor left it, once it's as long as it was */
 async function scroll_back(top: number): Promise<void>
@@ -135,11 +160,21 @@ async function scroll_back(top: number): Promise<void>
         document.body.scrollTop = top;
 }
 
-//After a deploy the open page's chunks are gone: load the next page from the server, with the new ones
+//A page's code couldn't be loaded, e.g. because a deploy replaced it: load the page from the server, with the new code
 router.onError((_error, to, from) => {
+    //The visitor has already gone elsewhere
+    if(to !== next)
+        return;
     next = undefined;
     if(from !== START_LOCATION)
         window.location.assign(to.fullPath);
+    else if(!sessionStorage.getItem('reloaded'))
+    {
+        sessionStorage.setItem('reloaded', '1');
+        window.location.reload();
+    }
+    else//Only the layout, instead of reloading for ever
+        opened.value++;
 });
 
 watch(missing, (value) => {
