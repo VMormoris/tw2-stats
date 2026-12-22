@@ -45,25 +45,26 @@ aside {
 .brand, #navigation a, .sidebar-toggle, footer { display: flex; align-items: center }
 .brand { gap: 11px; height: 100px; flex: none; padding-left: 10px; font-size: 23px; letter-spacing: -.8px }
 .bars { width: 32px; height: 24px; stroke: none }
-aside:not(.collapsed) .bars { display: none }
 #navigation { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; gap: 6px; padding: 12px 0 16px; scrollbar-width: thin }
 #navigation a { padding: 14px 12px; gap: 14px; color: var(--soft); border-radius: 6px; font-weight: 550 }
 #navigation a:is(:hover, [aria-current]) {
     background: color-mix(in srgb, var(--accent) 10%, transparent);
     color: var(--accent);
 }
+.community { margin-top: auto; padding-top: 40px }
+.community i { width: 22px; font-size: 20px; text-align: center }
+.community svg { width: 16px; margin-left: auto }
 .sidebar-toggle {
     flex: none;
-    gap: 14px;
+    justify-content: flex-end;
     padding: 18px 12px max(18px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     color: var(--soft);
-    font-weight: 550;
 }
 aside.collapsed { width: var(--compact) }
 .collapsed .sidebar { padding: 0 5px }
 .collapsed .brand { padding: 0; justify-content: center }
-.collapsed .brand :is(img, strong), .collapsed .sidebar-toggle span { display: none }
+.collapsed .brand strong, .collapsed .community svg { display: none }
 .collapsed .sidebar-toggle, .collapsed #navigation a { justify-content: center; padding-inline: 0 }
 .collapsed #navigation span { position: absolute; clip-path: inset(50%); width: 1px }
 
@@ -143,6 +144,7 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
 
 @media (max-height: 540px) {
     .brand { height: 60px }
+    .community { padding-top: 12px }
 }
 @media (max-width: 1080px) {
     body { --gap: 3vw }
@@ -152,7 +154,6 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     aside { width: var(--compact) }
     aside:not(.collapsed) .sidebar { position: fixed; left: 0; width: min(240px, 85vw); background: var(--rail); box-shadow: 0 0 0 100vmax #0009 }
     .brand { height: 76px }
-    .brand img { width: 28px; height: 28px }
     footer { font-size: 15px; padding: 18px 0 }
     .home { grid-template-columns: minmax(0, 1fr); align-content: center; padding-block: 36px }
     .home h1 { font-size: clamp(40px, 13vw, 72px); margin-bottom: 24px }

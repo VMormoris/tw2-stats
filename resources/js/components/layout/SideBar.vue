@@ -8,6 +8,11 @@ import { missing } from '@/lib/api';
 
 const expanded = defineModel<boolean>('expanded', { required: true });
 
+const community = [
+    { name: 'Discord', url: 'https://discord.gg/vxZbCrShaP', icon: 'fa-discord-alt' },
+    { name: 'GitHub', url: 'https://github.com/VMormoris/tw2-stats', icon: 'fa-github' }
+];
+
 const route = useRoute();
 const toggle = ref<HTMLButtonElement>();
 
@@ -22,7 +27,6 @@ defineExpose({ focus: () => toggle.value?.focus() });
 <aside :class="{ collapsed: !expanded }">
     <div class="sidebar">
         <div class="brand">
-            <img src="/images/logo_small.png" width="32" height="32" alt="">
             <bars-logo></bars-logo>
             <strong>tw2-stats</strong>
         </div>
@@ -33,6 +37,12 @@ defineExpose({ focus: () => toggle.value?.focus() });
             <page-link to="/worlds" title="World Statistics" :aria-current="current(statistics())">
                 <site-icon name="stats"></site-icon><span>World Statistics</span>
             </page-link>
+            <div class="community">
+                <a v-for="link in community" :key="link.name" :href="link.url" :title="link.name">
+                    <i class="fa" :class="link.icon" aria-hidden="true"></i><span>{{ link.name }}</span>
+                    <site-icon name="external"></site-icon>
+                </a>
+            </div>
         </nav>
         <button ref="toggle" type="button" class="sidebar-toggle" aria-controls="navigation"
             :aria-expanded="expanded"
@@ -40,7 +50,6 @@ defineExpose({ focus: () => toggle.value?.focus() });
             :title="expanded ? 'Collapse sidebar' : 'Expand sidebar'"
             @click="expanded = !expanded">
             <site-icon name="panel"></site-icon>
-            <span>Collapse sidebar</span>
         </button>
     </div>
 </aside>
