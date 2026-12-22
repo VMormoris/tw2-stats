@@ -1,5 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import { formalize } from '@/lib/format';
+import { get_params } from '@/lib/query';
 
 const props = defineProps({
     'name': { 'type': String, 'default': '' }

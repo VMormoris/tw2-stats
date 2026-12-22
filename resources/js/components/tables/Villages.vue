@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
+import { GET } from '@/lib/api';
+import { build_url_params, extract_world } from '@/lib/query';
 
 const props = defineProps({
     'id': Number,

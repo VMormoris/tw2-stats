@@ -8,6 +8,7 @@ import Conquers from './tables/Conquers.vue';
 import ConquerStats from './inspection/ConquerStats.vue';
 import Villages from './tables/Villages.vue';
 import TribeChanges from './tables/TribeChanges.vue';
+import { get_params } from '@/lib/query';
 
 const props = defineProps({
     'name': String

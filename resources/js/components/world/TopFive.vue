@@ -2,6 +2,10 @@
 import { ref, onMounted } from 'vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
 import { ScatterChart } from '../../charts';
+import { GET } from '@/lib/api';
+import { createDateLabel, format } from '@/lib/format';
+import { globals } from '@/lib/globals';
+import { extract_world } from '@/lib/query';
 
 const world = ref('');
 const link = ref({ 'tribe': '', 'player': '' });

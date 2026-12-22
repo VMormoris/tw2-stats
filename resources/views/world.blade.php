@@ -4,10 +4,6 @@
 <meta name="og:description" content="Overview of the world: [{{ $world }}] {{ $name }}" key="description"/>
 @endsection
 
-@section('resources')
-<script src="/js/general.js"></script>
-@endsection
-
 @section('nav-links')
 <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
 <li class="nav-item"><a class="nav-link active" aria-current="page" href="#">{{ $world }}</a></li>

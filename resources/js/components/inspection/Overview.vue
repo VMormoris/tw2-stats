@@ -2,6 +2,9 @@
 import { ref, onMounted } from 'vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
 import { ScatterChart, BarChart } from '../../charts';
+import { GET } from '@/lib/api';
+import { asString, createDateLabel, format } from '@/lib/format';
+import { extract_world } from '@/lib/query';
 
 const props = defineProps({
     'endpoint': String,

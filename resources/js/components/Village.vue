@@ -5,6 +5,7 @@ import Tabs from './navigation/Tabs.vue';
 import History from './tables/History.vue';
 import Overview from './inspection/Overview.vue';
 import Conquers from './tables/Conquers.vue';
+import { get_params } from '@/lib/query';
 
 const props = defineProps({
     'name': String

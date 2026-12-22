@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import TableComponent from './templates/TableComponent.vue';
+import { GET } from '@/lib/api';
+import { extract_world } from '@/lib/query';
 
 const world = ref('');
 const link = ref('');

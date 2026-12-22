@@ -1,6 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
+import { GET } from '@/lib/api';
+import { format } from '@/lib/format';
+import { globals } from '@/lib/globals';
+import { extract_world } from '@/lib/query';
 
 const info = ref([]);
 

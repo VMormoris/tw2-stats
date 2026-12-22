@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
+import { get_params } from '@/lib/query';
 
 const props = defineProps({
     'headers': Array,

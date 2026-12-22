@@ -1,6 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import StatsComponent from './templates/StatsComponent.vue';
+import { GET } from '@/lib/api';
+import { format } from '@/lib/format';
+import { build_url_params, extract_world } from '@/lib/query';
 
 const props = defineProps({
     'endpoint': String,

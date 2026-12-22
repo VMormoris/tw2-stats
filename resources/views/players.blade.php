@@ -4,11 +4,6 @@
 <meta name="og:description" content="Players' leaderboard on world: [{{ $world }}]" key="description"/>
 @endsection
 
-@section('resources')
-<!-- Core theme JS-->
-<script src="/js/general.js"></script>
-@endsection
-
 @section('nav-links')
 <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ url('/' . $world) }}">{{ $world }}</a></li>

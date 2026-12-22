@@ -4,10 +4,6 @@
 <meta name="og:description" content="Checkout {{ $name }}'s information on world: [{{ $world }}]" key="description"/>
 @endsection
 
-@section('resources')
-<script src="/js/general.js"></script>
-@endsection
-
 @section('nav-links')
 <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ url('/' . $world) }}">{{ $world }}</a></li>

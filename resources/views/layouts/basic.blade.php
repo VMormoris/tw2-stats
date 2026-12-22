@@ -23,7 +23,6 @@
         <link href="/css/general.css" rel="stylesheet"/>
         <!-- Bootstrap and Fork Awesome -->
         @vite('resources/js/layout.js')
-        @yield('resources')
     </head>
     <body>
         <!-- Responsive navbar-->
