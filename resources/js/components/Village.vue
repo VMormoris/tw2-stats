@@ -6,14 +6,13 @@ import History from './tables/History.vue';
 import Overview from './inspection/Overview.vue';
 import Conquers from './tables/Conquers.vue';
 import { get_params } from '@/lib/query';
-import type { View } from '@/types/api';
 
 const props = defineProps<{
     name: string;
 }>();
 
-const id = ref<number | undefined>(0);
-const view = ref<View>();
+const id = ref<number | string | undefined>(0);
+const view = ref<string>();
 
 onMounted(() => {
     const paramstr = document.location.search;

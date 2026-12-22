@@ -12,7 +12,7 @@ type PieData = ChartData<'pie', number[], string>;
 
 const props = defineProps<{
     endpoint: Endpoint;
-    id?: number;
+    id?: number | string;
     name: string;
 }>();
 
@@ -85,7 +85,7 @@ function updateStats(resp: StatsBySpec, key: Spec)
         });
 
         //Fill data to use in pie later
-        labels.push(row['name']);
+        labels.push(String(row['name']));
         
         datapoints.push(amount(row));
         colors.push(colorpalette[index]);

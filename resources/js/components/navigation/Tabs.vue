@@ -4,8 +4,8 @@ import type { Endpoint, Show, View } from '@/types/api';
 
 const props = defineProps<{
     endpoint: Endpoint;
-    active?: View;
-    id?: number;
+    active?: string;
+    id?: number | string;
     dropDown?: Show;
 }>();
 

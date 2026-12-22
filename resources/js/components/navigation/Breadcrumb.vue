@@ -2,7 +2,6 @@
 import { ref, onMounted } from 'vue';
 import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
-import type { View } from '@/types/api';
 
 interface Crumb { name: string | undefined; url: string; }
 
@@ -47,7 +46,7 @@ onMounted(() => {
             addview('overview');
     }
     
-    function addview(view: View, show: string = '')
+    function addview(view: string, show: string = '')
     {
         if(view != 'overview')
             url += `&view=${encodeURIComponent(view)}`;
@@ -57,7 +56,7 @@ onMounted(() => {
         crumbs.value.push(lastcrumb.value);
         if(lastpage === 'player')
         {
-            const map: Partial<Record<View, string>> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'villages': 'Villages', 'changes': 'Tribe Changes' };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'villages': 'Villages', 'changes': 'Tribe Changes' };
             lastcrumb.value = { 'name': map[view], 'url': url };
             if(view === 'conquers')
             {
@@ -68,7 +67,7 @@ onMounted(() => {
         }
         else if(lastpage === 'tribe')
         {
-            const map: Partial<Record<View, string>> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'members': 'Members', 'changes': 'Member Changes' };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats', 'members': 'Members', 'changes': 'Member Changes' };
             lastcrumb.value = { 'name': map[view], 'url': url };
             if(view === 'conquers')
             {
@@ -79,7 +78,7 @@ onMounted(() => {
         }
         else//(aka lastpage == village)
         {
-            const map: Partial<Record<View, string>> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats' };
+            const map: Record<string, string> = { 'overview': 'Overview', 'history': 'History', 'conquers': 'Conquers', 'stats': 'Conquers Stats' };
             lastcrumb.value = { 'name': map[view], 'url': url };
         }
     }

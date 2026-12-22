@@ -1,21 +1,19 @@
-import type { Show, View } from '@/types/api';
-
 /** Arguments of a request or a page's url; an undefined one is written as 'undefined' */
 export type QueryArgs = Record<string, string | number | undefined>;
 
 /**
  * Parameters of a page's url
- * @note They're whatever the visitor typed, so the types only hold for urls the site itself builds.
- *  Any other value reaches the API, which rejects it.
+ * @note They're whatever the visitor typed: a numeric one is a string when it doesn't hold an integer, and the
+ *  view and show can be unknown. Such values reach the API, which rejects them.
  */
 export interface UrlParams
 {
-    id?: number;
-    page?: number;
-    items?: number;
+    id?: number | string;
+    page?: number | string;
+    items?: number | string;
     filter?: string;
-    view?: View;
-    show?: Show;
+    view?: string;
+    show?: string;
 }
 
 /**
@@ -63,7 +61,7 @@ export function get_params(url: string): UrlParams
     const obj: Record<string, string | number> = {};
     for(const [name, value] of new URLSearchParams(raw))
         obj[name] = numeric.includes(name) && /^-?\d+$/.test(value) ? parseInt(value) : value;
-    return obj as UrlParams;
+    return obj;
 }
 
 /**

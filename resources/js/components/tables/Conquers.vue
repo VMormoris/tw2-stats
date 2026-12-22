@@ -9,7 +9,7 @@ import type { TableState } from '@/types/table';
 
 const props = defineProps<{
     endpoint: Endpoint;
-    id?: number;
+    id?: number | string;
     name: string;
 }>();
 
@@ -20,11 +20,12 @@ function Update(obj: TableState)
     const url = document.location.href;
     const world = extract_world(url);
     const reqobj = {'id': props.id, 'view': 'conquers', 'page': obj['page'], 'items': obj['items'], 'show': obj['show'], 'filter': obj['filter'] };
-    GET<Paged<ConquerRow> | ConquersByShow>(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
+    GET<ConquersByShow | Paged<ConquerRow>>(`/api/${world}/${props.endpoint}`, reqobj, (resp) => {
         obj['loading'] = false;
         build_url_params(reqobj);
 
-        const conquers = 'data' in resp ? resp : resp[obj['show']];
+        //Only the conquers of a village come without their kind
+        const conquers = props.endpoint === 'village' ? resp as Paged<ConquerRow> : (resp as ConquersByShow)[obj['show']];
         if(!conquers)
             return;
 

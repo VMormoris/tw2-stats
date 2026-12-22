@@ -9,7 +9,7 @@ import type { TableState } from '@/types/table';
 
 const props = defineProps<{
     endpoint: Endpoint;
-    id?: number;
+    id?: number | string;
     name: string;
 }>();
 
@@ -110,9 +110,9 @@ function Update(obj: TableState)
     }
 }
 
-function change<K extends string>(row: Record<K, number>, nextrow: Record<K, number> | undefined, key: K)
+function change<K extends string>(row: Record<K, number | null>, nextrow: Record<K, number | null> | undefined, key: K)
 {
-    return nextrow ? pretify(row[key] - nextrow[key]) : '';
+    return nextrow ? pretify((row[key] ?? 0) - (nextrow[key] ?? 0)) : '';
 }
 
 function pretify(offset: number)

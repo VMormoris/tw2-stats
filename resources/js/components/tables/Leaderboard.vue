@@ -26,7 +26,7 @@ function Update(obj: TableState)
     const increase = ' <a class="text-success no-u">&uarr;</a>';
     const decrease = ' <a class="text-danger no-u">&darr;</a>';
     //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old: number | null | undefined, current: number, onIncrease: string, onDecrease: string) => old == null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
+    const getChangeIndicator = (old: number | null | undefined, current: number | null, onIncrease: string, onDecrease: string) => old == null || current === null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
     const world = extract_world(document.location.href);
     const reqobj = {'page': obj['page'], 'items': obj['items'], 'filter': obj['filter'] };
     const url = `/api/${world}/${props.endpoint}`;

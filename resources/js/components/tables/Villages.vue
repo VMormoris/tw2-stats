@@ -7,7 +7,7 @@ import type { VillageRow, Paged } from '@/types/api';
 import type { TableState } from '@/types/table';
 
 const props = defineProps<{
-    id?: number;
+    id?: number | string;
     name: string;
 }>();
 

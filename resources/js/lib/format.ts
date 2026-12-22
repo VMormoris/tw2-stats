@@ -1,9 +1,9 @@
 /**
  * Format a number to a human friendly form
- * @param num Number to be formatted
- * @returns String containing the number in a human friendly form
+ * @param num Number to be formatted, null when it isn't known
+ * @returns String containing the number in a human friendly form, empty when it isn't known
  */
-export function format(num: number): string { return num.toLocaleString('en-us'); }
+export function format(num: number | null): string { return num === null ? '' : num.toLocaleString('en-us'); }
 
 /**
  * Transforms a given string to it's formal equivalent. It basically Capitalizes

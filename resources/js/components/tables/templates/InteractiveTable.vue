@@ -84,10 +84,10 @@ onMounted(() => {
     //Check arguments and set the apropriate value if needed it
     const paramstr = document.location.search;
     const params = get_params(paramstr);
-    if(params.page !== undefined)
-        data.value['page'] = params.page;
-    if(params.items !== undefined)
-        data.value['items'] = params.items;
+    if(params.page !== undefined && params.page !== '')
+        data.value['page'] = Number(params.page);
+    if(params.items !== undefined && params.items !== '')
+        data.value['items'] = Number(params.items);
     if(params.filter !== undefined)
         data.value['filter'] = params.filter;
     if(params.show !== undefined)

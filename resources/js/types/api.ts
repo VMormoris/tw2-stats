@@ -17,7 +17,7 @@ export interface Paged<T>
     data: T[];
 }
 
-/** Values that tribes and players have at any point in time */
+/** Values that tribes and players have at any point in time; vp is null when the game didn't give it, as for tribe 0 */
 interface Stats
 {
     points: number;
@@ -26,7 +26,7 @@ interface Stats
     defbash: number;
     totalbash: number;
     rankno: number;
-    vp: number;
+    vp: number | null;
 }
 
 /** Yesterday's best values of a tribe or a player */
@@ -39,7 +39,7 @@ interface YesterdayStats
     oldoffbash: number;
     olddefbash: number;
     oldtotalbash: number;
-    oldvp: number;
+    oldvp: number | null;
 }
 
 /** A page of tribes or players, with yesterday's values of the ones that had any */
@@ -63,7 +63,7 @@ export interface TribeYesterday extends YesterdayStats { oldmembers: number; }
 export interface PlayerRow extends Stats
 {
     id: number;
-    name: string;
+    name: string | null;
     tid: number;
     tname: string;
 }
@@ -78,9 +78,9 @@ export interface ConquerRow
     x: number;
     y: number;
     prevpid: number;
-    'old owner'?: string;
+    'old owner'?: string | null;
     nextpid: number;
-    'new owner'?: string;
+    'new owner'?: string | null;
     prevtid: number;
     'old tribe'?: string;
     nexttid: number;
@@ -91,8 +91,8 @@ export interface ConquerRow
 
 //Views of a tribe, player or village
 
-/** Holds only the requested kind of conquers */
-export type ConquersByShow = Partial<Record<Show, Paged<ConquerRow>>>;
+/** Holds only the requested kind of conquers, a Show */
+export type ConquersByShow = Record<string, Paged<ConquerRow> | undefined>;
 
 export interface TribeHistoryRow extends Stats
 {
@@ -113,7 +113,7 @@ export interface VillageHistoryRow
     x: number;
     y: number;
     pid: number;
-    owner: string;
+    owner: string | null;
     points: number;
     timestamp: string;
 }
@@ -121,7 +121,7 @@ export interface VillageHistoryRow
 export interface MemberRow extends Stats
 {
     id: number;
-    name: string;
+    name: string | null;
 }
 
 export interface VillageRow
@@ -131,13 +131,13 @@ export interface VillageRow
     x: number;
     y: number;
     points: number;
-    provname: string;
+    provname: string | null;
 }
 
 export interface MemberChangeRow extends Stats
 {
     pid: number;
-    player: string;
+    player: string | null;
     nexttid: number;
     'new tribe': string;
     timestamp: string;
@@ -157,7 +157,7 @@ export interface StatsRow
 {
     num: number;
     id: number;
-    name: string;
+    name: string | null;
     gains?: number;
     losses?: number;
 }
@@ -175,11 +175,9 @@ export interface GraphsData
 
 export interface TribeOverview
 {
-    details: Omit<Stats, 'vp'> & {
+    details: Stats & {
         name: string;
         members: number;
-        /** null for tribe 0, 'Not in tribe' */
-        vp: number | null;
         tchanges: number;
         conquers: { all: number; gains: number; losses: number; internals: number };
     };
@@ -189,7 +187,7 @@ export interface TribeOverview
 export interface PlayerOverview
 {
     details: Stats & {
-        name: string;
+        name: string | null;
         tid: number;
         tname: string;
         tchanges: number;
@@ -202,7 +200,7 @@ export interface VillageOverview
 {
     details: VillageRow & {
         pid: number;
-        owner: string;
+        owner: string | null;
         conquers: number;
     };
     graphs_data: { points: number; timestamp: string }[];
@@ -227,10 +225,10 @@ interface TopRow
 {
     rankno: number;
     id: number;
-    name: string;
+    name: string | null;
     points: number;
     villages: number;
-    vp: number;
+    vp: number | null;
 }
 
 export interface TopFive<T extends TopRow>

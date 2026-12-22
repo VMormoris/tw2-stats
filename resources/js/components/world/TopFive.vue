@@ -82,7 +82,7 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         
         const data: Point[] = points[obj['id']] = [];
         datasets.push({
-            'label': obj['name'],
+            'label': String(obj['name']),
             'data': data,
             'backgroundColor': colorpalette[index],
             'borderColor': colorpalette[index],

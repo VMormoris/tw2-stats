@@ -8,7 +8,7 @@ import type { Compared, MemberRow } from '@/types/api';
 import type { TableState } from '@/types/table';
 
 const props = defineProps<{
-    id?: number;
+    id?: number | string;
     name: string;
 }>();
 
@@ -21,7 +21,7 @@ function Update(obj: TableState)
     const increase = ' <a class="text-success no-u">&uarr;</a>';
     const decrease = ' <a class="text-danger no-u">&darr;</a>';
     //A row without a value from yesterday has nothing to be compared against
-    const getChangeIndicator = (old: number | null | undefined, current: number, onIncrease: string, onDecrease: string) => old == null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
+    const getChangeIndicator = (old: number | null | undefined, current: number | null, onIncrease: string, onDecrease: string) => old == null || current === null || old === current ? nochange : (old < current ? onIncrease : onDecrease);
     const url = document.location.href;
     const world = extract_world(url);
 

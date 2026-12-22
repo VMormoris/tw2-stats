@@ -28,7 +28,7 @@ interface GraphsOptions
 const props = defineProps<{
     endpoint: Endpoint;
     name: string;
-    id?: number;
+    id?: number | string;
 }>();
 
 const info = ref<Row[]>([]);

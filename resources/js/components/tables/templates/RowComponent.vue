@@ -30,6 +30,6 @@ onMounted(() => {
 <template>
     <tr>
         <th v-if="hflag" scope="col" v-html="header"></th><!-- This th will make row number bold -->
-        <td v-for="value in data" :key="value" v-html="value"></td>
+        <td v-for="(value, prop) in data" :key="prop" v-html="value"></td>
     </tr>
 </template>
