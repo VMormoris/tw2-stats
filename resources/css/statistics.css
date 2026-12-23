@@ -64,7 +64,7 @@
 .world-summary { grid-template-columns: minmax(230px, 1fr) minmax(0, 3fr) }
 .rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 40px }
 .overview { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) }
-.conquest-stats { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; padding: 24px 0; border-top: 1px solid var(--line) }
+.conquest-stats { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding: 24px 0; border-top: 1px solid var(--line) }
 .table-scroll { overflow-x: auto; scrollbar-color: #68717d transparent; scrollbar-width: thin }
 .page table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums }
 .page :is(td, th) { padding: 15px 10px; text-align: right; border-bottom: 1px solid var(--line) }
@@ -128,13 +128,78 @@
 .page-link:disabled { cursor: default }
 .disabled .page-link { opacity: .5 }
 
-/* Charts */
-.page .graph-title { margin: 40px 0 8px; font: 600 19px 'Figtree Variable', sans-serif; letter-spacing: normal }
-.plot { position: relative; height: 320px; min-width: 0; margin-top: 20px }
-.overview .plot { height: 265px; margin: 0 0 12px }
-.conquest-stats .plot { height: 340px; margin: 0 }
-.page .plot.empty { height: 150px }
-.plot.empty span { position: absolute; inset: 48px 0 0; display: grid; place-items: center; color: var(--soft); font-size: 14px }
+/* Graphs */
+.graph { --offensive: #efce87; --defensive: #91baf4; margin: 0; min-width: 0; font-variant-numeric: tabular-nums }
+.graphs { display: grid; gap: 32px; min-width: 0 }
+.overview + .overview { margin-top: 48px }
+.page .graph-heading { margin: 0; gap: 12px }
+.page h3.graph-heading { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; font-size: 16px; font-weight: 600 }
+.graph-heading span { font: 600 16px 'Figtree Variable', sans-serif; letter-spacing: normal; white-space: nowrap }
+.graph :is(.graph-time, figcaption) { margin: 2px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.5 }
+.graph-empty { padding: 36px 0; border-block: 1px solid var(--line); margin-top: 14px; color: var(--soft); font-size: 14px; text-align: center }
+.graph-plot { touch-action: pan-y; cursor: crosshair }
+.graph svg { display: block; width: auto; height: auto; stroke: none }
+.graph text { fill: var(--soft); font-size: 12px }
+.graph text.change { fill: currentColor; font-weight: 600 }
+.graph .grid { stroke: var(--line); stroke-width: 1 }
+.graph .cursor { stroke: var(--ink); stroke-width: 1 }
+.graph .line { transition: opacity .15s; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt }
+.graph .line.total { stroke: var(--ink) }
+.graph .bar { stroke-linecap: butt; transition: opacity .15s }
+.graph .bar.track { stroke: var(--line) }
+.graph .dot { fill: var(--ink); stroke: var(--base); stroke-width: 2; paint-order: stroke }
+.graph .line.offensive { stroke: var(--offensive) }
+.graph .line.defensive { stroke: var(--defensive) }
+.graph-reading { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; font-size: 15px }
+.graph-reading strong { color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1 }
+.graph-switch { display: flex; gap: 4px; font-size: 14px }
+.graph-switch button { padding: 5px 10px; border-radius: 6px; color: var(--soft) }
+.graph-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent) }
+.graph-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; font-size: 14px }
+.graph-keys button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 0; color: var(--soft) }
+.graph-keys button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
+.graph-keys i { flex: none; width: 14px; height: 3px }
+.graph-keys b { color: var(--ink); font-weight: 600 }
+.graph-names { display: flex; gap: 12px; font-size: 13px; line-height: 20px; color: var(--soft) }
+.graph-names > * { display: flex; gap: 4px; background: var(--base); min-width: 0 }
+.graph-names i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.graph-names :nth-child(1 of strong) { margin-left: auto }
+.graph-names strong { color: var(--ink); font-weight: 600 }
+.drawn { animation: draw .7s ease-out backwards }
+@keyframes draw { from { clip-path: inset(0 100% 0 0) } }
+
+.bar-rows td:nth-child(2) { width: 100% }
+.bar-rows :is(th, td) { white-space: nowrap }
+.graph :is(th:first-child) { text-align: left }
+.track { position: relative; height: 12px }
+.track > * { position: absolute; inset-block: 0; background: currentColor }
+.track i { width: 1px; inset-block: -4px; background: var(--soft) }
+.page .graph-legend { margin-bottom: 18px }
+.page .graph-legend :is(th, td) { padding: 4px 10px; border: 0; background: none }
+.page .graph-legend :is(th:first-child) { padding-left: 0 }
+.page .graph-legend td:last-child { padding-right: 0; font-weight: 600 }
+.track .text-success { background: linear-gradient(to right, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
+.track .text-danger { background: linear-gradient(to left, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
+.track .offensive { background: var(--offensive) }
+.track .defensive { background: var(--defensive) }
+.track .total { background: var(--ink); inset-block: 4px }
+.page .graph-legend tr:hover { background: none }
+
+.donut { align-self: center }
+.ring { position: relative; width: 190px; margin: 0 auto 16px }
+.ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--soft); font-size: 13px; pointer-events: none }
+.ring strong { color: var(--ink); font-size: 26px; font-weight: 600; letter-spacing: -.03em }
+.ring path { stroke-width: 13; stroke-linecap: butt; cursor: pointer; transition: opacity .15s }
+.donut button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; transition: opacity .15s }
+.donut i { flex: none; width: 12px; height: 12px }
+.donut span { overflow-wrap: anywhere }
+.donut b { margin-left: auto; font-weight: 600 }
+.donut path.faded { opacity: .2 }
+.donut button.faded { opacity: .5 }
+@media (prefers-reduced-motion: reduce) {
+    .drawn { animation: none }
+    .graph * { transition: none }
+}
 @container (max-width: 980px) {
     .world-summary, .rankings { grid-template-columns: minmax(0, 1fr) }
     .world-summary .table :is(td, th) { white-space: nowrap }
@@ -144,7 +209,6 @@
     .table-controls .search-control { max-width: none }
     .page .nav-tabs { font-size: 14px }
     .nav-link { padding: 9px }
-    .plot { height: 270px }
 }
 @container (max-width: 520px) {
     .world-links { font-size: 14px; justify-content: space-between; gap: 5px }

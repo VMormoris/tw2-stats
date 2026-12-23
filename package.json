@@ -21,8 +21,6 @@
         "@fontsource-variable/figtree": "^5.3.1",
         "@fontsource/cormorant-garamond": "^5.3.1",
         "@popperjs/core": "^2.11.8",
-        "chart.js": "^4.5.1",
-        "fork-awesome": "^1.2.0",
-        "vue-chartjs": "^5.3.4"
+        "fork-awesome": "^1.2.0"
     }
 }

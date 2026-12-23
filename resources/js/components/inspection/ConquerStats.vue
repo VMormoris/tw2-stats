@@ -1,17 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import StatsComponent from './templates/StatsComponent.vue';
-import { palette } from '../../charts';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
-import type { ChartData } from 'chart.js';
 import type { Endpoint, Spec, StatsBySpec, StatsRow } from '@/types/api';
 import type { Row } from '@/types/table';
-
-type PieData = ChartData<'pie', number[], string>;
 
 const props = defineProps<{
     endpoint: Endpoint;
@@ -47,9 +43,7 @@ const subtitles = ref({
     'lvp': 'Losses from Players'
 });
 
-const graphData = ref<Record<Spec, PieData>>({ 'gvt': emptyPie(), 'lvt': emptyPie(), 'gvp': emptyPie(), 'lvp': emptyPie() });
-
-function emptyPie(): PieData { return { 'labels': [], 'datasets': [{ 'data': [], 'backgroundColor': [] }] }; }
+const graphData = ref<Record<Spec, { name: string; value: number; neutral: boolean }[]>>({ 'gvt': [], 'lvt': [], 'gvp': [], 'lvp': [] });
 
 const world = use_world();
 
@@ -73,9 +67,6 @@ function updateStats(resp: StatsBySpec, key: Spec)
     tdata.forEach((row) => { total += amount(row); });
     subtitles.value[key] += ` (${total})`;
 
-    const labels: string[] = [];
-    const datapoints: number[] = [];
-    const colors: (string | undefined)[] = [];
     tdata.forEach((row, index) => {
         const name = row['id'] === 0 ? row['name'] : link(`/${world}/${page}?id=${row['id']}`, row['name']);
         rows.value[key].push({
@@ -84,15 +75,9 @@ function updateStats(resp: StatsBySpec, key: Spec)
             'prop': amount(row),
             'percentage': format(amount(row) / total * 100) + '%'
         });
-
-        //Fill data to use in pie later
-        labels.push(row['name'] ?? '');
-        
-        datapoints.push(amount(row));
-        colors.push(palette[index]);
     });
 
-    graphData.value[key] = { 'labels': labels, 'datasets': [{ 'data': datapoints, 'backgroundColor': colors }] };
+    graphData.value[key] = tdata.map((row) => ({ 'name': row['name'] ?? 'Unknown', 'value': amount(row), 'neutral': row['id'] === 0 }));
 }
 </script>
 
@@ -103,27 +88,31 @@ function updateStats(resp: StatsBySpec, key: Spec)
     :headers="headers.gvt"
     :rows="rows.gvt"
     :loading="loadingFlags.gvt"
-    :graphData="graphData.gvt">
+    :graphData="graphData.gvt"
+    graph="gains-tribes">
 </stats-component>
 <stats-component
     :subtitle="subtitles.lvt"
     :headers="headers.lvt"
     :rows="rows.lvt"
     :loading="loadingFlags.lvt"
-    :graphData="graphData.lvt">
+    :graphData="graphData.lvt"
+    graph="losses-tribes">
 </stats-component>
 <stats-component
     :subtitle="subtitles.gvp"
     :headers="headers.gvp"
     :rows="rows.gvp"
     :loading="loadingFlags.gvp"
-    :graphData="graphData.gvp">
+    :graphData="graphData.gvp"
+    graph="gains-players">
 </stats-component>
 <stats-component
     :subtitle="subtitles.lvp"
     :headers="headers.lvp"
     :rows="rows.lvp"
     :loading="loadingFlags.lvp"
-    :graphData="graphData.lvp">
+    :graphData="graphData.lvp"
+    graph="losses-players">
 </stats-component>
 </template>

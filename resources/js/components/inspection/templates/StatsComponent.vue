@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import LoadingSpinner from '../../layout/LoadingSpinner.vue';
 import TableComponent from '../../tables/templates/TableComponent.vue';
-import { PieChart } from '../../../charts';
-import type { ChartData, ChartOptions } from 'chart.js';
+import ConquestGraph from '../../graphs/ConquestGraph.vue';
 import type { Row } from '@/types/table';
 
 const props = defineProps<{
     subtitle: string;
     headers: string[];
     rows: Row[];
-    graphData: ChartData<'pie', number[], string>;
+    graphData: { name: string; value: number; neutral: boolean }[];
+    graph: string;
     loading: boolean;
 }>();
-const options = ref<ChartOptions<'pie'>>({ 'responsive': true, 'plugins': { 'legend': { 'position': 'top' } } });
 </script>
 
 <template>
@@ -27,6 +25,6 @@ const options = ref<ChartOptions<'pie'>>({ 'responsive': true, 'plugins': { 'leg
             :loading="props.loading">
         </table-component>
     </div>
-    <PieChart :data="graphData" :options="options"/>
+    <conquest-graph :data-graph="graph" :entries="graphData"></conquest-graph>
 </div>
 </template>

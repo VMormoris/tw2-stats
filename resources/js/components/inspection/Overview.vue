@@ -2,30 +2,17 @@
 import { ref, onMounted } from 'vue';
 import LoadingSpinner from '../layout/LoadingSpinner.vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
-import { ScatterChart, BarChart, type Point } from '../../charts';
-import type { ChartData, ChartOptions } from 'chart.js';
+import BashGraph from '../graphs/BashGraph.vue';
+import PointsGraph from '../graphs/PointsGraph.vue';
+import RankGraph from '../graphs/RankGraph.vue';
+import VillagesGraph from '../graphs/VillagesGraph.vue';
+import type { Point } from '../../charts';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
-import { asString, createDateLabel, format } from '@/lib/format';
+import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
 import type { Row } from '@/types/table';
-
-interface Graphs
-{
-    points: ChartData<'scatter', Point[]>;
-    rank: ChartData<'scatter', Point[]>;
-    bash: ChartData<'scatter', Point[]>;
-    villages: ChartData<'bar', Point[], number>;
-}
-
-interface GraphsOptions
-{
-    points: ChartOptions<'scatter'>;
-    rank?: ChartOptions<'scatter'>;
-    bash: ChartOptions<'scatter'>;
-    villages: ChartOptions<'bar'>;
-}
 
 const props = defineProps<{
     endpoint: Endpoint;
@@ -35,30 +22,7 @@ const props = defineProps<{
 
 const info = ref<Row[]>([]);
 const loading = ref(true);
-const graphsData = ref<Graphs>({
-    'points': { 'datasets': [{ 'label': 'Points', 'backgroundColor': '#b6baff26', 'borderColor': '#b6baff', 'fill': true, 'showLine': true, 'pointRadius': 0, 'data': [] }] },
-    'rank': { 'datasets': [{ 'label': 'Rank', 'backgroundColor': '#b6baff26', 'borderColor': '#b6baff', 'showLine': true, 'pointRadius': 0, 'data': [] }] },
-    'bash': {
-        'datasets':
-        [
-            { 'label': 'Offensive', 'backgroundColor': '#ff998b33', 'borderColor': '#ff998b', 'showLine': true, 'data': [] },
-            { 'label': 'Defensive', 'backgroundColor': '#91d6ad33', 'borderColor': '#91d6ad', 'showLine': true, 'data': [] },
-            { 'label': 'Total', 'backgroundColor': '#91baf433', 'borderColor': '#91baf4', 'showLine': true, 'data': [] }
-        ]
-    },
-    'villages': { 'labels': [], 'datasets':
-        [
-            { 'label': 'Same number of villages', 'data': [], 'backgroundColor': '#b6baff' },
-            { 'label': 'Gain villages', 'data': [], 'backgroundColor': '#91d6ad' },
-            { 'label': 'Lost villages', 'data': [], 'backgroundColor': '#ff998b' },
-        ]
-    }
-});
-const options = ref<GraphsOptions>({
-    'points': {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}}},
-    'bash': {scales:{x:{ticks:{callback: function(val, index) { return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : ''; }}}}, plugins:{tooltip:{callbacks:{label: function(ctx){const label = ctx.dataset.label || ''; return label + ': ' + format(ctx.parsed.y ?? 0) + ' at ' + asString(ctx.parsed.x ?? 0);}}}}},
-    'villages': {scales:{x:{ticks:{callback: function(val, index) { return createDateLabel(Number(this.getLabelForValue(Number(val)))); }}}, y:{ suggestedMin: -3, suggestedMax: 3 }},plugins:{tooltip:{callbacks:{title: function(ctx) { return ctx[0]?.dataset.label; },label: function(ctx){const timestamp = parseInt(ctx.label);return (ctx.parsed.y == 0.05 ? 0 : format(ctx.parsed.y ?? 0)) + ' villages at ' + asString(timestamp);}}}}}
-});
+const graphs = ref<Record<'points' | 'rank' | 'offensive' | 'defensive' | 'total' | 'villages', Point[]>>({ 'points': [], 'rank': [], 'offensive': [], 'defensive': [], 'total': [], 'villages': [] });
 
 const world = use_world();
 
@@ -82,67 +46,26 @@ onMounted(() => {
         GET<VillageOverview>(url, reqobj, (resp) => {
             loading.value = false;
             VillageInfo(resp.details);
-            setData('points', [resp.graphs_data.map((obj) => ({ 'x': new Date(obj['timestamp']).getTime(), 'y': obj['points'] }))]);
+            graphs.value.points = series(resp.graphs_data, (obj) => obj['points']);
         });
 
-    /** Sets the data of a graph's datasets, in their order */
-    function setData(graph: keyof Graphs, data: Point[][])
+    /** Takes a value of each record */
+    function series<T extends { timestamp: string }>(records: T[], value: (record: T) => number): Point[]
     {
-        graphsData.value[graph].datasets.forEach((dataset, index) => { dataset.data = data[index] ?? []; });
+        return records.map((record) => ({ 'x': new Date(record['timestamp']).getTime(), 'y': value(record) }));
     }
 
-    function UpdateGraphs(gd: GraphsData)
+    function UpdateGraphs({ general, villages }: GraphsData)
     {
-        const points: Point[] = [], rank: Point[] = [];
-        const offensive: Point[] = [], defensive: Point[] = [], total: Point[] = [];
-        const prevbash = { 'obp': 0, 'dbp': 0, 'tbp': 0 };
-        gd['general'].forEach((obj, index) => {
-            const timestamp = new Date(obj['timestamp']).getTime();
-            points.push({ 'x': timestamp, 'y': obj['points'] });
-            rank.push({ 'x': timestamp, 'y': obj['rankno'] });
-            if(index > 0)
-            {
-                offensive.push({ 'x': timestamp, 'y': obj['offbash'] - prevbash['obp'] });
-                defensive.push({ 'x': timestamp, 'y': obj['defbash'] - prevbash['dbp'] });
-                total.push({ 'x': timestamp, 'y': obj['totalbash'] - prevbash['tbp'] });
-            }
-            else
-            {
-                prevbash['obp'] = obj['offbash'];
-                prevbash['dbp'] = obj['defbash'];
-                prevbash['tbp'] = obj['totalbash'];
-            }
-        });
-
-        const labels: number[] = [];
-        const same: Point[] = [], gained: Point[] = [], lost: Point[] = [];
-        gd['villages'].forEach((obj, index) => {
-            const previous = gd['villages'][index-1];
-            if(!previous)
-                return;
-            const now = obj['villages'];
-            const yesterday = previous['villages'];
-            const timestamp = new Date(obj['timestamp']).getTime();
-            labels.push(timestamp);
-            if(now === yesterday)
-                same.push({ 'x': timestamp, 'y': 0.05 });
-            else if(now > yesterday)
-                gained.push({ 'x': timestamp, 'y': now - yesterday});
-            else
-                lost.push({ 'x': timestamp, 'y': now - yesterday});
-        });
-
-        setData('points', [points]);
-        setData('rank', [rank]);
-        setData('bash', [offensive, defensive, total]);
-        setData('villages', [same, gained, lost]);
-        graphsData.value.villages.labels = labels;
-
-        //Ranking graph options
-        const ranks = rank.map((point) => point.y);
-        const min = Math.max(Math.min(...ranks) - 3, 1);
-        const max = Math.max(Math.max(...ranks) + 2, 5);
-        options.value['rank'] = {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, suggestedMin: min, suggestedMax: max, ticks:{ stepSize: 1 } }}};
+        const first = general[0];
+        graphs.value = {
+            'points': series(general, (obj) => obj['points']),
+            'rank': series(general, (obj) => obj['rankno']),
+            'offensive': series(general, (obj) => obj['offbash'] - first!['offbash']),
+            'defensive': series(general, (obj) => obj['defbash'] - first!['defbash']),
+            'total': series(general, (obj) => obj['totalbash'] - first!['totalbash']),
+            'villages': series(villages, (obj) => obj['villages'])
+        };
     }
 
     function TribeInfo(details: TribeOverview['details'])
@@ -220,16 +143,15 @@ onMounted(() => {
 <template v-else>
     <div class="overview">
         <info-table :info="info"></info-table>
-        <div>
-            <ScatterChart :data="graphsData.points" :options="options.points"/>
-            <ScatterChart v-if="props.endpoint!='village'" :data="graphsData.rank" :options="options.rank"/>
+        <div class="graphs">
+            <points-graph data-graph="points" :points="graphs.points"></points-graph>
+            <rank-graph v-if="props.endpoint!='village'" data-graph="rank" :ranks="graphs.rank"></rank-graph>
         </div>
     </div>
 
-    <template v-if="props.endpoint!='village'">
-        <h2 class="graph-title">Difference in bash points in last 3 days</h2>
-        <ScatterChart :data="graphsData.bash" :options="options.bash"/>
-        <BarChart :data="graphsData.villages" :options="options.villages"/>
-    </template>
+    <div v-if="props.endpoint!='village'" class="overview">
+        <villages-graph data-graph="villages" :villages="graphs.villages"></villages-graph>
+        <bash-graph data-graph="bash" :offensive="graphs.offensive" :defensive="graphs.defensive" :total="graphs.total"></bash-graph>
+    </div>
 </template>
 </template>

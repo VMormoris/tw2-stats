@@ -1,51 +1,90 @@
-import { defineComponent, h, ref, type Component, type PropType } from 'vue';
-import { Scatter, Bar, Pie } from 'vue-chartjs';
-import { Chart, registerables, type ChartData, type ChartOptions, type ChartType } from 'chart.js';
-Chart.register(...registerables);
+import { format } from '@/lib/format';
 
 /** A value at a unix like timestamp in miliseconds */
 export interface Point { x: number; y: number; }
 
-Chart.defaults.color = '#bcc1c8';
-Chart.defaults.borderColor = '#bcc1c824';
-Chart.defaults.font.family = '"Figtree Variable", sans-serif';
-Chart.defaults.plugins.legend.labels.boxWidth = 14;
-Chart.defaults.elements.arc.borderColor = '#10151b';
-Chart.defaults.elements.line.borderWidth = 2;
+/** A value and the time it held: until the next record, or for an hour when the next one is missing */
+export interface Step extends Point { to: number; joined: boolean; }
 
-/** Colors of the series that have no meaning of their own, e.g. the top 5 tribes */
-export const palette = ['#b6baff', '#88cbb4', '#91baf4', '#ef8f7e', '#df99c3', '#e4df94', '#9fa9b8'];
+type Scale = (value: number) => number;
 
-const font = '12px "Figtree Variable"';
-/** Whether the font has loaded: a chart drawn earlier would keep the sizes of another font's labels, and cut them */
-const measurable = ref(document.fonts.check(font));
-if(!measurable.value)
-    document.fonts.load(font).catch(() => {}).then(() => { measurable.value = true; });
+export const hour = 3600000;
 
-/** Wraps a vue-chartjs component in the container that gives the chart its size, and says when it has no data */
-function framed<T extends ChartType, D extends unknown[], L = unknown>(component: Component)
+/** Colors of the top 5, told apart by color blind people too */
+export const palette = ['#b6baff', '#7c4dff', '#4aa3a0', '#f2dfa0', '#b34d86'];
+
+/** Colors of the sections of a donut */
+export const shares = ['#b6baff', '#5fbdb5', '#efce87', '#ff998b', '#91baf4', '#e7a9da'];
+
+/** Turns hourly records into steps; a step isn't joined with the previous one when there is a gap between them */
+export function steps(points: Point[]): Step[]
 {
-    return defineComponent({
-        inheritAttrs: false,
-        props: {
-            data: { type: Object as PropType<ChartData<T, D, L>>, required: true },
-            options: Object as PropType<ChartOptions<T>>
-        },
-        setup(props, { attrs })
-        {
-            return () => {
-                const empty = !props.data.datasets.some((dataset) => dataset.data.length);
-                //An empty time axis shows the Unix epoch as if it were a date
-                const hidden = empty && component !== Pie ? { scales: { x: { display: false }, y: { display: false } } } : {};
-                return h('div', { ...attrs, class: ['plot', attrs.class, { empty }] }, [
-                    measurable.value ? h(component, { data: props.data, options: { maintainAspectRatio: false, ...props.options, ...hidden } }) : null,
-                    empty ? h('span', 'No data for this period') : null
-                ]);
-            };
-        }
+    const follows = (from?: Point, to?: Point) => !!from && !!to && to.x - from.x < 1.5 * hour;
+    return points.map((point, index) => {
+        const next = points[index + 1];
+        return { ...point, 'to': next && follows(point, next) ? next.x : point.x + hour, 'joined': follows(points[index - 1], point) };
     });
 }
 
-export const ScatterChart = framed<'scatter', Point[]>(Scatter);
-export const BarChart = framed<'bar', Point[], number>(Bar);
-export const PieChart = framed<'pie', number[], string>(Pie);
+/** Path of a line that goes through the steps */
+export function line(data: Step[], x: Scale, y: Scale): string
+{
+    return data.map((step) => (step.joined ? `V${y(step.y)}` : `M${x(step.x)} ${y(step.y)}`) + `H${x(step.to)}`).join('');
+}
+
+/** Path of the steps alone, without what joins them */
+export function flats(data: Step[], x: Scale, y: Scale): string
+{
+    return data.map((step) => `M${x(step.x)} ${y(step.y)}H${x(step.to)}`).join('');
+}
+
+/** Path of the area between the steps and a base */
+export function area(data: Step[], x: Scale, y: Scale, base: number): string
+{
+    return data.map((step, index) => {
+        const start = step.joined ? '' : `M${x(step.x)} ${base}`;
+        const end = data[index + 1]?.joined ? '' : `V${base}Z`;
+        return `${start}V${y(step.y)}H${x(step.to)}${end}`;
+    }).join('');
+}
+
+/** Round values that cover the given ones; they start from zero unless that would flatten the graph */
+export function ticks(values: number[]): number[]
+{
+    let min = Math.min(...values), max = Math.max(...values);
+    if(min >= 0 && min < max / 2)
+        min = 0;
+    if(min === max)
+    {
+        const margin = Math.max(Math.round(max / 100), 1);
+        min = Math.max(min - margin, 0);
+        max += margin;
+    }
+    const raw = (max - min) / 4;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const step = Math.max([1, 2, 5, 10].find((size) => size * power >= raw)! * power, 1);
+    const first = Math.floor(min / step), last = Math.ceil(max / step);
+    return Array.from({ 'length': last - first + 1 }, (_, index) => (first + index) * step);
+}
+
+/** Short labels for ticks, e.g. 11.8M, or the whole numbers when short ones would hide their difference */
+export function tickLabels(values: number[]): string[]
+{
+    const short = values.map((value) => value.toLocaleString('en-us', { 'notation': 'compact', 'maximumFractionDigits': 2 }));
+    return new Set(short).size === values.length ? short : values.map(format);
+}
+
+/** A number with its sign, e.g. +1,200 */
+export function signed(num: number): string { return (num > 0 ? '+' : '') + format(num); }
+
+/** The class of the text that shows a change */
+export function trend(num: number): string { return num > 0 ? 'text-success' : (num < 0 ? 'text-danger' : ''); }
+
+const locale = 'en-GB';
+export function dayLabel(timestamp: number): string { return new Date(timestamp).toLocaleDateString(locale, { 'day': 'numeric', 'month': 'short' }); }
+/** The days from one timestamp to another, e.g. 15–18 Nov 2025, or one day when they are the same */
+export function daysLabel(from: number, to: number, year?: 'numeric'): string
+{
+    return new Intl.DateTimeFormat(locale, { 'day': 'numeric', 'month': 'short', year }).formatRange(from, to);
+}
+export function hourLabel(timestamp: number): string { return new Date(timestamp).toLocaleString(locale, { 'dateStyle': 'medium', 'timeStyle': 'short' }); }
