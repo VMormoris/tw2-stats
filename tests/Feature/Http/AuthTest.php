@@ -65,6 +65,12 @@ class AuthTest extends DatabaseTestCase
         $this->login('admin@example.com', 'correct horse')->assertRedirect('/admin');
     }
 
+    public function test_an_email_that_is_not_text_is_refused(): void
+    {
+        $this->post('/login', ['email' => ['admin@example.com'], 'password' => 'correct horse'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_a_new_user_sets_a_password_once(): void
     {
         [$user, $link] = $this->invite('new+admin@example.com');
