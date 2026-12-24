@@ -7,7 +7,8 @@ import type { Row } from '@/types/table';
 
 const props = defineProps<{ overview?: WorldOverview['world'] }>();
 
-const date = (text: string) => new Date(Date.parse(text)).toLocaleDateString('en-uk');
+//A date without a time is read as UTC
+const date = (text: string) => new Date(Date.parse(text)).toLocaleDateString('en-uk', { 'timeZone': 'UTC' });
 
 const info = computed<Row[]>(() => {
     const obj = props.overview;
