@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
-import { cancel_requests } from '@/lib/api';
+import { cancel_requests, failed } from '@/lib/api';
 import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
 import type { Show } from '@/types/api';
@@ -38,6 +38,9 @@ const search = ref<string>(history.state?.search ?? '');
 
 const shows: Show[] = props.hasInternals ? ['all', 'gains', 'losses', 'internals'] : ['all', 'gains', 'losses'];
 
+/** Rows of the skeleton. The visitor may have typed any number in the url */
+const expected = computed(() => Math.min(Math.max(Math.trunc(data.value['items']) || 12, 1), 100));
+
 let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
 function TriggerUpdate()
@@ -54,6 +57,7 @@ function onItemsChange(newitems: number)
     {
         const offset = data.value['items'] * (data.value['page'] - 1) + 1;
         data.value['items'] = newitems;
+        data.value['total'] = 0;
         data.value['page'] = Math.ceil(offset/newitems);
         TriggerUpdate();
     }
@@ -64,6 +68,7 @@ function onShowChange(newshow: Show)
     if(newshow != data.value['show'])
     {
         data.value['show'] = newshow;
+        data.value['total'] = 0;
         data.value['page'] = 1;
         TriggerUpdate();
     }
@@ -77,7 +82,10 @@ function onFilterChange(event: Event)
         data.value['filter'] = str;
         data.value['page'] = 1;
         clearTimeout(clockHandle);
-        clockHandle = setTimeout(TriggerUpdate, 500);
+        clockHandle = setTimeout(() => {
+            data.value['total'] = 0;
+            TriggerUpdate();
+        }, 500);
         history.replaceState({ ...history.state, 'search': search.value }, '');
     }
 }
@@ -135,14 +143,14 @@ onUnmounted(() => { clearTimeout(clockHandle); });
     </div>
 </div>
 
-<table-component :headers="headers" :rows="data.rows" :loading="data.loading" :empty="data.filter ? 'No results' : undefined"></table-component>
-<div v-if="!data.loading" class="table-notes">
+<table-component :headers="headers" :rows="data.rows" :loading="data.loading" :items="expected" :empty="data.filter ? 'No results' : undefined"></table-component>
+<div v-if="!data.loading || data.total || !failed" class="table-notes">
     <div v-if="props.hasDetails">
         <span class="text-warning"><span></span></span> Same as yesterday's max <br>
         <span class="text-success">&uarr;</span> Greater than yesterday's max <br>
         <span class="text-danger">&darr;</span> Less than yesterday's max <br>
     </div>
     <div v-else-if="props.isHistory">* The number inside the parenthesis represents the difference between two records</div>
-    <pagination v-if="data.total" :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
+    <pagination v-if="data.total || data.loading" :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
 </div>
 </template>

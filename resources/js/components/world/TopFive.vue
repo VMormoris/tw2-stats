@@ -87,7 +87,7 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
 <template>
     <section v-for="type in ranked" :key="type">
         <h2>Top 5 {{ type }}s <page-link :to="showall[type]">Show all</page-link></h2>
-        <table-component :headers="headers[type]" :rows="rows[type]" :loading="loading[type]" :empty="`No ${type}s yet`"></table-component>
+        <table-component :headers="headers[type]" :rows="rows[type]" :loading="loading[type]" :items="5" :empty="`No ${type}s yet`"></table-component>
         <top-ranks v-if="top[type].length" :data-graph="`top-${type}s`" :top="top[type]"></top-ranks>
     </section>
 </template>
