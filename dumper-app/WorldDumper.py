@@ -103,32 +103,34 @@ class WorldDumper:
         '''
         deadline = time.monotonic() + TIMEOUT
         retry = FIRST_RETRY
-        connected = self.__client.connect(self.__server)
-        while True:
-            if connected:
-                ts = time.localtime()
-                self.__state = False
-                self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
-                self.__done.clear()
-                self.__failed = False
-                print('Attempting loggin')
-                self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
-                time.sleep(10)
-                if self.__client.totalEmits() <= 2 and not self.__done.is_set():
-                    print('Queue empty!!!')
-                elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
+        try:
+            connected = self.__client.connect(self.__server)
+            while True:
+                if connected:
+                    ts = time.localtime()
+                    self.__state = False
+                    self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
+                    self.__done.clear()
+                    self.__failed = False
+                    print('Attempting loggin')
+                    self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
+                    time.sleep(10)
+                    if self.__client.totalEmits() <= 2 and not self.__done.is_set():
+                        print('Queue empty!!!')
+                    elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
+                        break
+                    elif not self.__failed:
+                        return
+                if time.monotonic() + retry >= deadline:
                     break
-                elif not self.__failed:
-                    return
-            if time.monotonic() + retry >= deadline:
-                break
-            print('Retrying', self.__world, 'in', retry, 'seconds')
-            time.sleep(retry)
-            retry = min(2 * retry, MAX_RETRY)
-            self.__state = False
-            connected = self.__client.restart()
-        print('Giving up on', self.__world, 'until the next hour')
-        self.__client.disconnect()
+                print('Retrying', self.__world, 'in', retry, 'seconds')
+                time.sleep(retry)
+                retry = min(2 * retry, MAX_RETRY)
+                self.__state = False
+                connected = self.__client.restart()
+            print('Giving up on', self.__world, 'until the next hour')
+        finally:
+            self.__client.disconnect()
 
     def __fail(self):
         '''Has start() retry the dump
@@ -165,7 +167,7 @@ class WorldDumper:
         elif self.__command['type'] == 'Ranking/getTribeRanking':
             offset = self.__command['offset']
             self.__client.emit('Ranking/getTribeRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset, 'order_by': 'rank', 'order_dir': 0, 'query': '' }, self.__ontribes)
-        elif self.__command['type'] == 'getCharacterRanking':
+        elif self.__command['type'] == 'Ranking/getCharacterRanking':
             offset = self.__command['offset']
             self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset, 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
 
@@ -251,7 +253,7 @@ class WorldDumper:
             
         if obj['type'] != 'Ranking/character':
             print(obj)
-            if self.__command['type'] == 'Ranking/getPlayerRanking':
+            if self.__command['type'] == 'Ranking/getCharacterRanking':
                 self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': self.__command['offset'], 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
                 return
         total = obj['data']['total']

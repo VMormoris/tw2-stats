@@ -2,9 +2,15 @@ from sqlite3 import connect
 from typing import Callable
 import socketio
 import time
+import websocket
 
 EXIT_FAILURE = 1
 EXIT_SUCCESS = 0
+
+#Longest silence, in seconds, while connecting or between messages. socketio sets
+#none, so a server that never finishes the handshake would block forever. It has
+#to be longer than the server's ping interval, usually 25 seconds
+websocket.setdefaulttimeout(60.0)
 
 class tw2Client:
     '''Class that handles a connection with tw2 servers

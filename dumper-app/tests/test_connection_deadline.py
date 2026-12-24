@@ -2,12 +2,14 @@
 '''
 import importlib.util
 import os
+import socket
 import time
 import types
 import unittest
 from unittest import mock
 
 import socketio
+import websocket
 
 import tw2client
 import WorldDumper
@@ -169,6 +171,39 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.assertLessEqual(self.clock.now, TIMEOUT)
         self.assertFalse(dumper.isFinished())
 
+    def test_failed_player_ranking_resumes_at_its_page(self):
+        def players(offset):
+            return {'type': 'Ranking/character', 'data': {'total': 300, 'offset': offset, 'ranking': [{
+                'character_id': id, 'name': 'p', 'tribe_id': None, 'villages': 1, 'points': 1,
+                'bash_points_off': 0, 'bash_points_def': 0, 'bash_points_total': 0, 'rank': id, 'victory_points': 0,
+            } for id in range(offset, offset + 150)]}}
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            #The bottom of the map, so the villages are done
+            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
+        })
+        pages = iter([players(0), {'type': 'System/error', 'data': {}}, players(150)])
+        def emit(event, msg):
+            if msg['type'] == 'Ranking/getCharacterRanking':
+                self.answers[msg['type']] = next(pages)
+            self.emit(event, msg)
+        self.sio.emit.side_effect = emit
+        with mock.patch('builtins.open', mock.mock_open()), mock.patch.object(WorldDumper.pgdb, 'connect') as connect:
+            dumper = self.dumper()
+            dumper.start()
+        self.assertEqual([r['data']['offset'] for r in self.emitted('Ranking/getCharacterRanking')], [0, 150, 150])
+        self.assertEqual(len(self.emitted('Map/getVillagesByArea')), 1)
+        self.assertTrue(dumper.isFinished())
+        connect.return_value.cursor.return_value.execute.assert_any_call(WorldDumper.update_world, (0, 300, 0, 'en1'))
+
+    def test_unexpected_error_closes_the_connection(self):
+        self.sio.emit.side_effect = OSError('broken emit')
+        with self.assertRaises(OSError):
+            self.dumper().start()
+        self.assertEqual(self.sio.method_calls[-1], mock.call.disconnect())
+
     def test_outage_does_not_stop_later_worlds(self):
         self.down.update({'wss://en1.example.test', 'wss://en2.example.test'})
         accounts = {'en': {'username': 'user', 'password': 'pass'}}
@@ -188,6 +223,17 @@ class ConnectionDeadlineTest(unittest.TestCase):
         with mock.patch.object(dumper_app, 'WorldDumper', world_dumper):
             dumper_app.dump_worlds(worlds, accounts)
         self.assertEqual(started, ['en2'])
+
+
+class StalledHandshakeTest(unittest.TestCase):
+
+    def test_connect_gives_up_on_a_silent_server(self):
+        self.assertEqual(websocket.getdefaulttimeout(), 60.0)
+        self.addCleanup(websocket.setdefaulttimeout, 60.0)
+        websocket.setdefaulttimeout(0.2)
+        #Accepts the TCP connection but never answers
+        with socket.create_server(('127.0.0.1', 0)) as server, mock.patch('builtins.print'):
+            self.assertFalse(tw2client.tw2Client().connect('ws://127.0.0.1:' + str(server.getsockname()[1])))
 
 
 if __name__ == '__main__':
