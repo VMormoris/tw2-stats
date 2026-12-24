@@ -7,8 +7,8 @@ body {
     --accent: #b6baff;
     --line: color-mix(in srgb, var(--soft) 21%, transparent);
     --display: 'Cormorant Garamond', Georgia, serif;
-    --gap: clamp(30px, 5vw, 110px);
-    --compact: 76px;
+    --gap: 5vw;
+    --compact: 56px;
     color-scheme: dark;
     margin: 0;
     background: var(--base);
@@ -28,7 +28,7 @@ button:hover, a:not([aria-current]):hover { color: var(--accent) }
 
 /* Sidebar */
 aside {
-    width: 240px;
+    width: var(--compact);
     flex: none;
     background: var(--rail);
     border-right: 1px solid var(--line);
@@ -42,8 +42,10 @@ aside {
     flex-direction: column;
     padding: 0 14px;
 }
+/* Covers the page while it's open */
+aside:not(.collapsed) .sidebar { position: fixed; left: 0; width: min(240px, 85vw); background: var(--rail); box-shadow: 0 0 0 100vmax #0009 }
 .brand, #navigation a, .sidebar-toggle, footer { display: flex; align-items: center }
-.brand { gap: 11px; height: 100px; flex: none; padding-left: 10px; font-size: 23px; letter-spacing: -.8px }
+.brand { gap: 11px; height: 76px; flex: none; padding-left: 10px; font-size: 23px; letter-spacing: -.8px }
 .bars { width: 32px; height: 24px; stroke: none }
 #navigation { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; gap: 6px; padding: 12px 0 16px; scrollbar-width: thin }
 #navigation a { padding: 14px 12px; gap: 14px; color: var(--soft); border-radius: 6px; font-weight: 550 }
@@ -61,7 +63,6 @@ aside {
     border-top: 1px solid var(--line);
     color: var(--soft);
 }
-aside.collapsed { width: var(--compact) }
 .collapsed .sidebar { padding: 0 5px }
 .collapsed .brand { padding: 0; justify-content: center }
 .collapsed .brand strong, .collapsed .community svg { display: none }
@@ -69,29 +70,30 @@ aside.collapsed { width: var(--compact) }
 .collapsed #navigation span { position: absolute; clip-path: inset(50%); width: 1px }
 
 main { flex: 1; min-width: 0; min-height: 100dvh; display: flex; flex-direction: column; position: relative }
-footer { flex-wrap: wrap; justify-content: space-between; gap: 14px; margin: 0 var(--gap); border-top: 1px solid var(--line); padding: 24px 0; line-height: 1.5 }
+footer { flex-wrap: wrap; justify-content: space-between; gap: 14px; margin: 0 var(--gap); border-top: 1px solid var(--line); padding: 18px 0; font-size: 15px; line-height: 1.5 }
 footer strong { font-weight: 600; margin-right: auto }
 footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
 
-/* Home */
+/* Home: tight, so that the note about InnoGames in the footer fits on most phones */
 .home {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
     align-items: center;
-    gap: 48px 6vw;
-    padding: 48px var(--gap);
+    gap: 18px;
+    padding: 24px var(--gap);
 }
-.home h1 { font-size: clamp(72px, 8vw, 134px); line-height: .95 }
-.home p { max-width: 62ch; margin-bottom: 18px; color: var(--soft); font-size: 18px; line-height: 1.6 }
-.home .subtitle { margin: 10px 0 36px; color: var(--ink); font: 600 clamp(26px, 2.6vw, 40px)/1.15 var(--display); letter-spacing: -.025em; text-wrap: balance }
+.home h1 { font-size: clamp(56px, 18vw, 96px); line-height: .95 }
+.home p { max-width: 62ch; margin-bottom: 12px; color: var(--soft) }
+.home .subtitle { margin: 6px 0 16px; color: var(--ink); font: 600 clamp(26px, 2.6vw, 40px)/1.15 var(--display); letter-spacing: -.025em; text-wrap: balance }
 .home p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
-.home-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px }
-.home-links a { display: flex; align-items: center; gap: 10px; padding: 13px 20px; border: 1px solid var(--line); border-radius: 7px; background: var(--rail); font-weight: 600 }
+.home-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px }
+.home-links a { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 170px; padding: 11px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--rail); font-size: 14px; font-weight: 600 }
 .home-links a:hover { border-color: var(--accent) }
 .home-links .primary, .home-links .primary:hover { background: var(--accent); border-color: var(--accent); color: var(--base) }
-.home-links i { font-size: 20px }
-.home-logo { justify-self: center; width: min(100%, 300px) }
+.home-links i { font-size: 18px }
+.home-logo { grid-row: 1; justify-self: start; width: 64px }
 .home-logo .bars { display: block; width: 100%; height: auto }
 
 /* World directory */
@@ -101,10 +103,10 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     display: flex;
     flex-direction: column;
 }
-.browser h1 { margin: clamp(30px, 6vh, 80px) 0 32px }
+.browser h1 { margin: 28px 0 18px; font-size: clamp(32px, 10vw, 52px) }
 #directory { container-type: inline-size; display: flex; flex-direction: column; flex: 1 0 0 }
 .world-list { flex: 1 0 0; overflow: auto; isolation: isolate; scrollbar-color: #68717d transparent; scrollbar-width: thin; scroll-padding-top: 54px }
-.status { position: relative; width: 32px; color: var(--soft) }
+.status { position: relative; width: 22px; color: var(--soft) }
 .status::before { content: ''; display: block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid currentColor }
 .status.active { color: #90d9ae }
 .status.active::before { background: currentColor }
@@ -123,8 +125,8 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     pointer-events: none;
 }
 #directory p button { color: var(--accent) }
-.filters { display: flex; gap: 12px; padding: 6px 5px 18px }
-.filters :is(input, .dropdown-toggle) { padding: 12px 16px; background: var(--rail); border: 1px solid var(--line); border-radius: 7px }
+.filters { display: flex; gap: 8px; padding: 6px 5px 18px }
+.filters :is(input, .dropdown-toggle) { padding: 12px 10px; background: var(--rail); border: 1px solid var(--line); border-radius: 7px }
 .server-picker .dropdown-toggle { white-space: nowrap }
 .server-picker .dropdown-toggle:is(:hover, .show) { border-color: var(--accent) }
 .server-picker .dropdown-menu { max-height: min(420px, 60dvh); overflow-y: auto; scrollbar-width: thin }
@@ -135,7 +137,7 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
 .filters input::placeholder { color: var(--soft) }
 #directory {
     table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums }
-    th, td { padding: 16px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
+    th, td { padding: 14px 10px; border-bottom: 1px solid var(--line); white-space: nowrap }
     tr { position: relative }
     tbody tr:hover, tbody tr:focus-within { background: var(--rail) }
     th:nth-child(2) { text-align: left }
@@ -146,44 +148,46 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     th[aria-sort] button::after { content: ' \2191' }
     th[aria-sort=descending] button::after { content: ' \2193' }
     :is(.status a, .meter) { z-index: 1 }
-    th b { display: inline-block; color: var(--accent); min-width: 76px; font-size: 14px }
+    th b { display: block; margin-bottom: 4px; color: var(--accent); min-width: 76px; font-size: 14px }
+    tr > :last-child { display: none }
     td:last-child { color: var(--accent) }
     th a::after { content: ''; position: absolute; inset: 0 }
     .meter { position: relative; display: inline-block; width: max(8cqw, 60px); height: 23px; padding-block: 8px; background: linear-gradient(to right, var(--accent) var(--size), var(--line) var(--size)) content-box; margin: 0 0 0 12px; vertical-align: middle }
     .meter.unknown { visibility: hidden }
-    @container (max-width: 800px) {
-        tr > :last-child { display: none }
-        th b { display: block; margin-bottom: 4px }
-        th, td { padding: 14px 10px }
+    @container (width > 540px) {
+        .filters { gap: 12px }
+        .filters :is(input, .dropdown-toggle) { padding-inline: 16px }
+        .status { width: 32px }
     }
-    @container (max-width: 540px) {
-        .filters { gap: 8px }
-        .filters :is(input, .dropdown-toggle) { padding-inline: 10px }
-        .status { width: 22px }
+    @container (width > 800px) {
+        tr > :last-child { display: table-cell }
+        th b { display: inline-block; margin-bottom: 0 }
+        th, td { padding: 16px 12px }
     }
 }
 
 @media (max-height: 540px) {
-    .brand { height: 60px }
     .community { padding-top: 12px }
 }
-@media (max-width: 1080px) {
-    body { --gap: 3vw }
+@media (width > 760px) {
+    body { --compact: 76px; --gap: 3vw }
+    aside:not(.collapsed) { width: 240px }
+    aside:not(.collapsed) .sidebar { position: sticky; left: auto; width: auto; background: none; box-shadow: none }
+    .brand { height: 100px }
+    footer { font-size: 16px; padding: 24px 0 }
+    .home { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-content: normal; gap: 48px 6vw; padding-block: 48px }
+    .home h1 { font-size: clamp(72px, 8vw, 134px) }
+    .home p { margin-bottom: 18px; font-size: 18px; line-height: 1.6 }
+    .home .subtitle { margin: 10px 0 36px }
+    .home-links { gap: 12px; margin-top: 32px }
+    .home-links a { flex: initial; justify-content: normal; gap: 10px; max-width: none; padding: 13px 20px; font-size: 16px }
+    .home-links i { font-size: 20px }
+    .home-logo { grid-row: auto; justify-self: center; width: min(100%, 300px) }
+    .browser h1 { margin: clamp(30px, 6vh, 80px) 0 32px; font-size: clamp(44px, 5vw, 78px) }
 }
-@media (max-width: 760px) {
-    body { --compact: 56px; --gap: 5vw }
-    aside { width: var(--compact) }
-    aside:not(.collapsed) .sidebar { position: fixed; left: 0; width: min(240px, 85vw); background: var(--rail); box-shadow: 0 0 0 100vmax #0009 }
-    .brand { height: 76px }
-    footer { font-size: 15px; padding: 18px 0 }
-    /* Tight, so that the note about InnoGames in the footer fits on most phones */
-    .home { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 18px; padding-block: 24px }
-    .home h1 { font-size: clamp(56px, 18vw, 96px) }
-    .home p:not(.subtitle) { margin-bottom: 12px; font-size: 16px; line-height: 1.5 }
-    .home .subtitle { margin: 6px 0 16px }
-    .home-links { gap: 8px; margin-top: 20px }
-    .home-links a { flex: 1 0 auto; justify-content: center; max-width: 170px; gap: 6px; padding: 11px 6px; font-size: 14px }
-    .home-links i { font-size: 18px }
-    .home-logo { grid-row: 1; justify-self: start; width: 64px }
-    .browser h1 { margin: 28px 0 18px; font-size: clamp(32px, 10vw, 52px) }
+@media (width > 760px) and (max-height: 540px) {
+    .brand { height: 60px }
+}
+@media (width > 1080px) {
+    body { --gap: clamp(30px, 5vw, 110px) }
 }

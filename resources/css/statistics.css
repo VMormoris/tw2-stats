@@ -8,16 +8,16 @@
 }
 .page :is(ul, ol) { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 }
 .page h1 {
-    font-size: clamp(40px, 5.3cqw, 74px);
+    font-size: 36px;
     letter-spacing: -.035em;
-    margin: 26px 0 34px;
+    margin: 20px 0 24px;
     overflow-wrap: anywhere;
 }
 .page h2 {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    font: 600 30px/1.2 var(--display);
+    font: 600 26px/1.2 var(--display);
     letter-spacing: -.025em;
     margin: 0 0 14px;
 }
@@ -31,18 +31,22 @@
 .world-links {
     display: flex;
     align-items: center;
-    gap: clamp(16px, 3cqw, 42px);
+    justify-content: space-between;
+    gap: 5px;
     border-bottom: 1px solid var(--line);
+    font-size: 14px;
     font-weight: 600;
     color: var(--soft);
 }
-.world-links a { padding: 25px 0 19px; border-bottom: 2px solid transparent }
+.world-links a { padding: 20px 0 14px; border-bottom: 2px solid transparent }
 .world-links [aria-current] { border-color: var(--accent); color: var(--accent) }
-.page .breadcrumb { margin: 22px 0; color: var(--soft); font-size: 14px; gap: 6px 12px; overflow-wrap: anywhere }
-.breadcrumb-item + li::before { content: '›'; padding-right: 12px; color: var(--soft) }
+.page .breadcrumb { margin: 16px 0; color: var(--soft); font-size: 13px; gap: 5px 8px; overflow-wrap: anywhere }
+.breadcrumb-item + li::before { content: '›'; padding-right: 8px; color: var(--soft) }
 .breadcrumb .active { color: var(--ink) }
-.page .nav-tabs { gap: 3px; font-size: 15px; margin-inline: -10px }
-.nav-link, .dropdown-item { display: block; padding: 10px 12px; font-weight: 550; color: var(--soft); border-radius: 6px }
+.page .nav-tabs { gap: 3px; font-size: 13px; margin-inline: -6px }
+.nav-link, .dropdown-item { display: block; font-weight: 550; color: var(--soft); border-radius: 6px }
+.nav-link { padding: 9px 6px }
+.dropdown-item { padding: 10px 12px }
 .nav-link:is(.active, .show), .dropdown-item:hover { color: var(--accent); background: var(--tint) }
 .dropdown { position: relative }
 .dropdown-toggle::after { content: ''; display: inline-block; border: 4px solid transparent; border-top-color: currentColor; margin: 0 0 -3px 8px }
@@ -61,12 +65,11 @@
 
 /* Keep each table independently scrollable, including the paired world tables. */
 .world-summary, .rankings, .overview, .conquest-stats { display: grid; gap: 32px 4cqw; align-items: start }
-.world-summary { grid-template-columns: minmax(230px, 1fr) minmax(0, 3fr) }
-.rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 40px }
-.overview { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) }
-.conquest-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 5cqw }
-/* The parts of the gains start at the same heights as the losses' */
-.conquest-stats > section { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start }
+.world-summary, .rankings, .overview, .conquest-stats { grid-template-columns: minmax(0, 1fr) }
+.rankings { margin-top: 40px }
+.overview [data-graph=villages] { order: 1 }
+.conquest-stats { gap: 0 5cqw }
+.conquest-stats > section + section { margin-top: 48px }
 .conquest-stats h2 { justify-content: flex-start; gap: 10px }
 .conquest-stats h2 span { font: 600 20px 'Figtree Variable', sans-serif; letter-spacing: normal; color: var(--accent) }
 .sources { height: 12px; display: flex; gap: 2px }
@@ -76,8 +79,8 @@
 .sources + p { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 8px; color: var(--soft); font-size: 14px }
 .sources + p b { color: var(--ink); font-weight: 600 }
 .table-scroll { overflow-x: auto; scrollbar-color: #68717d transparent; scrollbar-width: thin }
-.page table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums }
-.page :is(td, th) { padding: 15px 10px; text-align: right; border-bottom: 1px solid var(--line) }
+.page table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums }
+.page :is(td, th) { padding: 12px 7px; text-align: right; border-bottom: 1px solid var(--line) }
 .page th { font-weight: 600; color: var(--soft) }
 .page thead { font-size: 14px }
 .page tbody tr:hover { background: var(--rail) }
@@ -86,7 +89,7 @@
 .table tbody :is(th,td):nth-child(2) a { font-weight: 600 }
 .info-table td { overflow-wrap: anywhere }
 .info-table th { font-weight: 500 }
-.world-summary :is(td,th), .rankings :is(td,th) { font-size: 14px; padding: 13px 7px; white-space: normal; overflow-wrap: anywhere }
+.world-summary :is(td,th), .rankings :is(td,th) { font-size: 14px; overflow-wrap: anywhere }
 .world-summary .info-table :is(td,th) { padding-block: 15px }
 .rankings .table th { overflow-wrap: normal }
 .text-success { color: var(--gain) }
@@ -113,11 +116,26 @@
 
 /* Pagination and table filters */
 .table-controls, .table-notes { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between }
+.table-controls { gap: 10px; margin: 0 0 16px }
 .table-controls select { display: none }
-.table-controls { margin: 0 0 16px }
 .table-controls .choices, .pagination { display: flex; gap: 4px; flex-wrap: wrap }
-.table-controls .search-control { flex: 1 1 260px; max-width: 420px; min-width: 0 }
-.table-controls .table-search { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; gap: 8px }
+.table-controls .search-control { flex: 1 1 260px; min-width: 0 }
+.table-controls .table-search { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; gap: 4px }
+/* Lists replace the buttons */
+.conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.conquest-controls .choices { display: none }
+.conquest-controls select {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding-inline: 8px;
+    border: 1px solid var(--line);
+    background: var(--rail);
+    color: var(--ink);
+    border-radius: 7px;
+    font-size: 14px;
+}
+.conquest-controls .search-control { grid-column: 1 / -1 }
 .table-search button, .searchbar {
     padding: 11px 14px;
     background: var(--rail);
@@ -125,18 +143,18 @@
     border: 1px solid var(--line);
     border-radius: 7px;
 }
-.searchbar { min-width: 0; flex: 1 }
+.searchbar { min-width: 0; flex: 1; padding-inline: 8px; font-size: 14px }
 .searchbar::placeholder { color: var(--soft) }
 .table-search button { color: var(--accent); width: 44px }
 .table-search button:hover, .searchbar:focus { border-color: var(--accent) }
 .btn, .page-link {
     display: grid;
     place-items: center;
-    min-width: 40px;
+    min-width: 33px;
     min-height: 40px;
-    padding: 0 10px;
+    padding: 0 6px;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
     border-radius: 5px;
     color: var(--soft);
     cursor: pointer;
@@ -147,7 +165,6 @@
 .btn-check:checked + .show-gains { background: var(--gain) }
 .btn-check:checked + .show-losses { background: var(--loss) }
 .table-notes { margin-top: 22px; color: var(--soft); font-size: 14px; line-height: 1.65 }
-.table-notes nav { margin-left: auto }
 .page-link:disabled { cursor: default }
 .disabled .page-link { opacity: .5 }
 
@@ -185,7 +202,7 @@
 .graph-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent) }
 .graph-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; font-size: 14px }
 /* As high as the names of most worlds, and one lane more than the top 5, so that the graphs have one height */
-.rankings .graph-keys { min-height: 54px; align-content: start }
+.rankings .graph-keys { min-height: 83px; align-content: start }
 .rankings .graph-plot { min-height: 218px }
 .graph-keys > span { display: flex; align-items: center; gap: 7px; padding: 4px 0 }
 .graph-keys button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 0; color: var(--soft) }
@@ -224,8 +241,8 @@
 
 .donut { margin-top: 36px }
 .donut h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600 }
-.donut > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3cqw; align-items: start }
-.ring { position: relative; width: clamp(110px, 15cqw, 180px); margin-top: 10px }
+.donut > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start }
+.ring { position: relative; width: 160px; margin: 10px auto 0 }
 .ring svg { display: block; width: 100%; height: auto }
 .ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--soft); font-size: 13px; line-height: 1.3; pointer-events: none }
 .ring strong { color: var(--ink); font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1 }
@@ -259,52 +276,46 @@
     .skeleton, .loading :is(.mock, .ring svg) { animation: none }
     .graph * { transition: none }
 }
-@container (max-width: 980px) {
-    .world-summary, .rankings { grid-template-columns: minmax(0, 1fr) }
-    .world-summary .table :is(td, th) { white-space: nowrap }
-}
-@container (max-width: 740px) {
-    .overview, .conquest-stats { grid-template-columns: minmax(0, 1fr) }
-    .conquest-stats > section { display: block }
-    .conquest-stats > section + section { margin-top: 48px }
-    .overview [data-graph=villages] { order: 1 }
-    .table-controls .search-control { max-width: none }
-    .page .nav-tabs { font-size: 14px }
+@container (width > 520px) {
+    .page h1 { font-size: clamp(40px, 5.3cqw, 74px); margin: 26px 0 34px }
+    .page h2 { font-size: 30px }
+    .world-links { font-size: 16px; justify-content: normal; gap: clamp(16px, 3cqw, 42px) }
+    .world-links a { padding: 25px 0 19px }
+    .page .breadcrumb { margin: 22px 0; gap: 6px 12px; font-size: 14px }
+    .breadcrumb-item + li::before { padding-right: 12px }
+    .page .nav-tabs { font-size: 14px; margin-inline: -10px }
     .nav-link { padding: 9px }
+    .page table { font-size: 15px }
+    .page :is(th, td) { padding: 15px 10px }
+    .world-summary :is(td, th), .rankings :is(td, th) { padding: 13px 7px }
+    .rankings .table :is(th, td) { white-space: normal }
+    .rankings .graph-keys { min-height: 54px }
+    .btn, .page-link { min-width: 40px; padding-inline: 10px; font-size: 15px }
+    .table-controls { gap: 16px }
+    .conquest-controls { display: flex }
+    .conquest-controls .choices { display: flex }
+    .conquest-controls select { display: none }
+    .table-controls .table-search { gap: 8px }
+    .searchbar { padding-inline: 14px; font-size: 16px }
+    .table-notes nav { margin-left: auto }
+    .donut > div { grid-template-columns: auto minmax(0, 1fr); gap: 3cqw }
+    .ring { width: clamp(110px, 15cqw, 180px); margin-inline: 0 }
 }
-@container (max-width: 520px) {
-    .donut > div { grid-template-columns: minmax(0, 1fr); gap: 14px }
-    .ring { width: 160px; margin-inline: auto }
-    .world-links { font-size: 14px; justify-content: space-between; gap: 5px }
-    .world-links a { padding: 20px 0 14px }
-    .page h1 { font-size: 36px; margin: 20px 0 24px }
-    .page h2 { font-size: 26px }
-    .page .breadcrumb { margin: 16px 0; gap: 5px 8px; font-size: 13px }
-    .breadcrumb-item + li::before { padding-right: 8px }
-    .page .nav-tabs { font-size: 13px; margin-inline: -6px }
-    .nav-link { padding: 9px 6px }
-    .page :is(th, td) { padding: 12px 7px; font-size: 14px }
-    .rankings .table :is(th,td) { white-space: nowrap }
-    .rankings .graph-keys { min-height: 83px }
-    .btn, .page-link { min-width: 33px; padding-inline: 6px; font-size: 14px }
-    .table-controls { gap: 10px }
-    .conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
-    .conquest-controls .choices { display: none }
-    .conquest-controls select {
-        display: block;
-        width: 100%;
-        height: 44px;
-        padding-inline: 8px;
-        border: 1px solid var(--line);
-        background: var(--rail);
-        color: var(--ink);
-        border-radius: 7px;
-        font-size: 14px;
-    }
-    .conquest-controls .search-control { grid-column: 1 / -1 }
-    .table-controls .table-search { gap: 4px }
-    .searchbar { padding-inline: 8px; font-size: 14px }
-    .table-notes nav { margin: 0 }
+@container (width > 740px) {
+    .overview { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) }
+    .overview [data-graph=villages] { order: 0 }
+    .conquest-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    /* The parts of the gains start at the same heights as the losses' */
+    .conquest-stats > section { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start }
+    .conquest-stats > section + section { margin-top: 0 }
+    .table-controls .search-control { max-width: 420px }
+    .page .nav-tabs { font-size: 15px }
+    .nav-link { padding: 10px 12px }
+}
+@container (width > 980px) {
+    .world-summary { grid-template-columns: minmax(230px, 1fr) minmax(0, 3fr) }
+    .rankings { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .world-summary .table :is(td, th) { white-space: normal }
 }
 
 /* Pages of text */
