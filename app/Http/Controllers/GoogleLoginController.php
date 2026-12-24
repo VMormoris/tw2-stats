@@ -26,7 +26,7 @@ class GoogleLoginController extends Controller
     /**
      * Handles the visitor's return from Google
      * @param Request $req Object containing the http request
-     * @return RedirectResponse To the page that asked for the login, or back to the login page with an error
+     * @return RedirectResponse To the admin page, or back to the login page with an error
      */
     public function callback(Request $req): RedirectResponse
     {
@@ -47,7 +47,7 @@ class GoogleLoginController extends Controller
             return $this->failed('auth.google_unknown');
         }
         $req->session()->regenerate();
-        return redirect()->intended(route('admin'));
+        return redirect()->route('admin');
     }
 
     private function failed(string $message): RedirectResponse

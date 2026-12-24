@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SetPasswordRequest;
-use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -17,29 +16,26 @@ class PasswordController extends Controller
     public function __construct(private UserService $service) {}
 
     /**
-     * Creates the page
+     * Creates the page, which is the same for everyone: the server doesn't see
+     * what follows the # of the link until the form is sent
      * @param Request $req Object containing the http request
-     * @param User $user The new user
      * @return View A view that loads the Vue app, with what the page shows
      */
-    public function show(Request $req, User $user): View
+    public function show(Request $req): View
     {
-        abort_if($user->password !== null, 404);
-        return view('admin', ['page' => 'set-password', 'title' => 'Set your password', 'form' => [
-            'email' => $user->email,
-            'error' => $req->session()->get('errors')?->first(),
-        ]]);
+        return view('admin', ['page' => 'set-password', 'title' => 'Set your password', 'form' => ['error' => $req->session()->get('errors')?->first()]]);
     }
 
     /**
      * Handles the page's form
-     * @param SetPasswordRequest $req Validated password
-     * @param User $user The new user
-     * @return RedirectResponse To the login page
+     * @param SetPasswordRequest $req Validated password, with what the link holds
+     * @return RedirectResponse To the login page, or back to the form with an error
      */
-    public function store(SetPasswordRequest $req, User $user): RedirectResponse
+    public function store(SetPasswordRequest $req): RedirectResponse
     {
-        $this->service->setPassword($user, $req->password());
+        if (!$this->service->setPassword($req->link(), $req->password())) {
+            return back()->withErrors(['link' => trans('auth.link')]);
+        }
         return redirect()->route('login');
     }
 }

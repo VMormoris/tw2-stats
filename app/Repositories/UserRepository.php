@@ -26,12 +26,12 @@ class UserRepository
 
     /**
      * Sets the password of a user who has none
-     * @param User $user The user
+     * @param string $email Email in lowercase
      * @param string $password The password, which is stored hashed
-     * @return bool Whether it was set: false when the user already has one
+     * @return bool Whether it was set: false when nobody without a password has the email
      */
-    public function setFirstPassword(User $user, string $password): bool
+    public function setFirstPassword(string $email, string $password): bool
     {
-        return User::whereKey($user->getKey())->whereNull('password')->update(['password' => Hash::make($password)]) === 1;
+        return User::where('email', $email)->whereNull('password')->update(['password' => Hash::make($password)]) === 1;
     }
 }

@@ -23,10 +23,8 @@ Route::middleware('guest')->group(function () {
     // Only the routes of the method in AUTH_METHOD exist
     Route::middleware('auth.method:password')->group(function () {
         Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
-        Route::middleware('signed:relative')->group(function () {
-            Route::get('/set-password/{user}', [PasswordController::class, 'show'])->whereNumber('user')->name('password.setup');
-            Route::post('/set-password/{user}', [PasswordController::class, 'store'])->whereNumber('user');
-        });
+        Route::get('/set-password', [PasswordController::class, 'show'])->name('password.setup');
+        Route::post('/set-password', [PasswordController::class, 'store']);
     });
     Route::middleware('auth.method:google')->group(function () {
         Route::get('/auth/google/redirect', [GoogleLoginController::class, 'redirect']);

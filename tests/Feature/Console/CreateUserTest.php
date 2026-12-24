@@ -24,25 +24,25 @@ class CreateUserTest extends DatabaseTestCase
         $user = User::on('world-admin')->sole();
         $this->assertSame('new@example.com', $user->email);
         $this->assertNull($user->password);
-        $this->assertStringContainsString("/set-password/{$user->id}?expires=", Artisan::output());
+        $this->assertStringContainsString('/set-password#email=new%40example.com&expires=', Artisan::output());
     }
 
     public function test_an_existing_user_gets_a_new_link_only_without_a_password(): void
     {
         Artisan::call('user:create', ['email' => 'new@example.com']);
         $this->artisan('user:create', ['email' => 'new@example.com'])
-            ->expectsOutputToContain('already exists')->expectsOutputToContain('/set-password/')->assertSuccessful();
+            ->expectsOutputToContain('already exists')->expectsOutputToContain('/set-password#')->assertSuccessful();
 
         User::on('world-admin')->sole()->update(['password' => 'battery staple']);
         $this->artisan('user:create', ['email' => 'new@example.com'])
-            ->expectsOutputToContain('already exists')->doesntExpectOutputToContain('/set-password/')->assertSuccessful();
+            ->expectsOutputToContain('already exists')->doesntExpectOutputToContain('/set-password#')->assertSuccessful();
         $this->assertSame(1, User::on('world-admin')->count());
     }
 
     public function test_google_users_get_no_link(): void
     {
         config(['auth.method' => 'google']);
-        $this->artisan('user:create', ['email' => 'new@example.com'])->doesntExpectOutputToContain('/set-password/')->assertSuccessful();
+        $this->artisan('user:create', ['email' => 'new@example.com'])->doesntExpectOutputToContain('/set-password#')->assertSuccessful();
     }
 
     public function test_refuses_an_invalid_email(): void

@@ -33,7 +33,7 @@ class LoginController extends Controller
     /**
      * Handles the login form
      * @param LoginRequest $req Validated email and password
-     * @return RedirectResponse To the page that asked for the login, or back to the form with an error
+     * @return RedirectResponse To the admin page, or back to the form with an error
      */
     public function store(LoginRequest $req): RedirectResponse
     {
@@ -41,7 +41,7 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => trans('auth.failed')]);
         }
         $req->session()->regenerate();
-        return redirect()->intended(route('admin'));
+        return redirect()->route('admin');
     }
 
     /**
