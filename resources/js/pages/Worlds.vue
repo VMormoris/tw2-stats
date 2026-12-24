@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import SiteIcon from '../components/layout/SiteIcon.vue';
 import SkeletonText from '../components/layout/SkeletonText.vue';
 import PageLink from '../components/navigation/PageLink.vue';
@@ -23,6 +23,7 @@ const column = ref<Column>();
 const descending = ref(false);
 /** The popover over a world's dot or bar */
 const popover = ref<{ text: string, x: number, y: number }>();
+const box = useTemplateRef('box');
 
 const servers = computed(() => [...new Set(worlds.value.map((world) => world.server))].sort());
 const results = computed(() => worlds.value.filter((world) =>
@@ -53,10 +54,15 @@ function sortBy(picked: Column)
     column.value = picked;
 }
 
-function explain(event: MouseEvent, text: string)
+async function explain(event: MouseEvent, text: string)
 {
     const { left, top, width } = (event.currentTarget as HTMLElement).getBoundingClientRect();
     popover.value = { text, 'x': left + width / 2, 'y': top };
+    await nextTick();
+    if(!box.value || !popover.value)
+        return;
+    const half = box.value.offsetWidth / 2 + 8;//It stays on the screen
+    popover.value.x = Math.max(Math.min(popover.value.x, document.documentElement.clientWidth - half), half);
 }
 
 async function load()
@@ -129,6 +135,6 @@ watch([server, search], () => {
             </div>
         </template>
     </div>
-    <div v-if="popover" class="popover" aria-hidden="true" :style="{ left: `${popover.x}px`, top: `${popover.y}px` }">{{ popover.text }}</div>
+    <div v-if="popover" ref="box" class="popover" aria-hidden="true" :style="{ left: `${popover.x}px`, top: `${popover.y}px` }">{{ popover.text }}</div>
 </section>
 </template>
