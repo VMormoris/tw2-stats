@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import SkeletonText from '../layout/SkeletonText.vue';
-import { dayLabel, daysLabel, hour, hourLabel, signed, trend } from '../../charts';
+import { dateLabel, dayLabel, hour, hourLabel, signed, trend } from '../../charts';
 
 const props = withDefaults(defineProps<{
     title: string;
@@ -102,7 +102,7 @@ function move(offset: number)
     </template>
     <p v-else-if="!times.length" class="graph-empty">No data for this period</p>
     <template v-else>
-        <p class="graph-time" aria-live="polite">{{ at === undefined ? daysLabel(times[0]!, last, 'numeric') : hourLabel(times[at]!) }}</p>
+        <p class="graph-time" aria-live="polite">{{ at === undefined ? `${dateLabel(times[0]!)} – ${dateLabel(last)}` : hourLabel(times[at]!) }}</p>
         <slot name="legend" :at="at"></slot>
         <div ref="plot" class="graph-plot" tabindex="0" role="group" :aria-label="`${title}, use the arrow keys to read each hour`"
             @pointerdown="point" @pointermove="point" @pointerleave="$event.pointerType === 'mouse' && (at = undefined)"

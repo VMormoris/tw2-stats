@@ -89,9 +89,11 @@ export function time(timestamp: string): number { return Date.parse(`${timestamp
 const locale = 'en-GB';
 const timeZone = 'UTC';
 export function dayLabel(timestamp: number): string { return new Date(timestamp).toLocaleDateString(locale, { timeZone, 'day': 'numeric', 'month': 'short' }); }
-/** The days from one timestamp to another, e.g. 15–18 Nov 2025, or one day when they are the same */
-export function daysLabel(from: number, to: number, year?: 'numeric'): string
+/** The days from one timestamp to another, e.g. 15–18 Nov, or one day when they are the same */
+export function daysLabel(from: number, to: number): string
 {
-    return new Intl.DateTimeFormat(locale, { timeZone, 'day': 'numeric', 'month': 'short', year }).formatRange(from, to);
+    return new Intl.DateTimeFormat(locale, { timeZone, 'day': 'numeric', 'month': 'short' }).formatRange(from, to);
 }
-export function hourLabel(timestamp: number): string { return new Date(timestamp).toLocaleString(locale, { timeZone, 'dateStyle': 'medium', 'timeStyle': 'short' }); }
+/** The full date, and the time, as the tables show them */
+export function dateLabel(timestamp: number): string { return new Date(timestamp).toISOString().slice(0, 10); }
+export function hourLabel(timestamp: number): string { return new Date(timestamp).toISOString().slice(0, 16).replace('T', ' '); }
