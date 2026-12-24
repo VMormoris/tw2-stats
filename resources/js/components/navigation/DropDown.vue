@@ -44,12 +44,13 @@ async function move(step: 1 | -1)
         items[current + step]?.focus();
 }
 
-function escape()
+/** Closes the menu and goes back to its button, so that the keys keep working */
+function close()
 {
     if(!opened.value)
         return;
     opened.value = false;
-    toggle.value!.focus();
+    toggle.value?.focus();//It's gone when a link of the menu opened another page
 }
 
 /** Closes the menu when the visitor presses or moves to something else */
@@ -72,11 +73,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-<div ref="box" class="dropdown" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="escape" @focusout="leave($event.relatedTarget)">
+<div ref="box" class="dropdown" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="close" @focusout="leave($event.relatedTarget)">
     <button ref="toggle" type="button" class="dropdown-toggle" :class="[props.toggleClass, { 'show': opened }]" :aria-expanded="opened" :aria-label="props.label"
         @click="opened ? opened = false : open()">
         <slot name="toggle"></slot>
     </button>
-    <div ref="menu" class="dropdown-menu" :class="{ 'show': opened }" @click="opened = false"><slot></slot></div>
+    <div ref="menu" class="dropdown-menu" :class="{ 'show': opened }" @click="close"><slot></slot></div>
 </div>
 </template>
