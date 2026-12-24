@@ -5,7 +5,7 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
 <template>
 <section class="page">
 
-    <breadcrumb :name="''"></breadcrumb>
+    <breadcrumb></breadcrumb>
 
     <div class="prose">
         <h1>Privacy Policy</h1>

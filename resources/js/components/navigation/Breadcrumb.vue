@@ -2,12 +2,13 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import PageLink from './PageLink.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
 
-interface Crumb { name: string | undefined; url: string; }
+interface Crumb { name: string | undefined; url: string; entity?: boolean; }
 
-const props = withDefaults(defineProps<{ name?: string }>(), { name: '' });
+const props = defineProps<{ name?: string }>();//Of the page's entity, undefined while it's loading
 
 const route = useRoute();
 const crumbs = ref<Crumb[]>([{ 'name': 'Home', 'url': '/' }]);
@@ -37,7 +38,7 @@ onMounted(() => {
         lastcrumb.value['url'] += 's';
         crumbs.value.push(lastcrumb.value);
         url += `?id=${encodeURIComponent(params.id)}`;
-        lastcrumb.value = { 'name': props.name, 'url': url };
+        lastcrumb.value = { 'name': '', 'url': url, 'entity': true };
 
         if(params.view !== undefined)
             addview(params.view, params.show);
@@ -88,8 +89,9 @@ onMounted(() => {
 <template>
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item" v-for="crumb in crumbs" :key="crumb.name">
-            <page-link :to="crumb.url">{{crumb.name}}</page-link>
+        <li class="breadcrumb-item" v-for="crumb in crumbs" :key="crumb.url">
+            <span v-if="crumb.entity && props.name === undefined" class="loading"><skeleton-text text="A name"></skeleton-text></span>
+            <page-link v-else :to="crumb.url">{{ crumb.entity ? props.name : crumb.name }}</page-link>
         </li>
         <li class="breadcrumb-item active" aria-current="page">{{lastcrumb.name}}</li>
     </ol>

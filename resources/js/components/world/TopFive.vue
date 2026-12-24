@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, onMounted, ref, watchEffect } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
 import TopRanks from '../graphs/TopRanks.vue';
@@ -19,19 +19,33 @@ const props = defineProps<{ wcond?: WinCondition }>();
 const world = use_world();
 const showall = { 'tribe': `/${world}/tribes`, 'player': `/${world}/players` };
 const rows = ref<Record<Ranked, Row[]>>({ 'tribe': [], 'player': []});
-const score = props.wcond === 'Domination' ? 'Domination' : 'Victory Points';
-const headers = {
-    'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', score],
-    'player': ['#', 'Name', 'Points', 'Villages', score]
-};
+const headers = computed(() => {
+    const score = props.wcond && (props.wcond === 'Domination' ? 'Domination' : 'Victory Points');
+    return {
+        'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', score],
+        'player': ['#', 'Name', 'Points', 'Villages', score]
+    };
+});
 
 const loading = ref<Record<Ranked, boolean>>({ 'tribe': true, 'player': true });
 const top = ref<Record<Ranked, { name: string; ranks: Point[] }[]>>({ 'tribe': [], 'player': [] });
 
-onMounted(() => {
-    GET<TopPlayers>(`/api/${world}`, {'view': 'players'}, (resp) => { updateRankAndGraph('player', resp); });
-    GET<TopTribes>(`/api/${world}`, {'view': 'tribes'}, (resp) => { updateRankAndGraph('tribe', resp); });
+const answers = ref<{ player?: TopPlayers; tribe?: TopTribes }>({});
 
+onMounted(() => {
+    GET<TopPlayers>(`/api/${world}`, {'view': 'players'}, (resp) => { answers.value.player = resp; });
+    GET<TopTribes>(`/api/${world}`, {'view': 'tribes'}, (resp) => { answers.value.tribe = resp; });
+});
+
+//The last column depends on the world's win condition, which may load after the rows
+watchEffect(() => {
+    if(!props.wcond)
+        return;
+    ranked.forEach((type) => {
+        const resp = answers.value[type];
+        if(resp && loading.value[type])
+            updateRankAndGraph(type, resp);
+    });
 });
 
 function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)

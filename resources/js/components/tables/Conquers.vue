@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
@@ -12,7 +13,7 @@ import type { Piece, TableState } from '@/types/table';
 const props = defineProps<{
     endpoint: Endpoint;
     id?: number | string;
-    name: string;
+    name?: string;//Undefined while it's loading
 }>();
 
 const headers = ref(['#', 'Name', 'Points', 'Old Owner', 'New Owner', 'Old Tribe', 'New Tribe', 'Timestamp']);
@@ -34,12 +35,13 @@ function Update(obj: TableState)
         obj['total'] = Math.ceil(conquers.total/obj['items']);
         const rows = conquers.data;
         const offset = (obj['page'] - 1) * obj['items']+1;
-        const own: Piece = { 'text': props.name, 'bold': true };
+        //The name may load after the rows
+        const own = (name?: string | null): Piece => ({ get text() { return props.name ?? name ?? ''; }, 'bold': true });
         rows.forEach((row, index) => {
-            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? own : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']));
-            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own : link(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
+            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? own(row['old owner']) : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']));
+            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own(row['new owner']) : link(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own(row['old tribe']) : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own(row['new tribe']) : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
             const name = link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`);
 
             obj['rows'].push({
@@ -57,7 +59,7 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<h1>{{ props.name }}'s Conquers</h1>
+<entity-title :name="props.name" page="Conquers"></entity-title>
 <interactive-table
     :headers="headers"
     :searchBarHint="'Village, player or tribe'"

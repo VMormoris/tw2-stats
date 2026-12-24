@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import LoadingSpinner from '../layout/LoadingSpinner.vue';
 import SkeletonText from '../layout/SkeletonText.vue';
 import ConquestGraph from '../graphs/ConquestGraph.vue';
@@ -13,7 +14,7 @@ import type { Endpoint, StatsBySpec, StatsRow } from '@/types/api';
 const props = defineProps<{
     endpoint: Endpoint;
     id?: number | string;
-    name: string;
+    name?: string;//Undefined while it's loading
 }>();
 
 const specs = ['gvt', 'lvt', 'gvp', 'lvp', 'barbarians'] as const;
@@ -65,7 +66,7 @@ const gains = computed(() => sources.value.Barbarians + sources.value.Players);
 </script>
 
 <template>
-<h1>{{ props.name }}'s Conquer Stats</h1>
+<entity-title :name="props.name" page="Conquer Stats"></entity-title>
 <loading-spinner v-if="loading && failed"></loading-spinner>
 <div v-else-if="loading" class="conquest-stats" aria-busy="true">
     <section>

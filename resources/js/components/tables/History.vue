@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { changed, link } from '@/lib/cells';
@@ -12,7 +13,7 @@ import type { TableState } from '@/types/table';
 const props = defineProps<{
     endpoint: Endpoint;
     id?: number | string;
-    name: string;
+    name?: string;//Undefined while it's loading
 }>();
 
 //Constant(s)
@@ -102,7 +103,7 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<h1>{{ props.name }}'s History</h1>
+<entity-title :name="props.name" page="History"></entity-title>
 <interactive-table
     :headers="headers[props.endpoint]"
     :hasSearchbar="false"

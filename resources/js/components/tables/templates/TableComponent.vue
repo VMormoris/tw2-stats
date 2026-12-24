@@ -6,7 +6,7 @@ import { failed } from '@/lib/api';
 import type { Row } from '@/types/table';
 
 const props = withDefaults(defineProps<{
-    headers: string[];
+    headers: (string | undefined)[];//Undefined while it's loading
     rows: Row[];
     loading: boolean;
     items: number;//How many rows are loading
@@ -26,13 +26,13 @@ const samples: Record<string, string> = {
         <table class="table">
             <thead>
                 <tr>
-                    <th v-for="header in props.headers" :key="header" scope="col"> {{ header }} </th>
+                    <th v-for="header in props.headers" :key="header" scope="col"><template v-if="header">{{ header }}</template><skeleton-text v-else text="Victory Points"></skeleton-text></th>
                 </tr>
             </thead>
             <tbody v-if="props.loading && failed"><tr><td :colspan="props.headers.length"><loading-spinner></loading-spinner></td></tr></tbody>
             <tbody v-else-if="props.loading" class="loading" aria-busy="true">
                 <tr v-for="row in props.items" :key="row">
-                    <td v-for="header in props.headers" :key="header"><skeleton-text :text="samples[header] ?? '10,000'"></skeleton-text></td>
+                    <td v-for="header in props.headers" :key="header"><skeleton-text :text="samples[header ?? ''] ?? '10,000'"></skeleton-text></td>
                 </tr>
             </tbody>
             <table-content :rows="props.rows" v-if="!props.loading"></table-content>

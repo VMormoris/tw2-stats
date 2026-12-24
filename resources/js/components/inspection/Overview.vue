@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import LoadingSpinner from '../layout/LoadingSpinner.vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
 import BashGraph from '../graphs/BashGraph.vue';
@@ -16,7 +17,7 @@ import type { Row } from '@/types/table';
 
 const props = defineProps<{
     endpoint: Endpoint;
-    name: string;
+    name?: string;//Undefined while it's loading
     id?: number | string;
 }>();
 
@@ -35,8 +36,9 @@ const samples: Record<Endpoint, Row> = {
         'ID': '1000', 'Name': 'Barbarian village', 'Coordinates': '(500|500)', 'Owner': 'Player name', 'Points': '1,000', 'Conquers': '1', 'Province': 'Province name'
     }
 };
-const info = ref<Row[]>([{ ...samples[props.endpoint], 'Name': props.name }]);
+const info = ref<Row[]>([]);
 const loading = ref(true);
+const shown = computed(() => loading.value ? [{ ...samples[props.endpoint], ...(props.name && { 'Name': props.name }) }] : info.value);
 const graphs = ref<Record<'points' | 'rank' | 'offensive' | 'defensive' | 'total' | 'villages', Point[]>>({ 'points': [], 'rank': [], 'offensive': [], 'defensive': [], 'total': [], 'villages': [] });
 
 const world = use_world();
@@ -47,7 +49,6 @@ onMounted(() => {
     if(props.endpoint === 'tribe')
         GET<TribeOverview>(url, reqobj, (resp) => {
             loading.value = false;
-            info.value = [];
             TribeInfo(resp.details);
             if(resp.details.vp !== null)//Tribe 0, which has no history
                 UpdateGraphs(resp.graphs_data);
@@ -55,14 +56,12 @@ onMounted(() => {
     else if(props.endpoint === 'player')
         GET<PlayerOverview>(url, reqobj, (resp) => {
             loading.value = false;
-            info.value = [];
             PlayerInfo(resp.details);
             UpdateGraphs(resp.graphs_data);
         });
     else
         GET<VillageOverview>(url, reqobj, (resp) => {
             loading.value = false;
-            info.value = [];
             VillageInfo(resp.details);
             graphs.value.points = series(resp.graphs_data, (obj) => obj['points']);
         });
@@ -156,11 +155,11 @@ onMounted(() => {
 </script>
 
 <template>
-<h1>{{ props.name }}'s Overview</h1>
+<entity-title :name="props.name" page="Overview"></entity-title>
 <loading-spinner v-if="loading && failed"></loading-spinner>
 <template v-else>
     <div class="overview">
-        <info-table :info="info" :loading="loading"></info-table>
+        <info-table :info="shown" :loading="loading"></info-table>
         <div class="graphs">
             <points-graph data-graph="points" :points="graphs.points" :loading="loading"></points-graph>
             <rank-graph v-if="props.endpoint!='village'" data-graph="rank" :ranks="graphs.rank" :loading="loading"></rank-graph>
