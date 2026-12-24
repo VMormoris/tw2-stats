@@ -72,6 +72,8 @@ let next: RouteLocationNormalized | undefined;
 /** Url that update_url is setting */
 let updating = '';
 
+/** What scrolls on the open page: the worlds have their own box */
+const scroller = () => document.querySelector('.world-list') ?? document.documentElement;
 const without_hash = (route: RouteLocationNormalized) => route.fullPath.split('#')[0];
 
 /** What to ask the API for the name of a page's world or entity, if it's about one */
@@ -145,7 +147,7 @@ router.afterEach((to, from, failure) => {
     entry = history.state.position;
     if(from !== START_LOCATION && without_hash(to) === without_hash(from))
         return;
-    tops.set(left, window.scrollY);
+    tops.set(left, scroller().scrollTop);
     open(to);
     if(to.meta.travelled)
         scroll_back(tops.get(entry) ?? 0);
@@ -171,7 +173,7 @@ async function scroll_back(top: number): Promise<void>
     await nextTick();
     await settled();
     if(page === opened.value)
-        window.scrollTo(0, top);
+        scroller().scrollTop = top;
 }
 
 //A page's code couldn't be loaded, e.g. because a deploy replaced it: load the page from the server, with the new code

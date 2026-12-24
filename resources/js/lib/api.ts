@@ -45,12 +45,16 @@ export function GET<T>(url: string, args: QueryArgs, callback: (response: T) => 
     req.send();
 }
 
+/** How many requests of ask() are on their way */
+let asked = 0;
+
 /**
  * Performs a get request that the page handles on its own, failures included
  * @returns The response's status, 0 when there was none, and its json object when the request succeeded
  */
 export async function ask<T>(url: string, args: QueryArgs): Promise<{ status: number; data?: T }>
 {
+    asked++;
     try
     {
         const resp = await fetch(join(url, args));
@@ -59,6 +63,10 @@ export async function ask<T>(url: string, args: QueryArgs): Promise<{ status: nu
     catch
     {
         return { status: 0 };
+    }
+    finally
+    {
+        asked--;
     }
 }
 
@@ -89,7 +97,7 @@ export function cancel_requests(leaving = false): void
 /** Waits until the open page has its answers and shows them */
 export async function settled(): Promise<void>
 {
-    while(pending.size > 0)
+    while(pending.size > 0 || asked > 0)
         await new Promise(requestAnimationFrame);
     await nextTick();
 }
