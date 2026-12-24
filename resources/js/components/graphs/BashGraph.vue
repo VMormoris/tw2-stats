@@ -4,7 +4,7 @@ import BarRows from './BarRows.vue';
 import TimeGraph from './TimeGraph.vue';
 import { line, signed, steps, tickLabels, ticks, type Point } from '../../charts';
 
-const props = defineProps<{ offensive: Point[]; defensive: Point[]; total: Point[] }>();
+const props = defineProps<{ offensive: Point[]; defensive: Point[]; total: Point[]; loading?: boolean }>();
 
 const height = 246;//Ends where the 7 days of the villages next to it do
 /** Of every hour, so that the bars and the room for their numbers are the same whichever is pointed at */
@@ -15,6 +15,8 @@ const labels = computed(() => tickLabels(axis.value));
 const gutter = computed(() => Math.max(...labels.value.map((label) => label.length)) * 7 + 8);
 const y = (value: number) => height - 1 - (value - axis.value[0]!) / (axis.value.at(-1)! - axis.value[0]!) * (height - 9);
 
+const samples = ['Defensive', 'Offensive', 'Total'].map((label) => ({ label, 'value': 0, 'text': '+100,000' }));
+
 function rows(at = props.total.length - 1)
 {
     const row = (label: string, points: Point[]) => ({ label, 'value': points[at]!.y, 'text': signed(points[at]!.y), 'style': label.toLowerCase() });
@@ -23,7 +25,8 @@ function rows(at = props.total.length - 1)
 </script>
 
 <template>
-<time-graph title="Bash points gained" :times="total.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter">
+<time-graph title="Bash points gained" :times="total.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading">
+    <template #loading-legend><table class="graph-legend"><bar-rows :rows="samples" loading></bar-rows></table></template>
     <template #legend="{ at }"><table class="graph-legend" :style="{ '--longest': longest }"><bar-rows :rows="rows(at)" :scale="values"></bar-rows></table></template>
     <template #default="{ x, width, at }">
         <g v-for="(tick, index) in axis" :key="tick">
