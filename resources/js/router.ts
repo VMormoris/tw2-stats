@@ -62,7 +62,7 @@ const names = new Map<string, string>();
 /** Counts the pages opened so far. Every page is built from scratch, even when only the url's parameters differ */
 export const opened = ref(0);
 /** How far each entry of the browser's history was scrolled when the visitor left it */
-const scrolls = new Map<number, ScrollToOptions>();
+const scrolls = new Map<number, ScrollToOptions[]>();
 /** Entry of the open page in the browser's history */
 let entry = 0;
 /** Whether the navigation that is about to start goes back or forward */
@@ -72,8 +72,8 @@ let next: RouteLocationNormalized | undefined;
 /** Url that update_url is setting */
 let updating = '';
 
-/** What scrolls on the open page: the worlds have their own box */
-const scroller = () => document.querySelector('.world-list') ?? document.documentElement;
+/** What scrolls on the open page: the worlds have their own box as well */
+const scrollers = () => [document.documentElement, document.querySelector('.world-list')];
 const without_hash = (route: RouteLocationNormalized) => route.fullPath.split('#')[0];
 
 /** What to ask the API for the name of a page's world or entity, if it's about one */
@@ -147,11 +147,10 @@ router.afterEach((to, from, failure) => {
     entry = history.state.position;
     if(from !== START_LOCATION && without_hash(to) === without_hash(from))
         return;
-    const { scrollLeft, scrollTop } = scroller();
-    scrolls.set(left, { 'left': scrollLeft, 'top': scrollTop });
+    scrolls.set(left, scrollers().map((box) => ({ 'left': box?.scrollLeft, 'top': box?.scrollTop })));
     open(to);
     if(to.meta.travelled)
-        scroll_back(scrolls.get(entry) ?? {});
+        scroll_back(scrolls.get(entry) ?? []);
 });
 
 /** Shows a page from its start, or that it's missing */
@@ -168,13 +167,13 @@ function open(page: RouteLocationNormalized): void
 }
 
 /** Scrolls a page that opened again to where the visitor left it, once it's as long as it was */
-async function scroll_back(place: ScrollToOptions): Promise<void>
+async function scroll_back(places: ScrollToOptions[]): Promise<void>
 {
     const page = opened.value;
     await nextTick();
     await settled();
     if(page === opened.value)
-        scroller().scrollTo(place);
+        scrollers().forEach((box, index) => { box?.scrollTo(places[index]); });
 }
 
 //A page's code couldn't be loaded, e.g. because a deploy replaced it: load the page from the server, with the new code
