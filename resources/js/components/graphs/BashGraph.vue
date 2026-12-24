@@ -12,10 +12,10 @@ const values = computed(() => [...props.offensive, ...props.defensive, ...props.
 const longest = computed(() => Math.max(...values.value.map((value) => signed(value).length)));
 const axis = computed(() => ticks([0, ...values.value]));
 const labels = computed(() => tickLabels(axis.value));
-const gutter = computed(() => Math.max(...labels.value.map((label) => label.length)) * 7 + 8);
+const gutter = computed(() => props.loading ? 36 : Math.max(...labels.value.map((label) => label.length)) * 7 + 8);
 const y = (value: number) => height - 1 - (value - axis.value[0]!) / (axis.value.at(-1)! - axis.value[0]!) * (height - 9);
 
-const samples = ['Defensive', 'Offensive', 'Total'].map((label) => ({ label, 'value': 0, 'text': '+100,000' }));
+const samples = ['Defensive', 'Offensive', 'Total'].map((label, index) => ({ label, 'value': 2 + index, 'text': '+100,000' }));
 
 function rows(at = props.total.length - 1)
 {
@@ -25,7 +25,8 @@ function rows(at = props.total.length - 1)
 </script>
 
 <template>
-<time-graph title="Bash points gained" :times="total.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading">
+<time-graph title="Bash points gained" :times="total.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading" :lines="[8, 87, 166, 245]"
+    :mock="[[84, 76, 80, 66, 58, 64, 74, 70, 62, 72, 80, 82], [150, 146, 138, 142, 132, 126, 134, 140, 136, 144, 150, 148], [206, 210, 202, 196, 204, 212, 208, 200, 206, 212, 208, 206]]">
     <template #loading-legend><table class="graph-legend"><bar-rows :rows="samples" loading></bar-rows></table></template>
     <template #legend="{ at }"><table class="graph-legend" :style="{ '--longest': longest }"><bar-rows :rows="rows(at)" :scale="values"></bar-rows></table></template>
     <template #default="{ x, width, at }">
