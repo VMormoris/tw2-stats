@@ -113,7 +113,8 @@ class History
     }
 
     /**
-     * Entity's values at the last midnights up to the last dump it was in
+     * Entity's values at the end of its last days. The last one is the day of the last
+     * dump it was in, whose midnight has that dump's values
      * @param int $id Entity's id
      * @param array $columns History columns to select
      * @param int $days Number of midnights
@@ -121,11 +122,11 @@ class History
      */
     public function daily(int $id, array $columns, int $days): Collection
     {
-        // series() over the last $days midnights up to the last dump's, a day apart:
-        // generate_series(date_trunc('day', e.timestamp) - (:days - 1) * interval '1 day',
-        //                 date_trunc('day', e.timestamp), interval '1 day')
+        // series() over $days midnights up to the first one at or after the last dump, a day apart:
+        // generate_series(<last> - (:days - 1) * interval '1 day', <last>, interval '1 day')
+        // where <last> is date_trunc('day', e.timestamp - interval '1 second') + interval '1 day'
         // ... ORDER BY timestamp
-        $last = "date_trunc('day', e.timestamp)";
+        $last = "date_trunc('day', e.timestamp - interval '1 second') + interval '1 day'";
         return $this->series([$id], $columns, "$last - ? * interval '1 day'", [$days - 1], "interval '1 day'", $last)
             ->orderBy('timestamp')
             ->get();

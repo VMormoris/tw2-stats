@@ -179,6 +179,18 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
+            ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
+        ], $this->arrays($this->repository->dailyVillages(self::WORLD, 1)));
+    }
+
+    public function test_daily_villages_ends_at_a_last_dump_at_midnight(): void
+    {
+        Tribe::factory()->create(['wid' => self::WORLD, 'id' => 1, 'villages' => 1, 'timestamp' => '2026-01-09 12:00:00']);
+        Tribe::where('wid', self::WORLD)->where('id', 1)->update(['villages' => 2, 'timestamp' => '2026-01-11 00:00:00']);
+
+        $this->assertSame([
+            ['villages' => 1, 'timestamp' => '2026-01-10 00:00:00'],
+            ['villages' => 2, 'timestamp' => '2026-01-11 00:00:00'],
         ], $this->arrays($this->repository->dailyVillages(self::WORLD, 1)));
     }
 

@@ -61,7 +61,7 @@ class TribeService
         //the last dump the tribe was in
         $history = $this->tribes->hourly($world, $id, 3 * 24);
 
-        //The villages at the last 8 midnights
+        //The villages at the last 8 midnights, up to the end of the last dump's day
         $villages = $this->tribes->dailyVillages($world, $id);
         
         $tribe['conquers'] = array(

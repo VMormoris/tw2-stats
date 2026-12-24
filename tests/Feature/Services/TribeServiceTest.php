@@ -62,11 +62,12 @@ class TribeServiceTest extends ServiceTestCase
         $this->assertCount(72, $general);
         $this->assertSame(['2026-01-08 13:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
         $this->assertSame(['2026-01-11 12:00:00', 400], [$general->last()['timestamp'], $general->last()['points']]);
-        // The midnights since Alpha's first dump
+        // The midnights since Alpha's first dump, and the one that ends the last dump's day
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
             ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
+            ['villages' => 4, 'timestamp' => '2026-01-12 00:00:00'],
         ], $this->arrays($overview['graphs_data']['villages']));
     }
 

@@ -179,6 +179,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
+            ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
         ], $this->arrays($this->repository->dailyVillages(self::WORLD, 10)));
     }
 

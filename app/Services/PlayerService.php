@@ -53,7 +53,7 @@ class PlayerService
 
         //Get history data for graphs: the values at every hour of the last 3 days
         //(the last held value carried forward) and, for the villages, the values at the
-        //last 8 midnights, both up to the last dump the player was in
+        //last 8 midnights, up to the end of the day of the last dump the player was in
         $history = $this->players->hourly($world, $id, 3 * 24);
         $villages = $this->players->dailyVillages($world, $id);
 

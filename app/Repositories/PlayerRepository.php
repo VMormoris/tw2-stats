@@ -118,7 +118,7 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @return Collection The player's villages at the last 8 midnights up to the last dump the player was in
+     * @return Collection The player's villages at the last 8 midnights, the last one ending the day of the last dump the player was in
      */
     public function dailyVillages(string $world, int $id): Collection { return History::players($world)->daily($id, ['villages'], 8); }
 

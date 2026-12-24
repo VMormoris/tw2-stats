@@ -102,7 +102,7 @@ class TribeRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @return Collection The tribe's villages at the last 8 midnights up to the last dump the tribe was in
+     * @return Collection The tribe's villages at the last 8 midnights, the last one ending the day of the last dump the tribe was in
      */
     public function dailyVillages(string $world, int $id): Collection { return History::tribes($world)->daily($id, ['villages'], 8); }
 
