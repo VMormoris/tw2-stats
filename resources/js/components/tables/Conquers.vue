@@ -42,7 +42,9 @@ function Update(obj: TableState)
             const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own(row['new owner']) : named(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
             const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own(row['old tribe']) : named(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
             const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own(row['new tribe']) : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
-            const name = named(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`);
+            const village = `${row['name']} (${row['x']}|${row['y']})`;
+            //The village's own conquers show the names it had
+            const name: Piece = row['vid'] === undefined ? { 'text': village, 'bold': true } : named(`/${world}/village?id=${row['vid']}`, village);
 
             obj['rows'].push({
                 'num': format(offset+index),
@@ -63,6 +65,7 @@ function Update(obj: TableState)
 <interactive-table
     :headers="headers"
     :searchBarHint="'Village, player or tribe'"
+    :hasSearchbar="props.endpoint != 'village'"
     :hasShow="props.endpoint != 'village'"
     :hasInternals="props.endpoint === 'tribe'"
     @update="Update">
