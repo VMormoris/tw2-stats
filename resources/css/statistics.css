@@ -179,7 +179,7 @@
 .page .graph-legend { margin-bottom: 18px }
 .page .graph-legend :is(th, td) { padding: 4px 10px; border: 0; background: none }
 .page .graph-legend :is(th:first-child) { padding-left: 0 }
-.page .graph-legend td:last-child { padding-right: 0; font-weight: 600 }
+.page .graph-legend td:last-child { padding-right: 0; font-weight: 600; min-width: calc(var(--longest) * 1ch + 10px) }
 .track .text-success { background: linear-gradient(to right, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
 .track .text-danger { background: linear-gradient(to left, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
 .track .offensive { background: var(--offensive) }

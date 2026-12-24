@@ -2,10 +2,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps<{ rows: { label: string; value: number; text: string; style?: string; note?: string }[] }>();
+const props = defineProps<{
+    rows: { label: string; value: number; text: string; style?: string; note?: string }[];
+    scale?: number[];//Values the bars must have room for, instead of only the rows'
+}>();
 
-const low = computed(() => Math.min(...props.rows.map((row) => row.value), 0));
-const range = computed(() => Math.max(...props.rows.map((row) => row.value), 0) - low.value || 1);
+const values = computed(() => props.scale ?? props.rows.map((row) => row.value));
+const low = computed(() => Math.min(...values.value, 0));
+const range = computed(() => Math.max(...values.value, 0) - low.value || 1);
 const percent = (value: number) => `${value / range.value * 100}%`;
 </script>
 

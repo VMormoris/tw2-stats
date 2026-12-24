@@ -7,7 +7,10 @@ import { line, signed, steps, tickLabels, ticks, type Point } from '../../charts
 const props = defineProps<{ offensive: Point[]; defensive: Point[]; total: Point[] }>();
 
 const height = 246;//Ends where the 7 days of the villages next to it do
-const axis = computed(() => ticks([0, ...[...props.offensive, ...props.defensive, ...props.total].map((point) => point.y)]));
+/** Of every hour, so that the bars and the room for their numbers are the same whichever is pointed at */
+const values = computed(() => [...props.offensive, ...props.defensive, ...props.total].map((point) => point.y));
+const longest = computed(() => Math.max(...values.value.map((value) => signed(value).length)));
+const axis = computed(() => ticks([0, ...values.value]));
 const labels = computed(() => tickLabels(axis.value));
 const gutter = computed(() => Math.max(...labels.value.map((label) => label.length)) * 7 + 8);
 const y = (value: number) => height - 1 - (value - axis.value[0]!) / (axis.value.at(-1)! - axis.value[0]!) * (height - 9);
@@ -21,7 +24,7 @@ function rows(at = props.total.length - 1)
 
 <template>
 <time-graph title="Bash points gained" :times="total.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter">
-    <template #legend="{ at }"><table class="graph-legend"><bar-rows :rows="rows(at)"></bar-rows></table></template>
+    <template #legend="{ at }"><table class="graph-legend" :style="{ '--longest': longest }"><bar-rows :rows="rows(at)" :scale="values"></bar-rows></table></template>
     <template #default="{ x, width, at }">
         <g v-for="(tick, index) in axis" :key="tick">
             <path class="grid" :d="`M${gutter} ${y(tick)}H${width}`"/>
