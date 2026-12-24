@@ -189,6 +189,10 @@
 .graph-switch button { padding: 5px 10px; border-radius: 6px; color: var(--soft) }
 .graph-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent) }
 .graph-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; font-size: 14px }
+/* As high as the names of most worlds, and one lane more than the top 5, so that the graphs have one height */
+.rankings .graph-keys { min-height: 54px; align-content: start }
+.rankings .graph-plot { min-height: 218px }
+.graph-keys .skeleton { margin: 4px 0; line-height: 17px }
 .graph-keys button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 0; color: var(--soft) }
 .graph-keys button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
 .graph-keys i { flex: none; width: 14px; height: 3px }
@@ -266,6 +270,7 @@
     .nav-link { padding: 9px 6px }
     .page :is(th, td) { padding: 12px 7px; font-size: 14px }
     .rankings .table :is(th,td) { white-space: nowrap }
+    .rankings .graph-keys { min-height: 83px }
     .btn, .page-link { min-width: 33px; padding-inline: 6px; font-size: 14px }
     .table-controls { gap: 10px }
     .conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }

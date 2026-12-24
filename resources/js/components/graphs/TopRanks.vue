@@ -2,10 +2,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import TimeGraph from './TimeGraph.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { format } from '@/lib/format';
 import { flats, line, palette, steps, type Point } from '../../charts';
 
-const props = defineProps<{ top: { name: string; ranks: Point[] }[] }>();
+const props = defineProps<{ top: { name: string; ranks: Point[] }[]; loading?: boolean }>();
 
 const bars = ref(false);//Easier to read than the lines when the ranks change a lot
 const focus = ref<string>();//Who was selected from the names
@@ -47,7 +48,8 @@ function active(at: number | undefined, row: number)
 </script>
 
 <template>
-<time-graph title="Rank in the last 7 days" heading="h3" :times="times" :hours="168" :height="lanes * lane">
+<time-graph title="Rank in the last 7 days" heading="h3" :times="times" :hours="168" :height="loading ? 6 * lane : lanes * lane" :loading="loading">
+    <template #loading-legend><div class="graph-keys"><skeleton-text v-for="key in 5" :key="key" text="Tribe name 1"></skeleton-text></div></template>
     <template #value>
         <span class="graph-switch" role="group" aria-label="Type of graph">
             <button :aria-pressed="!bars" @click="bars = false">Lines</button>
