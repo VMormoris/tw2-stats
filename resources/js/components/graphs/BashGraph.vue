@@ -6,7 +6,7 @@ import { line, signed, steps, tickLabels, ticks, type Point } from '../../charts
 
 const props = defineProps<{ offensive: Point[]; defensive: Point[]; total: Point[] }>();
 
-const height = 200;
+const height = 246;//Ends where the 7 days of the villages next to it do
 const axis = computed(() => ticks([0, ...[...props.offensive, ...props.defensive, ...props.total].map((point) => point.y)]));
 const labels = computed(() => tickLabels(axis.value));
 const gutter = computed(() => Math.max(...labels.value.map((label) => label.length)) * 7 + 8);
