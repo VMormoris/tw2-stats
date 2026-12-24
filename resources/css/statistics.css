@@ -83,8 +83,10 @@
 .text-danger { color: var(--loss) }
 .text-warning { color: var(--accent) }
 .table :is(.text-success,.text-danger,.text-warning) { font-size: .92em; margin-left: 2px }
-.text-warning span { display: inline-block; width: 8px; height: 2px; background: currentColor; vertical-align: middle }
+.text-warning span { display: inline-block; width: 9px; height: 3px; background: currentColor; vertical-align: middle }
 .table-notes div > span { display: inline-block; width: 15px }
+/* The arrows that compare with yesterday, and their explanation */
+.no-u, .table-notes div > span { font-weight: 900 }
 .fa-spinner { display: block; margin: 48px auto; font-size: 32px; color: var(--accent) }
 .sr-only, .btn-check { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0 }
 
