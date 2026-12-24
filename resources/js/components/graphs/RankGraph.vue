@@ -4,7 +4,7 @@ import TimeGraph from './TimeGraph.vue';
 import { line, steps, tickLabels, ticks, type Point } from '../../charts';
 import { format } from '@/lib/format';
 
-const props = defineProps<{ ranks: Point[] }>();
+const props = defineProps<{ ranks: Point[]; loading?: boolean }>();
 
 const values = computed(() => props.ranks.map((point) => point.y));
 const data = computed(() => steps(props.ranks));
@@ -14,8 +14,8 @@ const worst = computed(() => Math.max(...values.value));
 /** Every rank has its lane, with one more on each side of the ones that were held */
 const first = computed(() => Math.max(best.value - 1, 1));
 const last = computed(() => Math.max(worst.value + 1, first.value + 2));
-const lane = computed(() => Math.min(180 / (last.value - first.value + 1), 36));
-const height = computed(() => (last.value - first.value + 1) * lane.value);
+const height = 180;
+const lane = computed(() => height / (last.value - first.value + 1));
 const y = (rank: number) => (rank - first.value + .5) * lane.value;
 
 const labels = computed(() => {
@@ -30,10 +30,10 @@ const gutter = computed(() => Math.max(...labels.value.map((rank) => format(rank
 </script>
 
 <template>
-<time-graph title="Rank" :times="ranks.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter">
+<time-graph title="Rank" :times="ranks.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading">
     <template #value="{ at }">
         <template v-if="at !== undefined || ranks.length === 1">{{ format(values[at ?? 0]!) }}</template>
-        <template v-else>{{ best === worst ? 'No change' : `Best ${format(best)}, worst ${format(worst)}` }}</template>
+        <template v-else-if="ranks.length">{{ best === worst ? 'No change' : `Best ${format(best)}, worst ${format(worst)}` }}</template>
     </template>
     <template #default="{ x, width, at }">
         <g v-for="rank in labels" :key="rank">
