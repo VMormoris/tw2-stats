@@ -8,24 +8,55 @@ import { format } from '@/lib/format';
 import type { WorldDirectory } from '@/types/api';
 
 type World = WorldDirectory['worlds'][number];
+type Column = 'wid' | 'players' | 'tribes' | 'villages';
+
+const columns: Record<Column, string> = { 'wid': 'World', 'players': 'Players', 'tribes': 'Tribes', 'villages': 'Villages' };
 
 const worlds = ref<World[]>([]);
 const state = ref<'loading' | 'failed' | 'ready'>('loading');
 //Going back to the page shows again what was picked and typed
 const server = ref<string>(history.state?.server ?? '');
 const search = ref<string>(history.state?.search ?? '');
+/** The column that was clicked, undefined for the default order */
+const column = ref<Column>();
+const descending = ref(false);
+/** The popover over a world's dot or bar */
+const popover = ref<{ text: string, x: number, y: number }>();
 
 const servers = computed(() => [...new Set(worlds.value.map((world) => world.server))].sort());
 const results = computed(() => worlds.value.filter((world) =>
     (!server.value || server.value === world.server) &&
     `${world.wid} ${world.name}`.toLowerCase().includes(search.value.trim().toLowerCase())
-));
+).sort(compare));
 
 const status = (world: World) => world.finished ? 'Inactive' : 'Active';
-/** What the bar shows, undefined for the worlds that have none */
-const activity = (world: World) => world.active === null ? undefined : `${format(world.active)} of ${format(world.players)} players have points`;
-/** Explains the dot and the bar */
-const hint = (world: World) => [`${status(world)} world`, activity(world)].filter(Boolean).join(', ');
+/** What the bar shows */
+const activity = (world: World) => `${format(world.active)} of ${format(world.players)} players active`;
+
+/** By id, with the numbers compared as numbers: en69 is before en100 */
+const byId = (a: World, b: World) => a.wid.localeCompare(b.wid, 'en', { numeric: true });
+
+/** By the clicked column, or the active worlds first. Equal ones are ordered by id */
+function compare(a: World, b: World): number
+{
+    if(!column.value)
+        return Number(a.finished) - Number(b.finished) || byId(a, b);
+    const order = column.value === 'wid' ? byId(a, b) : a[column.value] - b[column.value];
+    return (descending.value ? -order : order) || byId(a, b);
+}
+
+/** Orders by a column, the largest numbers first, or reverses it when it already is the order */
+function sortBy(picked: Column)
+{
+    descending.value = picked === column.value ? !descending.value : picked !== 'wid';
+    column.value = picked;
+}
+
+function explain(event: MouseEvent, text: string)
+{
+    const { left, top, width } = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    popover.value = { text, 'x': left + width / 2, 'y': top };
+}
 
 async function load()
 {
@@ -54,19 +85,30 @@ watch([server, search], () => {
                 <input v-model="search" type="search" aria-label="Search worlds" placeholder="Name or ID">
             </div>
             <p v-if="!results.length" role="status">No matching worlds. Try a different name or server.</p>
-            <div v-else class="world-list">
-                <table aria-label="Worlds by player count">
+            <div v-else class="world-list" @scroll="popover = undefined">
+                <table aria-label="Worlds">
                     <thead>
-                        <tr><th><span class="sr-only">Status</span></th><th>World</th><th>Players</th><th>Tribes</th><th>Villages</th><th></th></tr>
+                        <tr>
+                            <th><span class="sr-only">Status</span></th>
+                            <th v-for="(name, key) in columns" :key="key" :aria-sort="key !== column ? undefined : descending ? 'descending' : 'ascending'">
+                                <button type="button" @click="sortBy(key)">{{ name }}</button>
+                            </th>
+                            <th></th>
+                        </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="world in results" :key="world.wid" :title="hint(world)">
-                            <td class="status" :class="{ active: !world.finished }"><span class="sr-only">{{ status(world) }}</span></td>
+                        <tr v-for="world in results" :key="world.wid">
+                            <td class="status" :class="{ active: !world.finished }">
+                                <span class="sr-only">{{ status(world) }}</span>
+                                <page-link :to="`/${world.wid}`" tabindex="-1" aria-hidden="true" @mouseenter="explain($event, `${status(world)} world`)" @mouseleave="popover = undefined"></page-link>
+                            </td>
                             <th scope="row"><page-link :to="`/${world.wid}`"><b>{{ world.wid.toUpperCase() }}</b>{{ world.name }}</page-link></th>
                             <td>
                                 {{ format(world.players) }}
-                                <span class="meter" :class="{ unknown: world.active === null }" role="img" :aria-label="activity(world)" :aria-hidden="world.active === null"
-                                    :style="{ '--size': `${(world.active ?? 0) / Math.max(world.players, 1) * 100}%` }"></span>
+                                <span v-if="world.active !== null" class="sr-only">{{ activity(world) }}</span>
+                                <page-link :to="`/${world.wid}`" class="meter" :class="{ unknown: world.active === null }" tabindex="-1" aria-hidden="true"
+                                    :style="{ '--size': `${(world.active ?? 0) / Math.max(world.players, 1) * 100}%` }"
+                                    @mouseenter="explain($event, activity(world))" @mouseleave="popover = undefined"></page-link>
                             </td>
                             <td>{{ format(world.tribes) }}</td>
                             <td>{{ format(world.villages) }}</td>
@@ -77,5 +119,6 @@ watch([server, search], () => {
             </div>
         </template>
     </div>
+    <div v-if="popover" class="popover" aria-hidden="true" :style="{ left: `${popover.x}px`, top: `${popover.y}px` }">{{ popover.text }}</div>
 </section>
 </template>
