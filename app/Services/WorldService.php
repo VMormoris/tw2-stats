@@ -50,7 +50,7 @@ class WorldService
         //Top 5 tribes
         $best5 = $this->tribes->top5($world);
         //History data for graphs: the rank at every hour of the 7 days before the
-        //world's last update of the tribes ranked 5 or better now
+        //world's last update of the same tribes
         $history = $this->tribes->top5RankHistory($world, $this->worlds->lastUpdate($world)->subDays(7));
 
         return array(

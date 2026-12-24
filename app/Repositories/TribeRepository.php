@@ -164,17 +164,15 @@ class TribeRepository
     }
 
     /**
-     * The rank at every hour after $after of the tribes ranked 5 or better now, rebuilt
-     * from their history (carried forward up to the last dump each was in). Only
-     * rankno <= 5 is checked, not the filters of top5()
+     * The rank at every hour after $after of the tribes of top5(), rebuilt
+     * from their history (carried forward up to the last dump each was in)
      * @param string $world Name of the world (in game ID)
      * @param CarbonInterface $after Start of the period, not included
      * @return Collection The ranks, by time
      */
     public function top5RankHistory(string $world, CarbonInterface $after): Collection
     {
-        $top5 = DB::table('tribes')->select('id')->where('tribes.wid', $world)->where('rankno', '<=', 5);
-        return History::tribes($world)->hourly($top5, ['tid AS id', 'rankno'], $after)
+        return History::tribes($world)->hourly($this->top5($world)->pluck('id')->all(), ['tid AS id', 'rankno'], $after)
             ->orderBy('timestamp')
             ->get();
     }

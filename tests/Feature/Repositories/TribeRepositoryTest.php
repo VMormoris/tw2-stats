@@ -239,7 +239,7 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame(['rankno' => 1, 'id' => 1, 'name' => 'Alpha', 'points' => 300, 'members' => 3, 'villages' => 3, 'vp' => 7], $top5[0]->toArray());
     }
 
-    public function test_top5_rank_history_rebuilds_the_ranks_of_the_tribes_ranked_5_or_better(): void
+    public function test_top5_rank_history_rebuilds_the_ranks_of_the_top_5_by_hour(): void
     {
         $this->alphaGrows(self::WORLD);
         $this->otherTribes(self::WORLD);
@@ -247,7 +247,7 @@ class TribeRepositoryTest extends RepositoryTestCase
         $rows = collect($this->arrays($this->repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))));
 
         $this->assertSame($rows->pluck('timestamp')->sort()->values()->all(), $rows->pluck('timestamp')->all());
-        // Only the rank is checked, so the disbanded Dead (8) is in, at rank 5
+        // Cy5 (5), ranked 6, is in the top 5 because Dead (8), ranked 5, is disbanded
         $this->assertSame([
             ['id' => 1, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 1, 'rankno' => 2, 'timestamp' => '2026-01-10 13:00:00'],
@@ -255,7 +255,7 @@ class TribeRepositoryTest extends RepositoryTestCase
             ['id' => 2, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 3, 'rankno' => 3, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 4, 'rankno' => 4, 'timestamp' => '2026-01-10 12:00:00'],
-            ['id' => 8, 'rankno' => 5, 'timestamp' => '2026-01-10 12:00:00'],
+            ['id' => 5, 'rankno' => 6, 'timestamp' => '2026-01-10 12:00:00'],
         ], $rows->sortBy(['id', 'timestamp'])->values()->all());
     }
 
