@@ -208,6 +208,7 @@
 }
 @container (max-width: 740px) {
     .overview, .conquest-stats { grid-template-columns: minmax(0, 1fr) }
+    .overview [data-graph=villages] { order: 1 }
     .table-controls .search-control { max-width: none }
     .page .nav-tabs { font-size: 14px }
     .nav-link { padding: 9px }
