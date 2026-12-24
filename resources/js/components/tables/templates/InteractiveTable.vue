@@ -45,6 +45,7 @@ let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
 function TriggerUpdate()
 {
+    clearTimeout(clockHandle);//The search button was faster
     cancel_requests();//A late answer would mix its rows with the new ones
     data.value['rows'] = [];
     data.value['loading'] = true;  
@@ -138,7 +139,7 @@ onUnmounted(() => { clearTimeout(clockHandle); });
     <div class="search-control" v-if="props.hasSearchbar">
         <div class="table-search">
             <button type="submit" aria-label="Search" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
-            <input type="search" v-model="search" maxlength="49" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @keyup="onFilterChange">
+            <input type="search" v-model="search" maxlength="49" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @input="onFilterChange">
         </div>
     </div>
 </div>
