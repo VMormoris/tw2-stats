@@ -45,8 +45,8 @@ export function GET<T>(url: string, args: QueryArgs, callback: (response: T) => 
     req.send();
 }
 
-/** How many requests of ask() are on their way */
-let asked = 0;
+/** Requests of ask() that are on their way */
+const asked = new Set<AbortController>();
 
 /**
  * Performs a get request that the page handles on its own, failures included
@@ -54,10 +54,11 @@ let asked = 0;
  */
 export async function ask<T>(url: string, args: QueryArgs): Promise<{ status: number; data?: T }>
 {
-    asked++;
+    const controller = new AbortController();
+    asked.add(controller);
     try
     {
-        const resp = await fetch(join(url, args));
+        const resp = await fetch(join(url, args), { 'signal': controller.signal });
         return { status: resp.status, data: resp.ok ? await resp.json() : undefined };
     }
     catch
@@ -66,7 +67,7 @@ export async function ask<T>(url: string, args: QueryArgs): Promise<{ status: nu
     }
     finally
     {
-        asked--;
+        asked.delete(controller);
     }
 }
 
@@ -90,6 +91,11 @@ export function cancel_requests(leaving = false): void
         req.abort();
         pending.delete(req);
     });
+    if(leaving)
+    {
+        asked.forEach((controller) => { controller.abort(); });
+        asked.clear();
+    }
     failures = failures.filter(({ about }) => about && !leaving);
     failed.value = false;
 }
@@ -97,7 +103,7 @@ export function cancel_requests(leaving = false): void
 /** Waits until the open page has its answers and shows them */
 export async function settled(): Promise<void>
 {
-    while(pending.size > 0 || asked > 0)
+    while(pending.size > 0 || asked.size > 0)
         await new Promise(requestAnimationFrame);
     await nextTick();
 }
