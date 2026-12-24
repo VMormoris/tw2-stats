@@ -180,8 +180,7 @@
 .graph .dot { fill: var(--ink); stroke: var(--base); stroke-width: 2; paint-order: stroke }
 .graph .line.offensive { stroke: var(--offensive) }
 .graph .line.defensive { stroke: var(--defensive) }
-.graph-reading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; min-height: 28px; margin-bottom: 14px; color: var(--soft); font-size: 13px }
-.graph-reading strong { color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1 }
+.graph-reading { margin-bottom: 14px; color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1 }
 .graph-switch { display: flex; gap: 4px; font-size: 14px }
 .graph-switch button { padding: 5px 10px; border-radius: 6px; color: var(--soft) }
 .graph-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent) }
