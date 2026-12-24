@@ -46,6 +46,8 @@ services:
       DB_DATABASE: tw2-stats
       DB_USERNAME: api
       DB_PASSWORD: ${DB_PASSWORD}
+      # For the migrations, world:create and user:create
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
     volumes:
       - ..:/var/www/html
     ports:

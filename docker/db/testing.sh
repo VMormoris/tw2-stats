@@ -1,7 +1,8 @@
 #!/bin/bash
 # Creates the testing database the tests run against, with the same schema as
-# tw2-stats. Runs after init.sh when the database volume is empty; run it again
-# after changing the schema, or on a volume created before this script:
+# tw2-stats; the tests run the migrations on it. Runs after init.sh when the
+# database volume is empty; run it again to start over, or on a volume created
+# before this script:
 #   sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh
 set -euo pipefail
 
