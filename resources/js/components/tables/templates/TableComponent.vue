@@ -36,7 +36,8 @@ const samples: Record<string, string> = {
             </tbody>
             <table-content :rows="props.rows" v-if="!props.loading"></table-content>
         </table>
-        <loading-spinner v-if="props.loading && failed"></loading-spinner>
-        <p v-if="!props.loading && !props.rows.length" class="table-empty">{{ props.empty }}</p>
     </div>
+    <!-- Outside, so that they don't scroll with the table -->
+    <loading-spinner v-if="props.loading && failed"></loading-spinner>
+    <p v-if="!props.loading && !props.rows.length" class="table-empty">{{ props.empty }}</p>
 </template>
