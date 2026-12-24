@@ -206,7 +206,8 @@ export function update_url(args: QueryArgs): void
     //The visitor is leaving: a late answer must not keep them here
     if(next && updating === '')
         return;
-    const url = router.currentRoute.value.path + page_query(args);
-    updating = router.resolve(url).fullPath;
-    router.replace(url);
+    //The router writes some characters of the query, e.g. the colon, in its own way: ask it for the url it will open
+    const { path, query } = router.resolve(router.currentRoute.value.path + page_query(args));
+    updating = router.resolve({ path, query }).fullPath;
+    router.replace({ path, query });
 }
