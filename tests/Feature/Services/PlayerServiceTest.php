@@ -177,6 +177,14 @@ class PlayerServiceTest extends ServiceTestCase
         ];
     }
 
+    public function test_stats_returns_the_number_of_barbarians(): void
+    {
+        $this->annGrows(self::WORLD);
+        Conquer::factory()->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 10, 'nexttid' => 1]);
+
+        $this->assertSame(['barbarians' => 1], $this->service->stats(self::WORLD, 10, 'barbarians'));
+    }
+
     public function test_name_returns_the_name(): void
     {
         $this->annGrows(self::WORLD);

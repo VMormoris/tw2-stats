@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import StatsComponent from './templates/StatsComponent.vue';
+import { computed, onMounted, ref } from 'vue';
+import LoadingSpinner from '../layout/LoadingSpinner.vue';
+import ConquestGraph from '../graphs/ConquestGraph.vue';
+import { shares } from '../../charts';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
-import type { Endpoint, Spec, StatsBySpec, StatsRow } from '@/types/api';
-import type { Row } from '@/types/table';
+import type { Endpoint, StatsBySpec, StatsRow } from '@/types/api';
 
 const props = defineProps<{
     endpoint: Endpoint;
@@ -15,104 +15,81 @@ const props = defineProps<{
     name: string;
 }>();
 
-const headers = ref({
-    'gvt': ['#', 'Tribe', 'Gains', 'Percentage'],
-    'lvt': ['#', 'Tribe', 'Losses', 'Percentage'],
-    'gvp': ['#', 'Player', 'Gains', 'Percentage'],
-    'lvp': ['#', 'Player', 'Losses', 'Percentage'],
-});
-
-const loadingFlags = ref({
-    'gvt': true,
-    'lvt': true,
-    'gvp': true,
-    'lvp': true
-});
-
-const rows = ref<Record<Spec, Row[]>>({
-    'gvt': [],
-    'lvt': [],
-    'gvp': [],
-    'lvp': []
-});
-
-const subtitles = ref({
-    'gvt': 'Gains from Tribes',
-    'lvt': 'Losses from Tribes',
-    'gvp': 'Gains from Players',
-    'lvp': 'Losses from Players'
-});
-
-const graphData = ref<Record<Spec, { name: string; value: number; neutral: boolean }[]>>({ 'gvt': [], 'lvt': [], 'gvp': [], 'lvp': [] });
+const specs = ['gvt', 'lvt', 'gvp', 'lvp', 'barbarians'] as const;
+const stats = ref<StatsBySpec>({});
+const loading = computed(() => specs.some((spec) => stats.value[spec] === undefined));
 
 const world = use_world();
 
 onMounted(() => {
-    const url = `/api/${world}/${props.endpoint}`;
     update_url({ 'id': props.id , 'view': 'stats' });
-    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvt' }, (resp) => { updateStats(resp, 'gvt'); });
-    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvt' }, (resp) => { updateStats(resp, 'lvt'); });
-    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'gvp' }, (resp) => { updateStats(resp, 'gvp'); });
-    GET<StatsBySpec>(url, { 'id': props.id, 'view': 'stats', 'spec': 'lvp' }, (resp) => { updateStats(resp, 'lvp'); });
+    specs.forEach((spec) => {
+        GET<StatsBySpec>(`/api/${world}/${props.endpoint}`, { 'id': props.id, 'view': 'stats', spec }, (resp) => { Object.assign(stats.value, resp); });
+    });
 });
 
-function updateStats(resp: StatsBySpec, key: Spec)
+const amount = (row: StatsRow) => row.gains ?? row.losses ?? 0;
+const sum = (rows: StatsRow[]) => rows.reduce((total, row) => total + amount(row), 0);
+/** The 7th row is the sum of the rest */
+const isOther = (row: StatsRow) => row.num === 7;
+
+/** What the graphs show of the gains and the losses. The ones in both have the same color */
+function compare(page: 'tribe' | 'player', gains: StatsRow[] = [], losses: StatsRow[] = [])
 {
-    loadingFlags.value[key] = false;
-    const amount = (row: StatsRow) => (key === 'gvp' || key === 'gvt' ? row.gains : row.losses) ?? 0;
-    const page = key === 'gvt' || key === 'lvt' ? 'tribe' : 'player';
-
-    const tdata = resp[key] ?? [];
-    let total = 0;
-    tdata.forEach((row) => { total += amount(row); });
-    subtitles.value[key] += ` (${total})`;
-
-    tdata.forEach((row, index) => {
-        const name = row['id'] === 0 ? row['name'] : link(`/${world}/${page}?id=${row['id']}`, row['name']);
-        rows.value[key].push({
-            'num': index + 1,
-            'name': name,
-            'prop': amount(row),
-            'percentage': format(amount(row) / total * 100) + '%'
-        });
+    const colors = new Map<number, string>();
+    [gains, losses].forEach((rows) => {
+        const named = rows.filter((row) => !isOther(row));
+        const free = shares.filter((color) => !named.some((row) => colors.get(row.id) === color));
+        named.forEach((row) => { if(!colors.has(row.id)) colors.set(row.id, free.shift()!); });
     });
 
-    graphData.value[key] = tdata.map((row) => ({ 'name': row['name'] ?? 'Unknown', 'value': amount(row), 'neutral': row['id'] === 0 }));
+    const own = page === props.endpoint ? Number(props.id) : undefined;
+    const [from, to] = [gains, losses].map((rows) => rows.map((row) => ({
+        'name': row.name ?? 'Unknown',
+        'value': amount(row),
+        'color': isOther(row) ? '#68717d' : colors.get(row.id)!,
+        'url': row.id === 0 ? undefined : `/${world}/${page}?id=${row.id}`,
+        'note': row.id === own && !isOther(row) ? (page === 'tribe' ? 'own members' : 'own villages') : undefined
+    })));
+    return { 'gains': from!, 'losses': to! };
 }
+
+const tribes = computed(() => compare('tribe', stats.value.gvt, stats.value.lvt));
+const players = computed(() => compare('player', stats.value.gvp, stats.value.lvp));
+
+const losses = computed(() => sum(stats.value.lvp ?? []));
+/** Who the gained villages belonged to */
+const sources = computed(() => ({ 'Barbarians': stats.value.barbarians ?? 0, 'Players': sum(stats.value.gvp ?? []) }));
+const gains = computed(() => sources.value.Barbarians + sources.value.Players);
 </script>
 
 <template>
 <h1>{{ props.name }}'s Conquer Stats</h1>
-<stats-component
-    :subtitle="subtitles.gvt"
-    :headers="headers.gvt"
-    :rows="rows.gvt"
-    :loading="loadingFlags.gvt"
-    :graphData="graphData.gvt"
-    graph="gains-tribes">
-</stats-component>
-<stats-component
-    :subtitle="subtitles.lvt"
-    :headers="headers.lvt"
-    :rows="rows.lvt"
-    :loading="loadingFlags.lvt"
-    :graphData="graphData.lvt"
-    graph="losses-tribes">
-</stats-component>
-<stats-component
-    :subtitle="subtitles.gvp"
-    :headers="headers.gvp"
-    :rows="rows.gvp"
-    :loading="loadingFlags.gvp"
-    :graphData="graphData.gvp"
-    graph="gains-players">
-</stats-component>
-<stats-component
-    :subtitle="subtitles.lvp"
-    :headers="headers.lvp"
-    :rows="rows.lvp"
-    :loading="loadingFlags.lvp"
-    :graphData="graphData.lvp"
-    graph="losses-players">
-</stats-component>
+<loading-spinner v-if="loading"></loading-spinner>
+<div v-else class="conquest-stats">
+    <section>
+        <div>
+            <h2>Gains <span>{{ format(gains) }}</span></h2>
+            <p v-if="!gains">No villages gained yet</p>
+            <template v-else>
+                <div class="sources" aria-hidden="true"><i v-for="(value, name) in sources" v-show="value" :key="name" :style="{ 'flex': `${value} 0 3px` }"></i></div>
+                <p><span v-for="(value, name) in sources" :key="name"><i></i>{{ name }} <b>{{ format(value) }}</b> {{ Math.round(value / gains * 100) }}%</span></p>
+            </template>
+        </div>
+        <template v-if="sources.Players">
+            <conquest-graph data-graph="gains-tribes" title="From tribes" :entries="tribes.gains"></conquest-graph>
+            <conquest-graph data-graph="gains-players" title="From players" :entries="players.gains"></conquest-graph>
+        </template>
+    </section>
+    <section>
+        <div>
+            <h2>Losses <span>{{ format(losses) }}</span></h2>
+            <p v-if="!losses">No villages lost yet</p>
+        </div>
+        <template v-if="losses">
+            <conquest-graph data-graph="losses-tribes" title="To tribes" :entries="tribes.losses"></conquest-graph>
+            <conquest-graph data-graph="losses-players" title="To players" :entries="players.losses"></conquest-graph>
+        </template>
+    </section>
+</div>
 </template>

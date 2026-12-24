@@ -383,6 +383,26 @@ class ConquerRepository
 
     /**
      * @param string $world Name of the world (in game ID)
+     * @param int $id Player's id
+     * @return int Number of conquers by the player from the barbarians
+     */
+    public function countBarbariansGainedByPlayer(string $world, int $id): int
+    {
+        return Conquer::where('conquers.wid', $world)->where('nextpid', '=', $id)->where('prevpid', '=', 0)->count();
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @param int $id Tribe's id
+     * @return int Number of conquers by the tribe from the barbarians
+     */
+    public function countBarbariansGainedByTribe(string $world, int $id): int
+    {
+        return Conquer::where('conquers.wid', $world)->where('nexttid', '=', $id)->where('prevpid', '=', 0)->count();
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
      * @return int Number of conquers by the tribe, internals included
      */
@@ -515,7 +535,8 @@ class ConquerRepository
     }
 
     /**
-     * Ranks the counterparts of a player or tribe by number of conquers.
+     * Ranks the counterparts of a player or tribe by number of conquers, without the
+     * villages of the barbarians (player 0), which countBarbariansGainedBy...() count.
      * Actual queries we want to execute, with :world and :id the bound values,
      * for example with $name = 'pvt_gains', $subject = 'nextpid' and $counterpart = 'prevtid'
      * (one CTE row per tribe the player conquered villages from):
@@ -527,7 +548,7 @@ class ConquerRepository
      *           prevtid AS tid,
      *           COUNT(*) AS gains
      *       FROM conquers
-     *       WHERE conquers.wid = :world AND nextpid = :id
+     *       WHERE conquers.wid = :world AND nextpid = :id AND prevpid <> 0
      *       GROUP BY prevtid
      *       ORDER BY gains DESC
      *   )
@@ -571,6 +592,7 @@ class ConquerRepository
             "$counterpart AS $key",
             DB::raw("COUNT(*) AS $value")
         )->where($subject, '=', $id)
+            ->where('prevpid', '<>', 0)
             ->groupBy($counterpart)
             ->orderBy($value, 'DESC');
 

@@ -139,6 +139,7 @@ class PlayerService
             'lvt' => $this->conquers->playerVsTribeLosses($world, $id),
             'gvp' => $this->conquers->playerVsPlayerGains($world, $id),
             'lvp' => $this->conquers->playerVsPlayerLosses($world, $id),
+            'barbarians' => $this->conquers->countBarbariansGainedByPlayer($world, $id),
         }];
     }
 

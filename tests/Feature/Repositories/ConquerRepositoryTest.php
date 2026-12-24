@@ -268,6 +268,17 @@ class ConquerRepositoryTest extends RepositoryTestCase
         );
     }
 
+    public function test_barbarians_are_counted_apart_from_the_stats(): void
+    {
+        $this->rivals(true, 1);
+        Conquer::factory()->count(9)->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 50, 'nexttid' => 50]);
+
+        $this->assertSame(9, $this->repository->countBarbariansGainedByPlayer(self::WORLD, 50));
+        $this->assertSame(9, $this->repository->countBarbariansGainedByTribe(self::WORLD, 50));
+        $this->assertSame([51], $this->repository->tribeVsTribeGains(self::WORLD, 50)->pluck('id')->all());
+        $this->assertSame([51], $this->repository->tribeVsPlayerGains(self::WORLD, 50)->pluck('id')->all());
+    }
+
     public function test_stats_without_conquers_are_empty(): void
     {
         foreach (self::stats() as $name => [$stats]) {
@@ -325,6 +336,8 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'countLostByPlayer' => [fn (ConquerRepository $repository) => $repository->countLostByPlayer(self::WORLD, 10)],
             'countGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countGainedByPlayer(self::WORLD, 10)],
             'countLostByTribe' => [fn (ConquerRepository $repository) => $repository->countLostByTribe(self::WORLD, 1)],
+            'countBarbariansGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countBarbariansGainedByPlayer(self::WORLD, 10)],
+            'countBarbariansGainedByTribe' => [fn (ConquerRepository $repository) => $repository->countBarbariansGainedByTribe(self::WORLD, 1)],
             'countGainedByTribe' => [fn (ConquerRepository $repository) => $repository->countGainedByTribe(self::WORLD, 1)],
             'countInternalOfTribe' => [fn (ConquerRepository $repository) => $repository->countInternalOfTribe(self::WORLD, 1)],
             'countTakeoversOfVillage' => [fn (ConquerRepository $repository) => $repository->countTakeoversOfVillage(self::WORLD, 100)],

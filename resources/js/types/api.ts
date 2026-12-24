@@ -165,8 +165,8 @@ export interface StatsRow
     losses?: number;
 }
 
-/** Holds only the requested spec */
-export type StatsBySpec = Partial<Record<Spec, StatsRow[]>>;
+/** Holds only the requested spec, or how many villages were barbarian */
+export type StatsBySpec = Partial<Record<Spec, StatsRow[]> & { barbarians: number }>;
 
 //Overviews
 

@@ -29,7 +29,7 @@ abstract class DetailsRequest extends ListRequest
             'id' => ['required', 'integer', 'min:0'],
             'view' => ['nullable', Rule::in($this->views())],
             'show' => ['nullable', Rule::in($this->shows())],
-            'spec' => ['nullable', 'required_if:view,stats', Rule::in(['gvt', 'lvt', 'gvp', 'lvp'])],
+            'spec' => ['nullable', 'required_if:view,stats', Rule::in(['gvt', 'lvt', 'gvp', 'lvp', 'barbarians'])],
         ];
     }
 
