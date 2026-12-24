@@ -64,7 +64,7 @@ function Update(obj: TableState)
 <entity-title :name="props.name" page="Conquers"></entity-title>
 <interactive-table
     :headers="headers"
-    :searchBarHint="'Village, player or tribe'"
+    :searchBarHint="props.endpoint === 'player' ? 'Village or player' : 'Village, player or tribe'"
     :hasSearchbar="props.endpoint != 'village'"
     :hasShow="props.endpoint != 'village'"
     :hasInternals="props.endpoint === 'tribe'"
