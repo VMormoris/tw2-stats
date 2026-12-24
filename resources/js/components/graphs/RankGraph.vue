@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TimeGraph from './TimeGraph.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { line, steps, tickLabels, ticks, type Point } from '../../charts';
 import { format } from '@/lib/format';
 
@@ -26,13 +27,15 @@ const labels = computed(() => {
     const between = ticks([first.value, last.value]).filter((rank) => Math.min(rank - first.value, last.value - rank) * lane.value > 16);
     return [first.value, ...between, last.value];
 });
-const gutter = computed(() => Math.max(...labels.value.map((rank) => format(rank).length)) * 7 + 10);
+const gutter = computed(() => props.loading ? 24 : Math.max(...labels.value.map((rank) => format(rank).length)) * 7 + 10);
 </script>
 
 <template>
-<time-graph title="Rank" :times="ranks.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading">
+<time-graph title="Rank" :times="ranks.map((point) => point.x)" :hours="72" :height="height" :gutter="gutter" :loading="loading" :lines="[18, 54, 90, 126, 162]"
+    :mock="[[90, 90, 54, 54, 54, 90, 126, 126, 90, 54, 90, 90]]">
     <template #value="{ at }">
-        <template v-if="at !== undefined || ranks.length === 1">{{ format(values[at ?? 0]!) }}</template>
+        <skeleton-text v-if="loading" text="Best 10, worst 12"></skeleton-text>
+        <template v-else-if="at !== undefined || ranks.length === 1">{{ format(values[at ?? 0]!) }}</template>
         <template v-else-if="ranks.length">{{ best === worst ? 'No change' : `Best ${format(best)}, worst ${format(worst)}` }}</template>
     </template>
     <template #default="{ x, width, at }">
