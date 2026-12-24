@@ -168,7 +168,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
         $this->conquers(self::WORLD);
 
         $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
-        $this->assertSame(array_diff_key(self::row(7), ['vid' => true]), $this->repository->ofVillage(self::WORLD, 100, 1, 12)->items()[0]->toArray());
+        $this->assertSame(array_diff_key(self::row(7), ['vid' => true, 'vname' => true]), $this->repository->ofVillage(self::WORLD, 100, 1, 12)->items()[0]->toArray());
         $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
         $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
     }
@@ -424,11 +424,11 @@ class ConquerRepositoryTest extends RepositoryTestCase
     private static function row(int $day): array
     {
         return [
-            4 => ['vid' => 103, 'name' => 'Keep', 'x' => 503, 'y' => 603, 'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 10, 'new owner' => 'Ann',
+            4 => ['vid' => 103, 'name' => 'Keep', 'vname' => 'V103', 'x' => 503, 'y' => 603, 'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 10, 'new owner' => 'Ann',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 400, 'timestamp' => '2026-01-04 12:00:00'],
-            5 => ['vid' => 104, 'name' => 'Tower', 'x' => 504, 'y' => 604, 'prevpid' => 20, 'old owner' => 'Cid', 'nextpid' => 10, 'new owner' => 'Ann',
+            5 => ['vid' => 104, 'name' => 'Tower', 'vname' => 'V104', 'x' => 504, 'y' => 604, 'prevpid' => 20, 'old owner' => 'Cid', 'nextpid' => 10, 'new owner' => 'Ann',
                 'prevtid' => 2, 'old tribe' => 'Beta', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 500, 'timestamp' => '2026-01-05 12:00:00'],
-            7 => ['vid' => 100, 'name' => 'Fort_One', 'x' => 500, 'y' => 600, 'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 20, 'new owner' => 'Cid',
+            7 => ['vid' => 100, 'name' => 'Fort_One', 'vname' => 'V100', 'x' => 500, 'y' => 600, 'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 20, 'new owner' => 'Cid',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta', 'points' => 700, 'timestamp' => '2026-01-07 12:00:00'],
         ][$day];
     }

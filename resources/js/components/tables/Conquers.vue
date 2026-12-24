@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { named } from '@/lib/cells';
+import { link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -44,7 +44,7 @@ function Update(obj: TableState)
             const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own(row['new tribe']) : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
             const village = `${row['name']} (${row['x']}|${row['y']})`;
             //The village's own conquers show the names it had
-            const name: Piece = row['vid'] === undefined ? { 'text': village, 'bold': true } : named(`/${world}/village?id=${row['vid']}`, village);
+            const name: Piece = row['vid'] === undefined ? { 'text': village, 'bold': true } : link(`/${world}/village?id=${row['vid']}`, village, `${row['vname']} (${row['x']}|${row['y']})`);
 
             obj['rows'].push({
                 'num': format(offset+index),

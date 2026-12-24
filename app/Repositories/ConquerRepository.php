@@ -29,7 +29,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name AS name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -68,7 +68,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -109,7 +109,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid',
             'conquers.nextpid', 'players.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -145,7 +145,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'players.name AS old owner',
             'conquers.nextpid',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -181,7 +181,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -224,7 +224,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid',
@@ -262,7 +262,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tribes.name AS old tribe',
@@ -300,7 +300,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid',

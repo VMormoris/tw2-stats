@@ -59,7 +59,7 @@ function Update(obj: TableState)
         const newtribe = row['nexttid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
         obj['rows'].push({
             'num': format(num),
-            'name': named(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`),
+            'name': link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`, `${row['vname']} (${row['x']}|${row['y']})`),
             'points': format(row['points']),
             'oldowner': oldowner, 'newowner': named(`/${world}/player?id=${row['nextpid']}`, row['new owner']),
             'oldtribe': oldtribe, 'newtribe': newtribe,

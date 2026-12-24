@@ -74,7 +74,10 @@ export type PlayerYesterday = YesterdayStats;
 export interface ConquerRow
 {
     vid?: number;
+    /** The village's name when it was taken */
     name: string;
+    /** The village's name now, missing from its own conquers */
+    vname?: string;
     x: number;
     y: number;
     prevpid: number;
@@ -263,5 +266,5 @@ export type TopPlayers = TopFive<TopRow>;
 
 export interface LatestConquers
 {
-    top5: (Omit<ConquerRow, 'name' | 'points'> & { vname: string })[];
+    top5: (Omit<ConquerRow, 'name' | 'vname' | 'points'> & { vname: string })[];
 }
