@@ -13,7 +13,7 @@ const rows = computed(() => props.villages.slice(1).map((now, index) => {
     return { 'label': daysLabel(before.x, now.x - 1), value, 'text': signed(value), 'style': trend(value), 'note': format(now.y) };
 }));
 /** The last 7 days */
-const samples = Array.from({ 'length': 7 }, () => ({ 'label': '10 Jan', 'value': 0, 'text': '+10', 'note': '100' }));
+const samples = [4, 6, 3, 5, 2, 4, 3].map((value) => ({ 'label': '10 Jan', value, 'text': '+10', 'note': '100' }));
 </script>
 
 <template>
