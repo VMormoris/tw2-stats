@@ -6,6 +6,7 @@ use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
+use App\Repositories\WorldRepository;
 use App\Repositories\TribeChangeRepository;
 use App\Services\Concerns\ComparesWithYesterday;
 
@@ -16,7 +17,7 @@ class TribeService
 {
     use ComparesWithYesterday;
 
-    public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
+    public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers, private WorldRepository $worlds) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -30,7 +31,7 @@ class TribeService
     {
         $tribes = $this->tribes->leaderboard($world, $filter, $page, $items);
 
-        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday());
+        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday($world));
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -124,7 +125,7 @@ class TribeService
     {
         $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday());
+        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday($world));
 
         return $members->toArray() + ['details' => $details];
     }

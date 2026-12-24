@@ -63,6 +63,20 @@ class WorldRepository
 
     /**
      * @param string $world Name of the world (in game ID)
+     * @return CarbonInterface The current time or, for a finished world, the date it ended, which is its
+     *                         last update when no end date is set
+     */
+    public function today(string $world): CarbonInterface
+    {
+        $row = World::on('tw2-stats')->where('wid', '=', $world)->first(['finished', 'end']);
+        if (!$row->finished) {
+            return now();
+        }
+        return $row->end ? Carbon::parse($row->end) : $this->lastUpdate($world);
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
      * @return string The world's actual name
      */
     public function name(string $world): string { return World::on('tw2-stats')->where('wid', '=', $world)->value('name'); }

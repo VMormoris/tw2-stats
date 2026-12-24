@@ -79,6 +79,22 @@ class WorldRepositoryTest extends RepositoryTestCase
         $this->assertSame('2026-01-10 12:00:00', $this->repository->lastUpdate(self::WORLD)->format('Y-m-d H:i:s'));
     }
 
+    public function test_today_is_the_end_of_a_finished_world(): void
+    {
+        $this->travelTo('2026-03-01 09:00:00');
+        Player::factory()->create(['wid' => self::WORLD, 'timestamp' => '2026-01-10 12:00:00']);
+        $today = fn () => $this->repository->today(self::WORLD)->format('Y-m-d H:i:s');
+
+        $this->assertSame('2026-03-01 09:00:00', $today());
+
+        // No end date is set
+        World::where('wid', self::WORLD)->update(['finished' => true]);
+        $this->assertSame('2026-01-10 12:00:00', $today());
+
+        World::where('wid', self::WORLD)->update(['end' => '2026-01-11']);
+        $this->assertSame('2026-01-11 00:00:00', $today());
+    }
+
     public function test_name_returns_the_name(): void
     {
         World::where('wid', self::WORLD)->update(['name' => 'Alpha']);

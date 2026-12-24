@@ -39,6 +39,17 @@ class PlayerServiceTest extends ServiceTestCase
         $this->assertSame([[11, 50]], $details($second));
     }
 
+    public function test_leaderboard_of_a_finished_world_compares_with_the_day_before_it_ended(): void
+    {
+        $this->travelTo('2026-03-01 09:00:00');
+        $this->annGrows(self::WORLD);
+        World::where('wid', self::WORLD)->update(['finished' => true, 'end' => '2026-01-11']);
+
+        $page = $this->service->leaderboard(self::WORLD, '', 1, 1);
+
+        $this->assertSame(300, $page['details'][0]->oldpoints);
+    }
+
     public function test_overview_adds_the_tribe_changes_the_conquers_and_the_graphs(): void
     {
         // The graphs end at the last dump the player was in, however long ago it was
