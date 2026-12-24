@@ -7,7 +7,7 @@ import PointsGraph from '../graphs/PointsGraph.vue';
 import RankGraph from '../graphs/RankGraph.vue';
 import VillagesGraph from '../graphs/VillagesGraph.vue';
 import type { Point } from '../../charts';
-import { GET } from '@/lib/api';
+import { failed, GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
@@ -20,7 +20,22 @@ const props = defineProps<{
     id?: number | string;
 }>();
 
-const info = ref<Row[]>([]);
+/** What is loading, with texts like the ones that load */
+const samples: Record<Endpoint, Row> = {
+    'tribe': {
+        'Rank': '10', 'Name': 'Tribe name', 'Points': '1,000,000', 'Members': '10', 'Average Points per Member': '10,000',
+        'Villages': '100', 'Average Points per Village': '1,000', 'Member Changes': '10', 'Conquers': '100(+100,-100) Internally: 10',
+        'OBP': '1,000,000', 'DBP': '1,000,000', 'TBP': '1,000,000', 'Victory Points': '100'
+    },
+    'player': {
+        'Rank': '10', 'Name': 'Player name', 'Tribe': 'Tribe name', 'Points': '100,000', 'Villages': '10', 'Average Points per Village': '1,000',
+        'Tribe Changes': '1', 'Conquers': '10(+10,-10)', 'OBP': '100,000', 'DBP': '100,000', 'TBP': '100,000', 'Victory Points': '10'
+    },
+    'village': {
+        'ID': '1000', 'Name': 'Barbarian village', 'Coordinates': '(500|500)', 'Owner': 'Player name', 'Points': '1,000', 'Conquers': '1', 'Province': 'Province name'
+    }
+};
+const info = ref<Row[]>([{ ...samples[props.endpoint], 'Name': props.name }]);
 const loading = ref(true);
 const graphs = ref<Record<'points' | 'rank' | 'offensive' | 'defensive' | 'total' | 'villages', Point[]>>({ 'points': [], 'rank': [], 'offensive': [], 'defensive': [], 'total': [], 'villages': [] });
 
@@ -32,6 +47,7 @@ onMounted(() => {
     if(props.endpoint === 'tribe')
         GET<TribeOverview>(url, reqobj, (resp) => {
             loading.value = false;
+            info.value = [];
             TribeInfo(resp.details);
             if(resp.details.vp !== null)//Tribe 0, which has no history
                 UpdateGraphs(resp.graphs_data);
@@ -39,12 +55,14 @@ onMounted(() => {
     else if(props.endpoint === 'player')
         GET<PlayerOverview>(url, reqobj, (resp) => {
             loading.value = false;
+            info.value = [];
             PlayerInfo(resp.details);
             UpdateGraphs(resp.graphs_data);
         });
     else
         GET<VillageOverview>(url, reqobj, (resp) => {
             loading.value = false;
+            info.value = [];
             VillageInfo(resp.details);
             graphs.value.points = series(resp.graphs_data, (obj) => obj['points']);
         });
@@ -139,19 +157,19 @@ onMounted(() => {
 
 <template>
 <h1>{{ props.name }}'s Overview</h1>
-<loading-spinner v-if="loading"></loading-spinner>
+<loading-spinner v-if="loading && failed"></loading-spinner>
 <template v-else>
     <div class="overview">
-        <info-table :info="info"></info-table>
+        <info-table :info="info" :loading="loading"></info-table>
         <div class="graphs">
-            <points-graph data-graph="points" :points="graphs.points"></points-graph>
-            <rank-graph v-if="props.endpoint!='village'" data-graph="rank" :ranks="graphs.rank"></rank-graph>
+            <points-graph data-graph="points" :points="graphs.points" :loading="loading"></points-graph>
+            <rank-graph v-if="props.endpoint!='village'" data-graph="rank" :ranks="graphs.rank" :loading="loading"></rank-graph>
         </div>
     </div>
 
     <div v-if="props.endpoint!='village'" class="overview">
-        <villages-graph data-graph="villages" :villages="graphs.villages"></villages-graph>
-        <bash-graph data-graph="bash" :offensive="graphs.offensive" :defensive="graphs.defensive" :total="graphs.total"></bash-graph>
+        <villages-graph data-graph="villages" :villages="graphs.villages" :loading="loading"></villages-graph>
+        <bash-graph data-graph="bash" :offensive="graphs.offensive" :defensive="graphs.defensive" :total="graphs.total" :loading="loading"></bash-graph>
     </div>
 </template>
 </template>
