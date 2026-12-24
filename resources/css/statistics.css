@@ -46,7 +46,8 @@
 .page .nav-tabs { gap: 3px; font-size: 13px; margin-inline: -6px }
 .nav-link, .dropdown-item { display: block; font-weight: 550; color: var(--soft); border-radius: 6px }
 .nav-link { padding: 9px 6px }
-.dropdown-item { padding: 10px 12px }
+.dropdown-item { width: 100%; padding: 10px 12px }
+.dropdown-item[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent) }
 .nav-link:is(.active, .show), .dropdown-item:hover { color: var(--accent); background: var(--tint) }
 .dropdown { position: relative }
 .dropdown-toggle::after { content: ''; display: inline-block; border: 4px solid transparent; border-top-color: currentColor; margin: 0 0 -3px 8px }
@@ -118,15 +119,19 @@
 /* Pagination and table filters */
 .table-controls, .table-notes { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between }
 .table-controls { gap: 10px; margin: 0 0 16px }
-.table-controls select { display: none }
+.table-controls .select-list { display: none }
 .table-controls .choices, .pagination { display: flex; gap: 4px; flex-wrap: wrap }
 .table-controls .search-control { flex: 1 1 260px; min-width: 0 }
 .table-controls .table-search { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; gap: 4px }
 /* Lists replace the buttons */
 .conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .conquest-controls .choices { display: none }
-.conquest-controls select {
-    display: block;
+.conquest-controls .select-list { display: block }
+.select-list .dropdown-menu { min-width: 100%; font-size: 14px; white-space: nowrap }
+.select-list .dropdown-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     width: 100%;
     height: 44px;
     padding-inline: 8px;
@@ -136,6 +141,8 @@
     border-radius: 7px;
     font-size: 14px;
 }
+.select-list .dropdown-toggle:is(:hover, .show) { border-color: var(--accent) }
+.select-list .dropdown-toggle::after { margin-bottom: -4px }
 .conquest-controls .search-control { grid-column: 1 / -1 }
 .table-search button, .searchbar {
     padding: 11px 14px;
@@ -295,7 +302,7 @@
     .table-controls { gap: 16px }
     .conquest-controls { display: flex }
     .conquest-controls .choices { display: flex }
-    .conquest-controls select { display: none }
+    .conquest-controls .select-list { display: none }
     .table-controls .table-search { gap: 8px }
     .searchbar { padding-inline: 14px; font-size: 16px }
     .table-notes nav { margin-left: auto }

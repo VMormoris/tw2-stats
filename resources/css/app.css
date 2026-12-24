@@ -130,8 +130,6 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
 .server-picker .dropdown-toggle { white-space: nowrap }
 .server-picker .dropdown-toggle:is(:hover, .show) { border-color: var(--accent) }
 .server-picker .dropdown-menu { max-height: min(420px, 60dvh); overflow-y: auto; scrollbar-width: thin }
-.server-picker .dropdown-item { width: 100% }
-.server-picker .dropdown-item[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent) }
 .server-picker span { margin-right: 6px }
 .filters input { flex: 1; min-width: 0 }
 .filters input::placeholder { color: var(--soft) }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SelectList from '../../navigation/SelectList.vue';
+
 const props = defineProps<{ items: number }>();
 defineEmits<{ itemsChange: [items: number] }>();
 
@@ -13,7 +15,5 @@ const sizes = [12, 25, 50, 100];
     </template>
 </div>
 <!-- Replaces the buttons on narrow screens -->
-<select aria-label="Rows per page" :value="props.items" @change="$emit('itemsChange', Number(($event.target as HTMLSelectElement).value))">
-    <option v-for="size in sizes" :key="size" :value="size">{{ size }} per page</option>
-</select>
+<select-list label="Rows per page" :value="props.items" :options="sizes.map((size) => ({ 'value': size, 'text': `${size} per page` }))" @change="$emit('itemsChange', $event)"></select-list>
 </template>

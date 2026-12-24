@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
+import SelectList from '../../navigation/SelectList.vue';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
@@ -139,9 +140,7 @@ onUnmounted(() => { clearTimeout(clockHandle); });
             </template>
         </div>
         <!-- Replaces the buttons on narrow screens -->
-        <select aria-label="Conquest type" :value="data.show" @change="onShowChange(($event.target as HTMLSelectElement).value as Show)">
-            <option v-for="show in shows" :key="show" :value="show">{{ show === 'all' ? 'All types' : formalize(show) }}</option>
-        </select>
+        <select-list label="Conquest type" :value="data.show" :options="shows.map((show) => ({ 'value': show, 'text': show === 'all' ? 'All types' : formalize(show) }))" @change="onShowChange($event as Show)"></select-list>
     </div>
     <div class="search-control" v-if="props.hasSearchbar">
         <div class="table-search">
