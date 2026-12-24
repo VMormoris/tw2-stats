@@ -83,6 +83,7 @@ function onShowChange(newshow: Show)
 
 function onFilterChange(event: Event)
 {
+    history.replaceState({ ...history.state, 'search': search.value }, '');
     const str = (event.target as HTMLInputElement).value.toLowerCase();
     if(str != data.value['filter'])
     {
@@ -91,7 +92,6 @@ function onFilterChange(event: Event)
         data.value['total'] = 0;//The old pages aren't of these results
         Clear();
         clockHandle = setTimeout(TriggerUpdate, 500);
-        history.replaceState({ ...history.state, 'search': search.value }, '');
     }
 }
 
@@ -116,7 +116,7 @@ onMounted(() => {
     //What was typed is as the visitor wrote it, the url has it in lower case
     const typed: string = history.state?.search ?? '';
     search.value = typed.toLowerCase() === data.value['filter'] ? typed : data.value['filter'];
-    if(params.show !== undefined)
+    if(params.show)
         data.value['show'] = params.show;
 
     TriggerUpdate();
