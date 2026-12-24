@@ -48,8 +48,10 @@ function active(at: number | undefined, row: number)
 </script>
 
 <template>
-<time-graph title="Rank in the last 7 days" heading="h3" :times="times" :hours="168" :height="loading ? 6 * lane : lanes * lane" :loading="loading">
-    <template #loading-legend><div class="graph-keys"><skeleton-text v-for="key in 5" :key="key" text="Tribe name 1"></skeleton-text></div></template>
+<time-graph title="Rank in the last 7 days" heading="h3" :times="times" :hours="168" :height="(loading ? 5 : lanes) * lane" :loading="loading" :lines="[1, 2, 3, 4, 5].map(center)"
+    :mock="[[1, 1, 2, 2, 2, 1, 1], [4, 3, 3, 3, 4, 5, 4]].map((ranks) => ranks.map(center))">
+    <template #loading-legend><div class="graph-keys"><span v-for="key in 5" :key="key"><i class="skeleton"></i><skeleton-text text="Tribe name"></skeleton-text></span></div></template>
+    <template #loading-label="{ index, y }"><span :style="{ 'top': `${y - 9}px` }">{{ index + 1 }}</span></template>
     <template #value>
         <span class="graph-switch" role="group" aria-label="Type of graph">
             <button :aria-pressed="!bars" @click="bars = false">Lines</button>

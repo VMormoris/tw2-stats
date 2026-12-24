@@ -188,7 +188,7 @@
 /* As high as the names of most worlds, and one lane more than the top 5, so that the graphs have one height */
 .rankings .graph-keys { min-height: 54px; align-content: start }
 .rankings .graph-plot { min-height: 218px }
-.graph-keys .skeleton { margin: 4px 0; line-height: 17px }
+.graph-keys > span { display: flex; align-items: center; gap: 7px; padding: 4px 0 }
 .graph-keys button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 0; color: var(--soft) }
 .graph-keys button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
 .graph-keys i { flex: none; width: 14px; height: 3px }
