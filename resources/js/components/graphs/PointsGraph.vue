@@ -22,10 +22,13 @@ const y = (value: number) => bottom - (value - lowest.value) / (axis.value.at(-1
 
 <template>
 <time-graph title="Points" :times="points.map((point) => point.x)" :values="values" :hours="72" :height="height" :gutter="gutter">
+    <template #value="{ at }">
+        <span v-if="points.length > 1" :class="trend(change(at))">{{ change(at) ? signed(change(at)) : 'No change' }}</span>
+    </template>
     <template #legend="{ at }">
         <p class="graph-reading">
             <strong>{{ format(values[at ?? values.length - 1]!) }}</strong>
-            <span v-if="points.length > 1" :class="trend(change(at))">{{ change(at) ? signed(change(at)) : 'No change' }}</span>
+            <span v-if="lowest > 0">Axis starts at {{ labels[0] }}, not 0</span>
         </p>
     </template>
     <template #default="{ x, width, at }">
@@ -39,7 +42,6 @@ const y = (value: number) => bottom - (value - lowest.value) / (axis.value.at(-1
             <path class="line" :d="line(data, x, y)"/>
         </g>
         <path class="dot" :d="`M${x(at === undefined ? data.at(-1)!.to : points[at]!.x) - (at === undefined ? 8 : 4)} ${y(values[at ?? values.length - 1]!) - 4}h8v8h-8z`"/>
-        <text v-if="lowest > 0" class="note" :text-anchor="change() < 0 ? 'start' : 'end'" :x="change() < 0 ? gutter + 8 : width - 6" :y="bottom - 8">Starts at {{ labels[0] }}, not 0</text>
     </template>
 </time-graph>
 </template>
