@@ -73,7 +73,7 @@ const gains = computed(() => sources.value.Barbarians + sources.value.Players);
         <div class="loading">
             <h2>Gains <span><skeleton-text text="100"></skeleton-text></span></h2>
             <div class="sources skeleton"></div>
-            <p><skeleton-text text="Barbarians 100 50%"></skeleton-text></p>
+            <p><span v-for="source in ['Barbarians 100 50%', 'Players 100 50%']" :key="source"><skeleton-text :text="source"></skeleton-text></span></p>
         </div>
         <conquest-graph title="From tribes" :entries="[]" loading></conquest-graph>
         <conquest-graph title="From players" :entries="[]" loading></conquest-graph>
