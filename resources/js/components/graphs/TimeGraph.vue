@@ -1,6 +1,7 @@
 <!-- Frame of the graphs over time: heading, days below, and the hour that is pointed at -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { dayLabel, daysLabel, hour, hourLabel, signed, trend } from '../../charts';
 
 const props = withDefaults(defineProps<{
@@ -11,6 +12,7 @@ const props = withDefaults(defineProps<{
     height: number;//Without the days
     gutter?: number;//Room for the labels of the vertical axis
     values?: number[];//Of each record, to show their change under each day
+    loading?: boolean;
 }>(), { 'heading': 'h2', 'gutter': 24 });
 
 const plot = useTemplateRef('plot');
@@ -19,7 +21,7 @@ const at = ref<number>();//Index of the record that is pointed at
 const row = ref(0);//Vertical position of the pointer
 
 const observer = new ResizeObserver((entries) => { width.value = entries[0]!.contentRect.width; });
-onMounted(() => { if(plot.value) observer.observe(plot.value); });
+watch(plot, (element) => { if(element) observer.observe(element); });//Once it's loaded
 onBeforeUnmount(() => { observer.disconnect(); });
 
 const last = computed(() => props.times[props.times.length - 1] ?? 0);
@@ -63,9 +65,14 @@ function move(offset: number)
 </script>
 
 <template>
-<figure class="graph">
-    <component :is="heading" class="graph-heading">{{ title }}<span v-if="times.length"><slot name="value" :at="at"></slot></span></component>
-    <p v-if="!times.length" class="graph-empty">No data for this period</p>
+<figure class="graph" :class="{ loading }" :aria-busy="loading">
+    <component :is="heading" class="graph-heading">{{ title }}<span v-if="times.length || loading"><slot name="value" :at="at"></slot></span></component>
+    <template v-if="loading">
+        <p class="graph-time"><skeleton-text text="1 – 4 Jan 2026"></skeleton-text></p>
+        <slot name="loading-legend"></slot>
+        <div class="graph-plot skeleton" :style="{ 'height': `${height + (values ? 46 : 26)}px`, 'border-bottom-width': values ? '46px' : '26px' }"></div>
+    </template>
+    <p v-else-if="!times.length" class="graph-empty">No data for this period</p>
     <template v-else>
         <p class="graph-time" aria-live="polite">{{ at === undefined ? daysLabel(times[0]!, last, 'numeric') : hourLabel(times[at]!) }}</p>
         <slot name="legend" :at="at"></slot>

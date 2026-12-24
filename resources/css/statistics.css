@@ -170,6 +170,7 @@
 .graph :is(.graph-time, figcaption) { margin: 2px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.5 }
 .graph-empty { padding: 36px 0; border-block: 1px solid var(--line); margin-top: 14px; color: var(--soft); font-size: 14px; text-align: center }
 .graph-plot { touch-action: pan-y; cursor: crosshair }
+.graph-plot.skeleton { background-color: color-mix(in srgb, var(--soft) 8%, transparent); border: 0 solid transparent; background-clip: padding-box; border-radius: 0 }
 .graph svg { display: block; width: auto; height: auto; stroke: none }
 .graph text { fill: var(--soft); font-size: 12px }
 .graph text.change { fill: currentColor; font-weight: 600 }
