@@ -176,10 +176,14 @@ footer a { white-space: nowrap; color: var(--soft); font-size: 14px }
     aside:not(.collapsed) .sidebar { position: fixed; left: 0; width: min(240px, 85vw); background: var(--rail); box-shadow: 0 0 0 100vmax #0009 }
     .brand { height: 76px }
     footer { font-size: 15px; padding: 18px 0 }
-    .home { grid-template-columns: minmax(0, 1fr); align-content: center; padding-block: 36px }
+    /* Tight, so that the note about InnoGames in the footer fits on most phones */
+    .home { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 18px; padding-block: 24px }
     .home h1 { font-size: clamp(56px, 18vw, 96px) }
-    .home p:not(.subtitle) { font-size: 16px }
-    .home .subtitle { margin-bottom: 24px }
-    .home-logo { grid-row: 1; justify-self: start; width: 96px }
+    .home p:not(.subtitle) { margin-bottom: 12px; font-size: 16px; line-height: 1.5 }
+    .home .subtitle { margin: 6px 0 16px }
+    .home-links { gap: 8px; margin-top: 20px }
+    .home-links a { flex: 1 0 auto; justify-content: center; max-width: 170px; gap: 6px; padding: 11px 6px; font-size: 14px }
+    .home-links i { font-size: 18px }
+    .home-logo { grid-row: 1; justify-self: start; width: 64px }
     .browser h1 { margin: 28px 0 18px; font-size: clamp(32px, 10vw, 52px) }
 }
