@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -32,8 +32,8 @@ function Update(obj: TableState)
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : named(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
 
             obj['rows'].push({
                 'num': format(offset + index),

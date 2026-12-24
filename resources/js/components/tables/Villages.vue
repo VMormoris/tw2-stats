@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -31,7 +31,7 @@ function Update(obj: TableState)
         const rows = resp['data'];
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const name = link(`/${world}/village?id=${row['id']}`, `${row['name']} (${row['x']}|${row['y']})`)
+            const name = named(`/${world}/village?id=${row['id']}`, `${row['name']} (${row['x']}|${row['y']})`)
             obj['rows'].push({
                 'num': format(offset + index),
                 'id': row['id'],

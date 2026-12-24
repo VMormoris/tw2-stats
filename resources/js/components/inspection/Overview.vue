@@ -9,7 +9,7 @@ import RankGraph from '../graphs/RankGraph.vue';
 import VillagesGraph from '../graphs/VillagesGraph.vue';
 import type { Point } from '../../charts';
 import { failed, GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
@@ -122,7 +122,7 @@ onMounted(() => {
             link(`${conquersendpoint}&show=gains`, `+${format(details['conquers']['gains'])}`), ',',
             link(`${conquersendpoint}&show=losses`, `-${format(details['conquers']['losses'])}`), ')'
         ];
-        const tribe = details['tid'] === 0 ? details['tname'] : link(`/${world}/tribe?id=${details['tid']}`, details['tname']);
+        const tribe = details['tid'] === 0 ? details['tname'] : named(`/${world}/tribe?id=${details['tid']}`, details['tname']);
         const villages = details['villages'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=villages`, format(details['villages']));
         const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=changes`, format(details['tchanges']));
         info.value.push({ 'Rank': format(details['rankno']) });
@@ -145,7 +145,7 @@ onMounted(() => {
         info.value.push({ 'ID': details['id'] });
         info.value.push({ 'Name': details['name']});
         info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
-        info.value.push({ 'Owner': link(`/${world}/player?id=${details['pid']}`, details['owner']) });
+        info.value.push({ 'Owner': named(`/${world}/player?id=${details['pid']}`, details['owner']) });
         info.value.push({ 'Points': format(details['points']) });
         info.value.push({ 'Conquers': conquers });
         info.value.push({ 'Province': details['provname'] });

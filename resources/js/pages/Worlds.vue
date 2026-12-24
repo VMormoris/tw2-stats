@@ -110,13 +110,13 @@ watch([server, search], () => {
                         <tr v-for="world in results" :key="world.wid">
                             <td class="status" :class="{ active: !world.finished }">
                                 <span class="sr-only">{{ status(world) }}</span>
-                                <page-link :to="`/${world.wid}`" tabindex="-1" aria-hidden="true" @mouseenter="explain($event, `${status(world)} world`)" @mouseleave="popover = undefined"></page-link>
+                                <page-link :to="`/${world.wid}`" :name="world.name" tabindex="-1" aria-hidden="true" @mouseenter="explain($event, `${status(world)} world`)" @mouseleave="popover = undefined"></page-link>
                             </td>
-                            <th scope="row"><page-link :to="`/${world.wid}`"><b>{{ world.wid.toUpperCase() }}</b>{{ world.name }}</page-link></th>
+                            <th scope="row"><page-link :to="`/${world.wid}`" :name="world.name"><b>{{ world.wid.toUpperCase() }}</b>{{ world.name }}</page-link></th>
                             <td>
                                 {{ format(world.players) }}
                                 <span v-if="world.active !== null" class="sr-only">{{ activity(world) }}</span>
-                                <page-link :to="`/${world.wid}`" class="meter" :class="{ unknown: world.active === null }" tabindex="-1" aria-hidden="true"
+                                <page-link :to="`/${world.wid}`" :name="world.name" class="meter" :class="{ unknown: world.active === null }" tabindex="-1" aria-hidden="true"
                                     :style="{ '--size': `${(world.active ?? 0) / Math.max(world.players, 1) * 100}%` }"
                                     @mouseenter="explain($event, activity(world))" @mouseleave="popover = undefined"></page-link>
                             </td>

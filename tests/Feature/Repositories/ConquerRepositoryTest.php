@@ -224,7 +224,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
         $this->assertSame(['2026-01-07 12:00:00', '2026-01-06 12:00:00', '2026-01-05 12:00:00', '2026-01-04 12:00:00', '2026-01-03 12:00:00'], $latest->pluck('timestamp')->all());
         // The village's name now, not the name it had when taken (Ruin)
         $this->assertSame([
-            'vid' => 105, 'vname' => 'V105',
+            'vid' => 105, 'vname' => 'V105', 'x' => 505, 'y' => 605,
             'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 20, 'new owner' => 'Cid',
             'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta',
             'timestamp' => '2026-01-06 12:00:00',

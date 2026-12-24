@@ -263,5 +263,5 @@ export type TopPlayers = TopFive<TopRow>;
 
 export interface LatestConquers
 {
-    top5: (Omit<ConquerRow, 'name' | 'x' | 'y' | 'points'> & { vname: string })[];
+    top5: (Omit<ConquerRow, 'name' | 'points'> & { vname: string })[];
 }

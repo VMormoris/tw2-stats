@@ -70,7 +70,7 @@ const faded = (index: number) => selected.value !== undefined && selected.value 
                 <tr v-for="(section, index) in sections" :key="index" :class="{ 'faded': faded(index) }" @click="select(index)">
                     <td>
                         <button type="button" :style="{ 'background': section.color }" :aria-label="`Highlight ${section.name}`" :aria-pressed="selected === index"></button>
-                        <page-link v-if="section.url" :to="section.url" @click.stop>{{ section.name }}</page-link>
+                        <page-link v-if="section.url" :to="section.url" :name="section.name" @click.stop>{{ section.name }}</page-link>
                         <template v-else>{{ section.name }}</template>
                         <small v-if="section.note">{{ section.note }}</small>
                     </td>

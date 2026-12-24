@@ -5,7 +5,7 @@ import TableComponent from '../tables/templates/TableComponent.vue';
 import TopRanks from '../graphs/TopRanks.vue';
 import type { Point } from '../../charts';
 import { failed, GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import type { TopPlayers, TopTribes, WinCondition } from '@/types/api';
@@ -61,8 +61,8 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
     //Setup table
     top5.forEach((obj) => {
         //Setup local variables
-        const name = link(`/${world}/${endpoint}?id=${obj['id']}`, obj['name']);
-        const villages =  endpoint === 'tribe' ? format(obj['villages']) : link(`/${world}/${endpoint}?id=${obj['id']}&view=villages`, format(obj['villages']));
+        const name = named(`/${world}/${endpoint}?id=${obj['id']}`, obj['name']);
+        const villages =  endpoint === 'tribe' ? format(obj['villages']) : link(`/${world}/${endpoint}?id=${obj['id']}&view=villages`, format(obj['villages']), obj['name']);
 
         const row: Row = {
             'num': obj['rankno'],
@@ -71,7 +71,7 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         };
 
         if(obj['members'] !== undefined)
-            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, format(obj['members']));
+            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, format(obj['members']), obj['name']);
         row['villages'] = villages;
         row['domination'] = props.wcond === 'Domination' ? format(obj['villages']/count*100) + '%' : format(obj['vp']);
         rows.value[endpoint].push(row);

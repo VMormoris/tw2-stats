@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { changed, link } from '@/lib/cells';
+import { changed, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -70,7 +70,7 @@ function Update(obj: TableState)
 
     function UpdatePlayer(row: PlayerHistoryRow, nextrow: PlayerHistoryRow | undefined, num: number)
     {
-        const tribestr = row['tid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
+        const tribestr = row['tid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
 
         obj['rows'].push({
             'num': format(num),
@@ -88,7 +88,7 @@ function Update(obj: TableState)
 
     function UpdateVillage(row: VillageHistoryRow, nextrow: VillageHistoryRow | undefined, num: number)
     {
-        const owner = row['pid'] === 0 ? row['owner'] : link(`/${world}/player?id=${row['pid']}`, row['owner']);
+        const owner = row['pid'] === 0 ? row['owner'] : named(`/${world}/player?id=${row['pid']}`, row['owner']);
         
         obj['rows'].push({
             'num': format(num),

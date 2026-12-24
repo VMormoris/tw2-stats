@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -38,11 +38,11 @@ function Update(obj: TableState)
         //The name may load after the rows
         const own = (name?: string | null): Piece => ({ get text() { return props.name ?? name ?? ''; }, 'bold': true });
         rows.forEach((row, index) => {
-            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? own(row['old owner']) : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']));
-            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own(row['new owner']) : link(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own(row['old tribe']) : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own(row['new tribe']) : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
-            const name = link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`);
+            const oldowner = row['prevpid'] === 0 ? row['old owner'] : (row['prevpid'] === props.id && props.endpoint === 'player' ? own(row['old owner']) : named(`/${world}/player?id=${row['prevpid']}`, row['old owner']));
+            const newowner = row['nextpid'] === props.id && props.endpoint === 'player' ? own(row['new owner']) : named(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : (row['prevtid'] === props.id && props.endpoint === 'tribe' ? own(row['old tribe']) : named(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']));
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : (row['nexttid'] === props.id && props.endpoint === 'tribe' ? own(row['new tribe']) : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']));
+            const name = named(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`);
 
             obj['rows'].push({
                 'num': format(offset+index),

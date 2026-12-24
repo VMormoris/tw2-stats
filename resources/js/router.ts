@@ -1,17 +1,19 @@
 import { nextTick, ref, shallowRef, watch } from 'vue';
-import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocation, type RouteLocationNormalized } from 'vue-router';
 import Home from './pages/Home.vue';
 import NotFound from './pages/NotFound.vue';
 import { cancel_requests, GET, missing, settled } from '@/lib/api';
-import { get_params, page_query, type QueryArgs } from '@/lib/query';
+import { get_params, join, page_query, type QueryArgs } from '@/lib/query';
 import type { Endpoint, Named, WorldOverview } from '@/types/api';
 
-/** What the API answered about the world or entity of a page */
+/** What is known about the world or entity of a page */
 interface Answer
 {
     url: string;
     world?: WorldOverview['world'];
     name?: string;
+    /** Whether the API said it, instead of the link to the page */
+    sure?: boolean;
 }
 
 declare module 'vue-router'
@@ -53,8 +55,10 @@ export const router = createRouter({
     ]
 });
 
-/** What the open page is about, undefined until the API answers */
+/** What the open page is about, undefined until its name is known */
 export const answer = shallowRef<Answer>();
+/** Names of the worlds and entities that were seen so far, by the url that the API has them at */
+const names = new Map<string, string>();
 /** Counts the pages opened so far. Every page is built from scratch, even when only the url's parameters differ */
 export const opened = ref(0);
 /** How far each entry of the browser's history was scrolled when the visitor left it */
@@ -70,31 +74,47 @@ let updating = '';
 
 const without_hash = (route: RouteLocationNormalized) => route.fullPath.split('#')[0];
 
-/** Asks the API about the world or entity of a page */
-function look_up(page: RouteLocationNormalized): void
+/** What to ask the API for the name of a page's world or entity, if it's about one */
+function subject(page: RouteLocation): { url: string; args: QueryArgs } | undefined
 {
     const url = `/api/${encodeURIComponent(String(page.params.world))}`;
     if(page.name === 'world')
-    {
-        answer.value = undefined;
-        GET<WorldOverview>(url, {}, ({ world }) => { answer.value = { url, world }; }, true);
-        return;
-    }
+        return { url, 'args': {} };
     if(!page.meta.entity)
-    {
-        answer.value = undefined;
-        return;
-    }
-
+        return undefined;
     //Reads the id like PHP does for the link preview: it's 0 without a number, and 1e2 is 100.
     //The page's own requests carry what the visitor typed
     const id = Math.trunc(parseFloat(String(get_params(page.fullPath).id))) || 0;
-    const entity = `${url}/${page.meta.entity}?id=${id}`;
-    //The tabs of an entity share its name
-    if(answer.value?.url === entity)
+    return { 'url': `${url}/${page.meta.entity}`, 'args': { 'id': id, 'view': 'name' } };
+}
+
+/** Keeps the name that a link has for its page, to show it as soon as the page opens */
+export function remember(to: string, name: string): void
+{
+    const about = subject(router.resolve(to));
+    if(about)
+        names.set(join(about.url, about.args), name);
+}
+
+/** Asks the API about the world or entity of a page, even when its name is known: it may have changed, or be missing */
+function look_up(page: RouteLocation): void
+{
+    const about = subject(page);
+    if(!about)
+    {
+        answer.value = undefined;
         return;
-    answer.value = undefined;
-    GET<Named>(`${url}/${page.meta.entity}`, { 'id': id, 'view': 'name' }, ({ name }) => { answer.value = { 'url': entity, 'name': name ?? '' }; }, true);
+    }
+    const url = join(about.url, about.args);
+    //The tabs of an entity share its name
+    if(page.meta.entity && answer.value?.url === url && answer.value.sure)
+        return;
+    const known = names.get(url);
+    answer.value = known === undefined ? undefined : { url, 'name': known };
+    GET<Partial<WorldOverview & Named>>(about.url, about.args, ({ world, name }) => {
+        answer.value = { url, world, 'name': world?.name ?? name ?? '', 'sure': true };
+        names.set(url, answer.value.name!);
+    }, true);
 }
 
 router.options.history.listen(() => { travels = true; });

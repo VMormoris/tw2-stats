@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { compared, comparedRank, link } from '@/lib/cells';
+import { compared, comparedRank, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -36,7 +36,7 @@ function Update(obj: TableState)
 
             obj['rows'].push({
                 'num': format(offset+index),
-                'name': link(`/${world}/player?id=${row['id']}`, row['name']),
+                'name': named(`/${world}/player?id=${row['id']}`, row['name']),
                 'points': compared(format(row['points']), old?.oldpoints, row['points']),
                 'villages': compared(format(row['villages']), old?.oldvillages, row['villages']),
                 'offbash': compared(format(row['offbash']), old?.oldoffbash, row['offbash']), 'defbash': compared(format(row['defbash']), old?.olddefbash, row['defbash']), 'totalbash': compared(format(row['totalbash']), old?.oldtotalbash, row['totalbash']),

@@ -438,7 +438,7 @@ class ConquerRepository
     public function latest5(string $world): Collection
     {
         return Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid', 'villages.name AS vname',
+            'conquers.vid', 'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',

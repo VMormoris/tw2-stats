@@ -12,6 +12,7 @@ import { answer } from '@/router';
 
 const world = use_world();
 const overview = computed(() => answer.value?.world);
+const name = computed(() => answer.value?.name);
 const broken = computed(() => failed.value && !overview.value);
 </script>
 
@@ -19,7 +20,7 @@ const broken = computed(() => failed.value && !overview.value);
 <breadcrumb></breadcrumb>
 <loading-spinner v-if="broken"></loading-spinner>
 <div v-show="!broken">
-    <h1>[{{ world }}] <template v-if="overview">{{ overview.name }}</template><span v-else class="loading"><skeleton-text text="World"></skeleton-text></span></h1>
+    <h1>[{{ world }}] <template v-if="name !== undefined">{{ name }}</template><span v-else class="loading"><skeleton-text text="World"></skeleton-text></span></h1>
     <div class="world-summary">
         <world-info :overview="overview"></world-info>
         <last-five-conquers></last-five-conquers>
