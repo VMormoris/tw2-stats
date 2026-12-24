@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<{
     gutter?: number;//Room for the labels of the vertical axis
     values?: number[];//Of each record, to show their change under each day
     loading?: boolean;
+    lines?: number[];//Heights of the grid that shows while it's loading
+    mock?: number[][];//Heights of the blurred lines on it, at even distances
 }>(), { 'heading': 'h2', 'gutter': 24 });
 
 const plot = useTemplateRef('plot');
@@ -21,7 +23,10 @@ const at = ref<number>();//Index of the record that is pointed at
 const row = ref(0);//Vertical position of the pointer
 
 const observer = new ResizeObserver((entries) => { width.value = entries[0]!.contentRect.width; });
-watch(plot, (element) => { if(element) observer.observe(element); });//Once it's loaded
+watch(plot, (element, old) => {//Another one once it's loaded
+    if(old) observer.unobserve(old);
+    if(element) observer.observe(element);
+});
 onBeforeUnmount(() => { observer.disconnect(); });
 
 const last = computed(() => props.times[props.times.length - 1] ?? 0);
@@ -49,6 +54,15 @@ const days = computed(() => {
     return list.map((day, index) => ({ ...day, 'labelled': (list.length - 1 - index) % every === 0 && day.size * every >= room }));
 });
 
+const middle = (day: number) => props.gutter + (day - .5) * (width.value - props.gutter) / (props.hours / 24);
+const box = (left: number, top: number, size: number) => ({ 'left': `${left}px`, 'top': `${top}px`, 'width': `${size}px` });
+
+function mocked(heights: number[])
+{
+    const step = (width.value - props.gutter) / heights.length;
+    return `M${props.gutter} ${heights[0]}` + heights.map((height, index) => `V${height}H${props.gutter + (index + 1) * step}`).join('');
+}
+
 function point(event: PointerEvent)
 {
     const box = plot.value!.getBoundingClientRect();
@@ -70,7 +84,21 @@ function move(offset: number)
     <template v-if="loading">
         <p class="graph-time"><skeleton-text text="1 – 4 Jan 2026"></skeleton-text></p>
         <slot name="loading-legend"></slot>
-        <div class="graph-plot skeleton" :style="{ 'height': `${height + (values ? 46 : 26)}px`, 'border-bottom-width': values ? '46px' : '26px' }"></div>
+        <div ref="plot" class="graph-plot" aria-hidden="true" :style="{ 'height': `${height + (values ? 46 : 26)}px` }">
+            <template v-if="width">
+                <svg class="mock" :width="width" :height="height + 10">
+                    <path v-for="line in lines" :key="line" class="grid" :d="`M${gutter} ${line}H${width}`"/>
+                    <path v-for="(heights, index) in mock" :key="index" :d="mocked(heights)"/>
+                </svg>
+                <template v-for="(line, index) in lines" :key="line">
+                    <slot name="loading-label" :index="index" :y="line"><span class="skeleton" :style="box(0, line - 5, gutter - 10)"></span></slot>
+                </template>
+                <template v-for="day in hours / 24" :key="day">
+                    <span class="skeleton" :style="box(middle(day) - 15, height + 11, 30)"></span>
+                    <span v-if="values" class="skeleton" :style="box(middle(day) - 19, height + 29, 38)"></span>
+                </template>
+            </template>
+        </div>
     </template>
     <p v-else-if="!times.length" class="graph-empty">No data for this period</p>
     <template v-else>

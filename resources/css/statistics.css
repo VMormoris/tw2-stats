@@ -103,8 +103,8 @@
 /* What stands where something is loading, as high as what loads. A gleam goes over each one, and all of them start and finish together whatever their size */
 /* !important: over the colors of the texts it stands for */
 .skeleton { --bar: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--soft) 20%, transparent) 50%, transparent 70%) 0 0 / 300% 100% color-mix(in srgb, var(--soft) 13%, transparent); color: transparent !important; background: var(--bar); border-radius: 4px; user-select: none; box-decoration-break: clone }
-.loading .ring svg { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
-.skeleton, .loading .ring svg { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
+.loading :is(.mock, .ring svg) { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
+.skeleton, .loading :is(.mock, .ring svg) { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
 /* Rests before it starts again */
 @keyframes gleam {
     from { background-position: 100% 0; mask-position: 100% 0 }
@@ -165,7 +165,9 @@
 .graph :is(.graph-time, figcaption) { margin: 2px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.5 }
 .graph-empty { padding: 36px 0; border-block: 1px solid var(--line); margin-top: 14px; color: var(--soft); font-size: 14px; text-align: center }
 .graph-plot { touch-action: pan-y; cursor: crosshair }
-.graph-plot.skeleton { background-color: color-mix(in srgb, var(--soft) 8%, transparent); border: 0 solid transparent; background-clip: padding-box; border-radius: 0 }
+.loading .graph-plot { position: relative; cursor: auto; color: var(--soft); font-size: 12px; line-height: 18px }
+.loading .graph-plot > span { position: absolute }
+.graph-plot > .skeleton { height: 10px; border-radius: 3px }
 .graph svg { display: block; width: auto; height: auto; stroke: none }
 .graph text { fill: var(--soft); font-size: 12px }
 .graph text.change { fill: currentColor; font-weight: 600 }
@@ -199,6 +201,10 @@
 .graph-names strong { color: var(--ink); font-weight: 600 }
 .drawn { animation: draw .7s ease-out backwards }
 @keyframes draw { from { clip-path: inset(0 100% 0 0) } }
+
+/* Stands for the lines of a graph while it loads. */
+.graph .mock { position: absolute; filter: blur(5px); fill: none; stroke: color-mix(in srgb, var(--accent) 60%, transparent); stroke-width: 4 }
+.graph .mock .grid { stroke: color-mix(in srgb, var(--soft) 40%, transparent); stroke-width: 4 }
 
 .bar-rows td:nth-child(2) { width: 100% }
 .bar-rows :is(th, td) { white-space: nowrap }
@@ -237,7 +243,7 @@
 .donut tr.faded { opacity: .5 }
 @media (prefers-reduced-motion: reduce) {
     .drawn { animation: none }
-    .skeleton, .loading .ring svg { animation: none }
+    .skeleton, .loading :is(.mock, .ring svg) { animation: none }
     .graph * { transition: none }
 }
 @container (max-width: 980px) {
