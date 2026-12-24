@@ -306,12 +306,12 @@ class PlayerRepositoryTest extends RepositoryTestCase
         $this->assertSame(['rankno' => 1, 'id' => 10, 'name' => 'Ann', 'points' => 300, 'villages' => 3, 'vp' => 7], $top5[0]->toArray());
     }
 
-    public function test_top5_rank_history_rebuilds_the_ranks_of_the_top_5_by_hour(): void
+    public function test_rank_history_rebuilds_the_ranks_by_hour(): void
     {
         $this->annGrows(self::WORLD);
         $this->otherPlayers(self::WORLD);
 
-        $rows = collect($this->arrays($this->repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))));
+        $rows = collect($this->arrays($this->repository->rankHistory(self::WORLD, [10, 11, 12, 13, 14], CarbonImmutable::parse('2026-01-10 11:30:00'))));
 
         $this->assertSame($rows->pluck('timestamp')->sort()->values()->all(), $rows->pluck('timestamp')->all());
         $this->assertSame([
@@ -364,7 +364,7 @@ class PlayerRepositoryTest extends RepositoryTestCase
             'history' => [fn (PlayerRepository $repository) => $repository->history(self::WORLD, 10, 1, 4)],
             'ofTribe' => [fn (PlayerRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],
             'top5' => [fn (PlayerRepository $repository) => $repository->top5(self::WORLD)],
-            'top5RankHistory' => [fn (PlayerRepository $repository) => $repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'rankHistory' => [fn (PlayerRepository $repository) => $repository->rankHistory(self::WORLD, [10, 11, 12, 13, 14], CarbonImmutable::parse('2026-01-10 11:30:00'))],
         ];
     }
 

@@ -55,6 +55,8 @@ class WorldServiceTest extends ServiceTestCase
 
         $this->assertSame(['top5', 'history', 'count'], array_keys($tribes));
         $this->assertSame([1, 2, 3], $tribes['top5']->pluck('id')->all());
+        // Gamma (3) too, whose rank isn't among the first 5
+        $this->assertSame([1, 2, 3], $tribes['history']->pluck('id')->unique()->sort()->values()->all());
         $this->assertWeek($tribes['history'], 1);
         $this->assertSame(3, $tribes['count']);
     }
@@ -69,6 +71,7 @@ class WorldServiceTest extends ServiceTestCase
 
         $this->assertSame(['top5', 'history', 'count'], array_keys($players));
         $this->assertSame([10, 11, 12], $players['top5']->pluck('id')->all());
+        $this->assertSame([10, 11, 12], $players['history']->pluck('id')->unique()->sort()->values()->all());
         $this->assertWeek($players['history'], 10);
         // How many villages the top 10 tribes hold, as for tribes: Dan's is left out
         $this->assertSame(3, $players['count']);

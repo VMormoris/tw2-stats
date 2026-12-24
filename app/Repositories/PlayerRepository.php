@@ -203,15 +203,16 @@ class PlayerRepository
     }
 
     /**
-     * The rank at every hour after $after of the players of top5(), rebuilt
+     * The rank at every hour after $after of the given players, rebuilt
      * from their history (carried forward up to the last dump each was in)
      * @param string $world Name of the world (in game ID)
+     * @param array $ids Ids of the players
      * @param CarbonInterface $after Start of the period, not included
      * @return Collection The ranks, by time
      */
-    public function top5RankHistory(string $world, CarbonInterface $after): Collection
+    public function rankHistory(string $world, array $ids, CarbonInterface $after): Collection
     {
-        return History::players($world)->hourly($this->top5($world)->pluck('id')->all(), ['pid AS id', 'rankno'], $after)
+        return History::players($world)->hourly($ids, ['pid AS id', 'rankno'], $after)
             ->orderBy('timestamp')
             ->get();
     }
