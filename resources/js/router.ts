@@ -2,7 +2,7 @@ import { nextTick, ref, watch } from 'vue';
 import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
 import Home from './pages/Home.vue';
 import NotFound from './pages/NotFound.vue';
-import { ask, cancel_requests, missing, settled } from '@/lib/api';
+import { ask, cancel_requests, fail, missing, settled } from '@/lib/api';
 import { get_params, page_query, type QueryArgs } from '@/lib/query';
 import type { Endpoint, Named, WorldOverview } from '@/types/api';
 
@@ -139,6 +139,8 @@ function open(page: RouteLocationNormalized): void
     const status = page.meta.answer?.status;
     //422: an id that no entity can have
     missing.value = page.name === 'missing' || status === 404 || status === 422;
+    if(!missing.value && status !== undefined && status !== 200)
+        fail(reload);
     if(!missing.value)
         document.title = `${page.meta.page ?? page.params.world} - tw2 stats`;
     opened.value++;

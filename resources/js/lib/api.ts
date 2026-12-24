@@ -4,6 +4,12 @@ import { join, type QueryArgs } from '@/lib/query';
 /** Requests of the open page that aren't answered yet */
 const pending = new Set<XMLHttpRequest>();
 
+/** Sends again each request of the open page that failed */
+const failures: (() => void)[] = [];
+
+/** Whether something that the open page needs couldn't be loaded, once there is nothing left to wait for */
+export const failed = ref(false);
+
 /** Whether what the open page shows doesn't exist, according to the API */
 export const missing = ref(false);
 
@@ -27,6 +33,9 @@ export function GET<T>(url: string, args: QueryArgs, callback: (response: T) => 
             callback(req.response);
         else if(req.status === 404)
             missing.value = true;
+        else
+            failures.push(() => { GET(url, args, callback); });
+        failed.value = failures.length > 0 && pending.size === 0;
     };
 
     pending.add(req);
@@ -51,8 +60,34 @@ export async function ask<T>(url: string, args: QueryArgs): Promise<{ status: nu
     }
 }
 
+/**
+ * Shows that the page couldn't be loaded
+ * @param again What loads it when the visitor tries again
+ */
+export function fail(again: () => void): void
+{
+    failures.push(again);
+    failed.value = true;
+}
+
+/** Loads again what couldn't be loaded */
+export function retry(): void
+{
+    failed.value = false;
+    failures.splice(0).forEach((again) => { again(); });
+}
+
 /** Cancels the open page's requests; their callbacks aren't called */
-export function cancel_requests(): void { pending.forEach((req) => { req.abort(); }); }
+export function cancel_requests(): void
+{
+    pending.forEach((req) => {
+        req.onreadystatechange = null;//An aborted request isn't a failed one
+        req.abort();
+    });
+    pending.clear();
+    failures.length = 0;
+    failed.value = false;
+}
 
 /** Waits until the open page has its answers and shows them */
 export async function settled(): Promise<void>

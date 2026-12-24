@@ -140,6 +140,10 @@
 .page-link:disabled { cursor: default }
 .disabled .page-link { opacity: .5 }
 
+.table-empty, .load-failed { padding: 36px 0; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 14px; text-align: center }
+.table .load-failed { padding: 28px 0; border: 0 }
+.load-failed button { color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+
 /* Graphs */
 .graph { --offensive: #efce87; --defensive: #91baf4; margin: 0; min-width: 0; font-variant-numeric: tabular-nums }
 .graphs { display: grid; gap: 32px; min-width: 0 }
