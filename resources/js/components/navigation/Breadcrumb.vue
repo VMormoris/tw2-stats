@@ -14,7 +14,7 @@ const crumbs = ref<Crumb[]>([{ 'name': 'Home', 'url': '/' }]);
 const lastcrumb = ref<Crumb>({'name': '', 'url': '#' });
 
 onMounted(() => {
-    const toFormalize = ['tribes', 'tribe', 'players', 'player', 'villages', 'village'];
+    const toFormalize = ['tribes', 'tribe', 'players', 'player', 'villages', 'village', 'privacy'];
     const path = route.path.substring(1);
 
     if(route.params.world !== undefined)

@@ -12,15 +12,15 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
         <h2>Introduction</h2>
         <p>
             We at tw2-stats, accessible from tw2-stats.com, don't want your personal
-            data. You should also know that <strong>will never sell any information
+            data. You should also know that <strong>we will never sell any information
             to third parties.</strong> This privacy policy document contains essential
             information about the collection of your data and use of cookies by tw2-stats.
         </p>
         <h2>Log Files</h2>
         <p>
             tw2-stats follows a standard procedure of using log files. These files
-            log visitor when they visit our website. The information we collect
-            using this log files are:
+            log visitors when they visit our website. The information we collect
+            using these log files are:
         </p>
         <ul>
             <li>IP Address</li>
@@ -28,10 +28,10 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
             <li>Date and time stamp</li>
         </ul>
         <h3>Why we use logs?</h3>
-        <p>We use logs in order to be able to indetify malicious users.</p>
+        <p>We use logs in order to be able to identify malicious users.</p>
         <h2>Cookies</h2>
         <p>
-            A "cookie" is a small text file that is send from the server of tw2-stats
+            A "cookie" is a small text file that is sent from the server of tw2-stats
             and is stored on your computer or mobile phone when visiting our website.
         </p>
         <ul>
@@ -49,7 +49,7 @@ import Breadcrumb from '../components/navigation/Breadcrumb.vue';
         <h3>How to control and adjust your cookie settings:</h3>
         <p>
             You can always adjust your browser settings. However, keep in mind that we can't
-            guarantee an optimal service of the website. Bellow you can find instructions on how
+            guarantee an optimal service of the website. Below you can find instructions on how
             to adjust your settings on a few frequently used browsers:
         </p>
         <ul>

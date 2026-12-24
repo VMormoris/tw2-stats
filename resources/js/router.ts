@@ -44,7 +44,7 @@ export const router = createRouter({
     routes: [
         { path: '/', component: Home, meta: { page: 'Home' } },
         { path: '/worlds', component: () => import('./pages/Worlds.vue'), meta: { page: 'World Statistics' } },
-        { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { page: 'privacy' } },
+        { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { page: 'Privacy Policy' } },
         { path: '/:world', name: 'world', component: () => import('./pages/World.vue') },
         { path: '/:world/tribes', component: Leaderboards, props: { endpoint: 'tribes' }, meta: { page: 'Tribes' } },
         { path: '/:world/players', component: Leaderboards, props: { endpoint: 'players' }, meta: { page: 'Players' } },
