@@ -54,7 +54,7 @@ function Update(obj: TableState)
     {
 
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'points': changed(row['points'], nextrow?.['points']),
             'members': changed(row['members'], nextrow?.['members']),
             'villages': changed(row['villages'], nextrow?.['villages']),
@@ -72,7 +72,7 @@ function Update(obj: TableState)
         const tribestr = row['tid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
 
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'tribe': tribestr,
             'points': changed(row['points'], nextrow?.['points']),
             'villages': changed(row['villages'], nextrow?.['villages']),
@@ -90,7 +90,7 @@ function Update(obj: TableState)
         const owner = row['pid'] === 0 ? row['owner'] : link(`/${world}/player?id=${row['pid']}`, row['owner']);
         
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'name': `${row['name']} (${row['x']}|${row['y']})`,
             'owmer': owner,
             'points': changed(row['points'], nextrow?.['points']),

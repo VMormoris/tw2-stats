@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
+import { format } from '@/lib/format';
 
 const props = defineProps<{
     page: number;
@@ -58,7 +59,7 @@ function UpdateComponent()
             <li v-for="page, index in pages" :key="index"
                 :class="page.active ? 'page-item active' : (page.flag ? 'page-item' : 'page-item disabled')">
                 <button type="button" class="page-link" :disabled="!page.flag" @click="page.txt !== '...' && $emit('pageChange', page.txt)">
-                    {{ page.txt }}
+                    {{ page.txt === '...' ? page.txt : format(page.txt) }}
                 </button>
             </li>
             <li :class="rightArrow ? 'page-item' : 'page-item disabled'">

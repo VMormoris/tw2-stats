@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import TimeGraph from './TimeGraph.vue';
+import { format } from '@/lib/format';
 import { flats, line, palette, steps, type Point } from '../../charts';
 
 const props = defineProps<{ top: { name: string; ranks: Point[] }[] }>();
@@ -35,7 +36,7 @@ function names(rank: number, at: number)
     const list = holders(rank, at);
     if(rank < below.value)
         return [{ 'name': list[0]?.name ?? 'Other', 'rank': '' }];//Someone who isn't in the top anymore
-    return list.map((one) => ({ 'name': one.name, 'rank': ` ${one.rank}` }));
+    return list.map((one) => ({ 'name': one.name, 'rank': ` ${format(one.rank)}` }));
 }
 
 /** The one that stands out: selected or pointed at, when there is one */
@@ -56,7 +57,7 @@ function active(at: number | undefined, row: number)
     <template #legend="{ at }">
         <div class="graph-keys">
             <button v-for="one in series" :key="one.name" :aria-pressed="focus === one.name" @click="focus = focus === one.name ? undefined : one.name">
-                <i :style="{ 'background': one.color }"></i><span>{{ one.name }}</span> <b>{{ one.rankAt.get(times[at ?? times.length - 1]!) ?? '-' }}</b>
+                <i :style="{ 'background': one.color }"></i><span>{{ one.name }}</span> <b>{{ format(one.rankAt.get(times[at ?? times.length - 1]!) ?? null) || '-' }}</b>
             </button>
         </div>
     </template>

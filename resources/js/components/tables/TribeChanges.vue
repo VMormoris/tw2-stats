@@ -35,7 +35,7 @@ function Update(obj: TableState)
             const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
 
             obj['rows'].push({
-                'num': offset + index,
+                'num': format(offset + index),
                 'old tribe': oldtribe,
                 'new tribe': newtribe,
                 'points': format(row['points']),

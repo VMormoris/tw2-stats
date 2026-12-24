@@ -85,7 +85,7 @@ function Update(obj: TableState)
 
     function UpdateTribes(row: TribeRow, old?: TribeYesterday)
     {
-        const memberstr = row['members'] === 0 ? '0' : link(`/${world}/tribe?id=${row['id']}&view=members`, row['members']);
+        const memberstr = row['members'] === 0 ? '0' : link(`/${world}/tribe?id=${row['id']}&view=members`, format(row['members']));
         
         obj['rows'].push({
             'num': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),

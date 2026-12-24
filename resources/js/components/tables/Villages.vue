@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
 import { link } from '@/lib/cells';
+import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
 import type { VillageRow, Paged } from '@/types/api';
@@ -31,10 +32,10 @@ function Update(obj: TableState)
         rows.forEach((row, index) => {
             const name = link(`/${world}/village?id=${row['id']}`, `${row['name']} (${row['x']}|${row['y']})`)
             obj['rows'].push({
-                '#': offset + index,
+                'num': format(offset + index),
                 'id': row['id'],
                 'name': name,
-                'points': row['points'],
+                'points': format(row['points']),
                 'province': row['provname']
             })
         });

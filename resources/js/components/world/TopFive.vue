@@ -67,7 +67,7 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         };
 
         if(obj['members'] !== undefined)
-            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, obj['members']);
+            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, format(obj['members']));
         row['villages'] = villages;
         row['domination'] = props.wcond === 'Domination' ? format(obj['villages']/count*100) + '%' : format(obj['vp']);
         rows.value[endpoint].push(row);

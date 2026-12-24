@@ -37,7 +37,7 @@ function Update(obj: TableState)
             const playername = row['pid'] == 0 ? row['player'] : link(`/${world}/player?id=${row['pid']}`, row['player']);
             const action = row['nexttid'] == props.id ? joined : left;
             obj['rows'].push({
-                'num': offset + index,
+                'num': format(offset + index),
                 'player': playername,
                 'action': action,
                 'points': format(row['points']),
