@@ -2,9 +2,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { format } from '@/lib/format';
 
-const props = defineProps<{ title: string; entries: { name: string; value: number; color: string; url?: string; note?: string }[] }>();
+const props = defineProps<{ title: string; entries: { name: string; value: number; color: string; url?: string; note?: string }[]; loading?: boolean }>();
 
 const selected = ref<number>();
 
@@ -47,9 +48,17 @@ const faded = (index: number) => selected.value !== undefined && selected.value 
 </script>
 
 <template>
-<figure class="graph donut">
+<figure class="graph donut" :class="{ loading }" :aria-busy="loading">
     <h3>{{ title }}</h3>
-    <div>
+    <div v-if="loading">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/></svg></div>
+        <table>
+            <tbody>
+                <tr v-for="row in 7" :key="row"><td><button type="button" class="skeleton" disabled></button><skeleton-text text="Player name"></skeleton-text></td><td><skeleton-text text="10"></skeleton-text></td><td><skeleton-text text="10%"></skeleton-text></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div v-else>
         <div class="ring">
             <svg viewBox="0 0 120 120" aria-hidden="true">
                 <path v-for="(section, index) in sections" :key="index" :class="{ 'faded': faded(index) }" :stroke="section.color" :d="section.path" @click="select(index)"/>
