@@ -1,6 +1,6 @@
 import { format } from '@/lib/format';
 
-/** A value at a unix like timestamp in miliseconds */
+/** A value at a unix like timestamp in miliseconds, which time() makes */
 export interface Point { x: number; y: number; }
 
 /** A value and the time it held: until the next record, or for an hour when the next one is missing */
@@ -80,11 +80,18 @@ export function signed(num: number): string { return (num > 0 ? '+' : '') + form
 /** The class of the text that shows a change */
 export function trend(num: number): string { return num > 0 ? 'text-success' : (num < 0 ? 'text-danger' : ''); }
 
+/**
+ * Turns a timestamp of the API into miliseconds. The API's have no time zone, so they're read and shown as UTC:
+ * in the visitor's zone an hour would be missing, or be there twice, when the clocks change
+ */
+export function time(timestamp: string): number { return Date.parse(`${timestamp.replace(' ', 'T')}Z`); }
+
 const locale = 'en-GB';
-export function dayLabel(timestamp: number): string { return new Date(timestamp).toLocaleDateString(locale, { 'day': 'numeric', 'month': 'short' }); }
+const timeZone = 'UTC';
+export function dayLabel(timestamp: number): string { return new Date(timestamp).toLocaleDateString(locale, { timeZone, 'day': 'numeric', 'month': 'short' }); }
 /** The days from one timestamp to another, e.g. 15–18 Nov 2025, or one day when they are the same */
 export function daysLabel(from: number, to: number, year?: 'numeric'): string
 {
-    return new Intl.DateTimeFormat(locale, { 'day': 'numeric', 'month': 'short', year }).formatRange(from, to);
+    return new Intl.DateTimeFormat(locale, { timeZone, 'day': 'numeric', 'month': 'short', year }).formatRange(from, to);
 }
-export function hourLabel(timestamp: number): string { return new Date(timestamp).toLocaleString(locale, { 'dateStyle': 'medium', 'timeStyle': 'short' }); }
+export function hourLabel(timestamp: number): string { return new Date(timestamp).toLocaleString(locale, { timeZone, 'dateStyle': 'medium', 'timeStyle': 'short' }); }

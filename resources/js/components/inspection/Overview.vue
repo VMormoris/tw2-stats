@@ -7,7 +7,7 @@ import BashGraph from '../graphs/BashGraph.vue';
 import PointsGraph from '../graphs/PointsGraph.vue';
 import RankGraph from '../graphs/RankGraph.vue';
 import VillagesGraph from '../graphs/VillagesGraph.vue';
-import type { Point } from '../../charts';
+import { time, type Point } from '../../charts';
 import { failed, GET } from '@/lib/api';
 import { link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
@@ -69,7 +69,7 @@ onMounted(() => {
     /** Takes a value of each record */
     function series<T extends { timestamp: string }>(records: T[], value: (record: T) => number): Point[]
     {
-        return records.map((record) => ({ 'x': new Date(record['timestamp']).getTime(), 'y': value(record) }));
+        return records.map((record) => ({ 'x': time(record['timestamp']), 'y': value(record) }));
     }
 
     function UpdateGraphs({ general, villages }: GraphsData)

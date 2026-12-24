@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watchEffect } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
 import TopRanks from '../graphs/TopRanks.vue';
-import type { Point } from '../../charts';
+import { time, type Point } from '../../charts';
 import { failed, GET } from '@/lib/api';
 import { link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
@@ -79,7 +79,7 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
     });
 
     history.forEach((obj) => {
-        const timestamp = new Date(obj['timestamp']).getTime();
+        const timestamp = time(obj['timestamp']);
         ranks[obj['id']]?.push({ 'x': timestamp, 'y': obj['rankno']});
     });
 

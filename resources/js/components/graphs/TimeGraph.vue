@@ -37,11 +37,11 @@ const x = (time: number) => props.gutter + (time - start.value) / (end.value - s
 const days = computed(() => {
     const list = [];
     const midnight = new Date(start.value);
-    midnight.setHours(0, 0, 0, 0);
+    midnight.setUTCHours(0, 0, 0, 0);
     while(midnight.getTime() < end.value)
     {
         const from = midnight.getTime();
-        midnight.setDate(midnight.getDate() + 1);
+        midnight.setUTCDate(midnight.getUTCDate() + 1);
         const to = midnight.getTime();
         const first = props.times.findIndex((time) => time >= from), next = props.times.findIndex((time) => time >= to);
         const left = x(Math.max(from, start.value)), right = x(Math.min(to, end.value));
