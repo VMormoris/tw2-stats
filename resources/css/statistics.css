@@ -100,21 +100,16 @@
 .fa-spinner { display: block; margin: 48px auto; font-size: 32px; color: var(--accent) }
 .sr-only, .btn-check { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0 }
 
-/* What stands where something is loading, as high as what loads. A shade of the page's color sweeps over it */
+/* What stands where something is loading, as high as what loads. A gleam goes over each one, and all of them start and finish together whatever their size */
 /* !important: over the colors of the texts it stands for */
-.skeleton { color: transparent !important; background: color-mix(in srgb, var(--soft) 17%, transparent); border-radius: 4px; user-select: none; box-decoration-break: clone }
-.loading { position: relative }
-.loading::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(100deg, transparent 36%, color-mix(in srgb, var(--base) 65%, transparent) 50%, transparent 64%) 0 0 / 300% 100%;
-    animation: sweep 1.6s linear infinite;
+.skeleton { --bar: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--soft) 20%, transparent) 50%, transparent 70%) 0 0 / 300% 100% color-mix(in srgb, var(--soft) 13%, transparent); color: transparent !important; background: var(--bar); border-radius: 4px; user-select: none; box-decoration-break: clone }
+.loading .ring svg { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
+.skeleton, .loading .ring svg { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
+/* Rests before it starts again */
+@keyframes gleam {
+    from { background-position: 100% 0; mask-position: 100% 0 }
+    70%, to { background-position: 0 0; mask-position: 0 0 }
 }
-/* The texts that don't load stay as they are */
-.loading :is(h2, h3, th:not(:has(.skeleton))) { position: relative; z-index: 1 }
-@keyframes sweep { from { background-position: 100% 0 } to { background-position: 0 0 } }
 
 /* Pagination and table filters */
 .table-controls, .table-notes { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between }
@@ -242,7 +237,7 @@
 .donut tr.faded { opacity: .5 }
 @media (prefers-reduced-motion: reduce) {
     .drawn { animation: none }
-    .loading::after { display: none }
+    .skeleton, .loading .ring svg { animation: none }
     .graph * { transition: none }
 }
 @container (max-width: 980px) {
