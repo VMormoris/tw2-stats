@@ -279,6 +279,16 @@ class ConquerRepositoryTest extends RepositoryTestCase
         $this->assertSame([51], $this->repository->tribeVsPlayerGains(self::WORLD, 50)->pluck('id')->all());
     }
 
+    public function test_the_barbarians_own_losses_are_in_the_stats(): void
+    {
+        $this->rivals(true, 1);
+        Conquer::factory()->count(9)->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 51, 'nexttid' => 51]);
+
+        foreach (['playerVsTribeLosses', 'playerVsPlayerLosses', 'tribeVsTribeLosses', 'tribeVsPlayerLosses'] as $stats) {
+            $this->assertSame([[51, 9]], $this->repository->$stats(self::WORLD, 0)->map(fn ($row) => [$row->id, $row->losses])->all(), $stats);
+        }
+    }
+
     public function test_stats_without_conquers_are_empty(): void
     {
         foreach (self::stats() as $name => [$stats]) {

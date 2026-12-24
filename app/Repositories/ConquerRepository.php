@@ -535,7 +535,7 @@ class ConquerRepository
     }
 
     /**
-     * Ranks the counterparts of a player or tribe by number of conquers, without the
+     * Ranks the counterparts of a player or tribe by number of conquers. The gains leave out the
      * villages of the barbarians (player 0), which countBarbariansGainedBy...() count.
      * Actual queries we want to execute, with :world and :id the bound values,
      * for example with $name = 'pvt_gains', $subject = 'nextpid' and $counterpart = 'prevtid'
@@ -592,7 +592,7 @@ class ConquerRepository
             "$counterpart AS $key",
             DB::raw("COUNT(*) AS $value")
         )->where($subject, '=', $id)
-            ->where('prevpid', '<>', 0)
+            ->when($value === 'gains', fn ($query) => $query->where('prevpid', '<>', 0))
             ->groupBy($counterpart)
             ->orderBy($value, 'DESC');
 
