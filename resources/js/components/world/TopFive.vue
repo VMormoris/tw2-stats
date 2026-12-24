@@ -4,7 +4,7 @@ import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
 import TopRanks from '../graphs/TopRanks.vue';
 import type { Point } from '../../charts';
-import { GET } from '@/lib/api';
+import { failed, GET } from '@/lib/api';
 import { link } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
@@ -19,10 +19,11 @@ const props = defineProps<{ wcond?: WinCondition }>();
 const world = use_world();
 const showall = { 'tribe': `/${world}/tribes`, 'player': `/${world}/players` };
 const rows = ref<Record<Ranked, Row[]>>({ 'tribe': [], 'player': []});
-const headers = ref({
-    'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', 'Domination/VP'],
-    'player': ['#', 'Name', 'Points', 'Villages', 'Domination/VP']
-});
+const score = props.wcond === 'Domination' ? 'Domination' : 'Victory Points';
+const headers = {
+    'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', score],
+    'player': ['#', 'Name', 'Points', 'Villages', score]
+};
 
 const loading = ref<Record<Ranked, boolean>>({ 'tribe': true, 'player': true });
 const top = ref<Record<Ranked, { name: string; ranks: Point[] }[]>>({ 'tribe': [], 'player': [] });
@@ -35,17 +36,6 @@ onMounted(() => {
 
 function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
 {
-    if(props.wcond === 'Domination')
-    {
-        headers.value['tribe'][5] = 'Domination';
-        headers.value['player'][4] = 'Domination';
-    }
-    else
-    {
-        headers.value['tribe'][5] = 'Victory Points';
-        headers.value['player'][4] = 'Victory Points';
-    }
-
     loading.value[endpoint] = false;
 
     //Setup local variables
@@ -88,6 +78,6 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
     <section v-for="type in ranked" :key="type">
         <h2>Top 5 {{ type }}s <page-link :to="showall[type]">Show all</page-link></h2>
         <table-component :headers="headers[type]" :rows="rows[type]" :loading="loading[type]" :items="5" :empty="`No ${type}s yet`"></table-component>
-        <top-ranks v-if="top[type].length" :data-graph="`top-${type}s`" :top="top[type]"></top-ranks>
+        <top-ranks v-if="loading[type] ? !failed : top[type].length" :data-graph="`top-${type}s`" :top="top[type]" :loading="loading[type]"></top-ranks>
     </section>
 </template>
