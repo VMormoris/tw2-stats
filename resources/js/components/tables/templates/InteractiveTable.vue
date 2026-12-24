@@ -130,12 +130,12 @@ onUnmounted(() => { clearTimeout(clockHandle); });
     <div class="search-control" v-if="props.hasSearchbar">
         <div class="table-search">
             <button type="submit" aria-label="Search" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
-            <input type="search" v-model="search" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @keyup="onFilterChange">
+            <input type="search" v-model="search" maxlength="49" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @keyup="onFilterChange">
         </div>
     </div>
 </div>
 
-<table-component :headers="headers" :rows="data.rows" :loading="data.loading"></table-component>
+<table-component :headers="headers" :rows="data.rows" :loading="data.loading" :empty="data.filter ? 'No results' : undefined"></table-component>
 <div v-if="!data.loading" class="table-notes">
     <div v-if="props.hasDetails">
         <span class="text-warning"><span></span></span> Same as yesterday's max <br>
@@ -143,6 +143,6 @@ onUnmounted(() => { clearTimeout(clockHandle); });
         <span class="text-danger">&darr;</span> Less than yesterday's max <br>
     </div>
     <div v-else-if="props.isHistory">* The number inside the parenthesis represents the difference between two records</div>
-    <pagination :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
+    <pagination v-if="data.total" :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
 </div>
 </template>

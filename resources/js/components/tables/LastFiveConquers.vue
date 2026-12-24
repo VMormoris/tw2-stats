@@ -41,6 +41,6 @@ onMounted(() => {
 <template>
     <section class="conquest-summary">
         <h2>Latest conquers <page-link :to="showall">Show all</page-link></h2>
-        <table-component :headers="headers" :rows="rows" :loading="loading"></table-component>
+        <table-component :headers="headers" :rows="rows" :loading="loading" empty="No conquers yet"></table-component>
     </section>
 </template>
