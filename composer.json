@@ -11,6 +11,7 @@
         "php": "^8.4",
         "guzzlehttp/guzzle": "^7.2",
         "laravel/framework": "^13.0",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "staudenmeir/laravel-cte": "^1.13"
     },

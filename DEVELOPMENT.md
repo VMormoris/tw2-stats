@@ -37,6 +37,7 @@ The development environment runs on [Laravel Sail](https://laravel.com/docs/sail
    ```sh
    sail composer install
    sail artisan key:generate
+   sail artisan migrate --database=world-admin
    sail restart app
 
    sail npm ci
@@ -68,7 +69,7 @@ sail npm run build # Builds the front-end assets
 sail npm run type-check # Checks the TypeScript types, also part of the build
 sail npm run dev # Starts the vite development server, with hot reload
 sail test # Runs the tests
-sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh # Creates the tests' database again, e.g. after a schema change
+sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh # Creates the tests' database again, e.g. after going back to a branch without its migrations
 sail exec -u postgres db psql -d tw2-stats # Opens psql as the postgres superuser
 sail --profile dumper up -d # Starts the dumper too (needs docker/dumper/accounts.json)
 docker run --rm -v ./dumper-app:/dumper:ro -w /dumper -e PYTHONDONTWRITEBYTECODE=1 python:3.13-slim sh -c 'pip install -qr requirements.txt && python -m unittest discover -s tests' # Runs the dumper's tests
@@ -87,13 +88,33 @@ sail artisan world:create en130
 
 Replace `en130` with the world's in-game ID. The command asks for the world's details, inserts its record, and creates its database partitions.
 
-When prompted for the `tw2-stats` database role's password, enter the `DB_ADMIN_PASSWORD` from `docker/.env`. The app normally connects as the read-only `api` role; this command uses the separate `world-admin` connection. Creating a world doesn't download its game data; the dumper handles that.
+The app normally connects as the read-only `api` role; this command uses the separate `world-admin` connection, whose password is the `DB_ADMIN_PASSWORD` in `docker/.env`. Creating a world doesn't download its game data; the dumper handles that.
 
 > [!TIP]
 > To see all available options, including those for supplying world details without prompts:
 > ```sh
 > sail artisan help world:create
 > ```
+
+### Changing the database
+
+```sh
+sail artisan migrate --database=world-admin # Runs the migrations that the database misses, e.g. after pulling
+sail artisan make:migration add_example_to_worlds_table # Creates a migration
+```
+
+Changes to the database are Laravel migrations in `database/migrations`. They run after `database/initdb.d/schema.sql`, which creates the first version of an empty database, so leave that file as it is. The website connects as the `api` role: a migration that creates a table must also grant it what it needs, usually `GRANT SELECT`. The tests migrate their own database.
+
+### Signing in to the admin pages
+
+```sh
+sail artisan user:create you@example.com
+```
+
+There is no sign-up, and nothing on the site links to `/login` or `/admin`: open them by typing the URL. `AUTH_METHOD` in `.env` picks the only way to sign in.
+
+- `password`: the command prints a link, which works for a day, where the user sets a password. Run it again for a new link.
+- `google`: the user signs in with the Google account that has the email. Create an OAuth client in the Google Cloud console with `http://localhost:8000/auth/google/callback` as its redirect URI, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and open the site at `localhost`, not `127.0.0.1`.
 
 ### Inspecting and maintaining the app
 

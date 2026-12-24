@@ -12,6 +12,10 @@
 # Maintenance commands run in a container of the app image that is removed
 # afterwards, e.g.:
 #   docker compose run --rm cli php artisan world:create en130
+#   docker compose run --rm cli php artisan user:create admin@example.com
+#
+# After the first start, and after every update, add what the database misses:
+#   docker compose run --rm cli php artisan migrate --database=world-admin
 name: tw2-stats
 
 # The settings of Laravel, shared by the app and cli services
@@ -20,6 +24,9 @@ x-laravel-env: &laravel-env
   APP_NAME: tw2-stats
   APP_URL: ${APP_URL:?set APP_URL in .env.production}
   APP_KEY: ${APP_KEY:?set APP_KEY in .env.production}
+  AUTH_METHOD: ${AUTH_METHOD:-google}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   LOG_CHANNEL: stderr
   DB_HOST: tw2-stats-db
   DB_PORT: 5432
@@ -108,8 +115,8 @@ services:
         condition: service_healthy
 
   # Only started by docker compose run. The default connection is the
-  # read-only api role; world:create connects as the tw2-stats role, with the
-  # password the dumper gets.
+  # read-only api role; the migrations, world:create and user:create connect as
+  # the tw2-stats role, with the password the dumper gets.
   cli:
     image: tw2-stats-php
     pull_policy: never

@@ -1,0 +1,342 @@
+.page {
+    --gain: #91d6ad;
+    --loss: #ff998b;
+    --tint: color-mix(in srgb, var(--accent) 10%, transparent);
+    flex: 1;
+    padding: 0 var(--gap) 48px;
+    container-type: inline-size;
+}
+.page :is(ul, ol) { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 }
+.page h1 {
+    font-size: 36px;
+    letter-spacing: -.035em;
+    margin: 20px 0 24px;
+    overflow-wrap: anywhere;
+}
+.page h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font: 600 26px/1.2 var(--display);
+    letter-spacing: -.025em;
+    margin: 0 0 14px;
+}
+.page h2 a {
+    font: 600 14px 'Figtree Variable', sans-serif;
+    letter-spacing: normal;
+    white-space: nowrap;
+}
+.page :is(h2, table) a[href] { color: var(--accent) }
+.page :is(h2, table, .breadcrumb) a[href]:hover { text-decoration: underline; text-underline-offset: 3px }
+.world-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--soft);
+}
+.world-links a { padding: 20px 0 14px; border-bottom: 2px solid transparent }
+.world-links [aria-current] { border-color: var(--accent); color: var(--accent) }
+.page .breadcrumb { margin: 16px 0; color: var(--soft); font-size: 13px; gap: 5px 8px; overflow-wrap: anywhere }
+.breadcrumb-item + li::before { content: '›'; padding-right: 8px; color: var(--soft) }
+.breadcrumb .active { color: var(--ink) }
+.page .nav-tabs { gap: 3px; font-size: 13px; margin-inline: -6px }
+.nav-link, .dropdown-item { display: block; font-weight: 550; color: var(--soft); border-radius: 6px }
+.nav-link { padding: 9px 6px }
+.dropdown-item { width: 100%; padding: 10px 12px }
+.dropdown-item[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent) }
+.nav-link:is(.active, .show), .dropdown-item:hover { color: var(--accent); background: var(--tint) }
+.dropdown { position: relative }
+.dropdown-toggle::after { content: ''; display: inline-block; border: 4px solid transparent; border-top-color: currentColor; margin: 0 0 -3px 8px }
+.dropdown-menu {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    margin-block: 2px;
+    padding: 4px;
+    min-width: 144px;
+    background: var(--rail);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 10px 32px #0007;
+}
+.dropdown-menu.show { display: block }
+
+/* Keep each table independently scrollable, including the paired world tables. */
+.world-summary, .rankings, .overview, .conquest-stats { display: grid; gap: 32px 4cqw; align-items: start }
+.world-summary, .rankings, .overview, .conquest-stats { grid-template-columns: minmax(0, 1fr) }
+.rankings { margin-top: 40px }
+.overview [data-graph=villages] { order: 1 }
+.conquest-stats { gap: 0 5cqw }
+.conquest-stats > section + section { margin-top: 48px }
+.conquest-stats h2 { justify-content: flex-start; gap: 10px }
+.conquest-stats h2 span { font: 600 20px 'Figtree Variable', sans-serif; letter-spacing: normal; color: var(--accent) }
+.sources { height: 12px; display: flex; gap: 2px }
+.sources i { background: var(--ink) }
+.sources + p i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--ink) }
+.sources i:first-child, .sources + p span:first-child i { background: #8d8fb8 }
+.sources + p { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 8px; color: var(--soft); font-size: 14px }
+.sources + p b { color: var(--ink); font-weight: 600 }
+.table-scroll { overflow-x: auto; scrollbar-color: #68717d transparent; scrollbar-width: thin }
+.page table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums }
+.page :is(td, th) { padding: 12px 7px; text-align: right; border-bottom: 1px solid var(--line) }
+.page th { font-weight: 600; color: var(--soft) }
+.page thead { font-size: 14px }
+.page tbody tr:hover { background: var(--rail) }
+.table :is(th,td) { white-space: nowrap }
+.table :is(th,td):is(:first-child,:nth-child(2)), .conquest-summary :is(td,th), .info-table th { text-align: left }
+.table tbody :is(th,td):nth-child(2) a { font-weight: 600 }
+.info-table td { overflow-wrap: anywhere }
+.info-table th { font-weight: 500 }
+.world-summary :is(td,th), .rankings :is(td,th) { font-size: 14px; overflow-wrap: anywhere }
+.world-summary .info-table :is(td,th) { padding-block: 15px }
+.rankings .table th { overflow-wrap: normal }
+.text-success { color: var(--gain) }
+.text-danger { color: var(--loss) }
+.text-warning { color: var(--accent) }
+.table :is(.text-success,.text-danger,.text-warning) { font-size: .92em; margin-left: 2px }
+.text-warning span { display: inline-block; width: 9px; height: 3px; background: currentColor; vertical-align: middle }
+.table-notes div > span { display: inline-block; width: 15px }
+/* The arrows that compare with yesterday, and their explanation */
+.no-u, .table-notes div > span { font-weight: 900 }
+.fa-spinner { display: block; margin: 48px auto; font-size: 32px; color: var(--accent) }
+.sr-only, .btn-check { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0 }
+
+/* What stands where something is loading, as high as what loads. A gleam goes over each one, and all of them start and finish together whatever their size */
+/* !important: over the colors of the texts it stands for */
+.skeleton { --bar: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--soft) 20%, transparent) 50%, transparent 70%) 0 0 / 300% 100% color-mix(in srgb, var(--soft) 13%, transparent); color: transparent !important; background: var(--bar); border-radius: 4px; user-select: none; box-decoration-break: clone }
+.loading .mock { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
+.skeleton, .loading .mock { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
+/* Rests before it starts again */
+@keyframes gleam {
+    from { background-position: 100% 0; mask-position: 100% 0 }
+    70%, to { background-position: 0 0; mask-position: 0 0 }
+}
+
+/* Pagination and table filters */
+.table-controls, .table-notes { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between }
+.table-controls { gap: 10px; margin: 0 0 16px }
+.table-controls .select-list { display: none }
+.table-controls .choices, .pagination { display: flex; gap: 4px; flex-wrap: wrap }
+.table-controls .search-control { flex: 1 1 260px; min-width: 0 }
+.table-controls .table-search { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; gap: 4px }
+/* Lists replace the buttons */
+.conquest-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.conquest-controls .choices { display: none }
+.conquest-controls .select-list { display: block }
+.select-list .dropdown-menu { min-width: 100%; font-size: 14px; white-space: nowrap }
+.select-list .dropdown-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 44px;
+    padding-inline: 8px;
+    border: 1px solid var(--line);
+    background: var(--rail);
+    color: var(--ink);
+    border-radius: 7px;
+    font-size: 14px;
+}
+.select-list .dropdown-toggle:is(:hover, .show) { border-color: var(--accent) }
+.select-list .dropdown-toggle::after { margin-bottom: -4px }
+.conquest-controls .search-control { grid-column: 1 / -1 }
+.table-search button, .searchbar {
+    padding: 11px 14px;
+    background: var(--rail);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+}
+.searchbar { min-width: 0; flex: 1; padding-inline: 8px; font-size: 14px }
+.searchbar::placeholder { color: var(--soft) }
+.table-search button { color: var(--accent); width: 44px }
+.table-search button:hover, .searchbar:focus { border-color: var(--accent) }
+.btn, .page-link {
+    display: grid;
+    place-items: center;
+    min-width: 33px;
+    min-height: 40px;
+    padding: 0 6px;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 5px;
+    color: var(--soft);
+    cursor: pointer;
+}
+.btn-check:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px }
+.btn:hover, .page-link:enabled:hover { background: var(--tint); color: var(--accent) }
+.btn-check:checked + label, .page-item.active button { background: var(--accent); color: var(--base) }
+.btn-check:checked + .show-gains { background: var(--gain) }
+.btn-check:checked + .show-losses { background: var(--loss) }
+.table-notes { margin-top: 22px; color: var(--soft); font-size: 14px; line-height: 1.65 }
+.page-link:disabled { cursor: default }
+.disabled .page-link { opacity: .5 }
+
+.table-empty, .load-failed { padding: 36px 0; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 14px; text-align: center }
+.load-failed button { color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+
+/* Graphs */
+.graph { --offensive: #efce87; --defensive: #91baf4; margin: 0; min-width: 0; font-variant-numeric: tabular-nums }
+.graphs { display: grid; gap: 32px; min-width: 0 }
+.overview + .overview { margin-top: 48px }
+.page .graph-heading { margin: 0; gap: 12px }
+.page h3.graph-heading { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; font-size: 16px; font-weight: 600 }
+.graph-heading span { font: 600 16px 'Figtree Variable', sans-serif; letter-spacing: normal; white-space: nowrap }
+.graph :is(.graph-time, figcaption) { margin: 2px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.5 }
+.graph-empty { padding: 36px 0; border-block: 1px solid var(--line); margin-top: 14px; color: var(--soft); font-size: 14px; text-align: center }
+.graph-plot { touch-action: pan-y; cursor: crosshair }
+.loading .graph-plot { position: relative; cursor: auto; color: var(--soft); font-size: 12px; line-height: 18px }
+.loading .graph-plot > span { position: absolute }
+.graph-plot > .skeleton { height: 10px; border-radius: 3px }
+.graph svg { display: block; width: auto; height: auto; stroke: none }
+.graph text { fill: var(--soft); font-size: 12px }
+.graph text.change { fill: currentColor; font-weight: 600 }
+.graph .grid { stroke: var(--line); stroke-width: 1 }
+.graph .cursor { stroke: var(--ink); stroke-width: 1 }
+.graph .line { transition: opacity .15s; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt }
+.graph .line.total { stroke: var(--ink) }
+.graph .bar { stroke-linecap: butt; transition: opacity .15s }
+.graph .bar.track { stroke: var(--line) }
+.graph .dot { fill: var(--ink); stroke: var(--base); stroke-width: 2; paint-order: stroke }
+.graph .line.offensive { stroke: var(--offensive) }
+.graph .line.defensive { stroke: var(--defensive) }
+.graph-reading { margin-bottom: 14px; color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1 }
+.graph-switch { display: flex; gap: 4px; font-size: 14px }
+.graph-switch button { padding: 5px 10px; border-radius: 6px; color: var(--soft) }
+.graph-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent) }
+.graph-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; font-size: 14px }
+/* As high as the names of most worlds, and one lane more than the top 5, so that the graphs have one height */
+.rankings .graph-keys { min-height: 83px; align-content: start }
+.rankings .graph-plot { min-height: 218px }
+.graph-keys > span { display: flex; align-items: center; gap: 7px; padding: 4px 0 }
+.graph-keys button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 0; color: var(--soft) }
+.graph-keys button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
+.graph-keys i { flex: none; width: 14px; height: 3px }
+.graph-keys b { color: var(--ink); font-weight: 600 }
+.graph-names { display: flex; gap: 12px; font-size: 13px; line-height: 20px; color: var(--soft) }
+.graph-names > * { display: flex; gap: 4px; background: var(--base); min-width: 0 }
+.graph-names i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.graph-names :nth-child(1 of strong) { margin-left: auto }
+.graph-names strong { color: var(--ink); font-weight: 600 }
+.drawn { animation: draw .7s ease-out backwards }
+@keyframes draw { from { clip-path: inset(0 100% 0 0) } }
+
+/* Stands for the lines of a graph while it loads. */
+.graph .mock { position: absolute; filter: blur(5px); fill: none; stroke: color-mix(in srgb, var(--accent) 60%, transparent); stroke-width: 4 }
+.graph .mock .grid { stroke: color-mix(in srgb, var(--soft) 40%, transparent); stroke-width: 4 }
+
+.bar-rows td:nth-child(2) { width: 100% }
+.bar-rows :is(th, td) { white-space: nowrap }
+.graph :is(th:first-child) { text-align: left }
+.track { position: relative; height: 12px }
+.track > * { position: absolute; inset-block: 0; background: currentColor }
+.track .skeleton { background: var(--bar) }
+.track i { width: 1px; inset-block: -4px; background: var(--soft) }
+.page .graph-legend { margin-bottom: 18px }
+.page .graph-legend :is(th, td) { padding: 4px 10px; border: 0; background: none }
+.page .graph-legend :is(th:first-child) { padding-left: 0 }
+.page .graph-legend td:last-child { padding-right: 0; font-weight: 600; min-width: calc(var(--longest) * 1ch + 10px) }
+.track .text-success { background: linear-gradient(to right, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
+.track .text-danger { background: linear-gradient(to left, color-mix(in oklab, currentColor 50%, var(--base)), currentColor) }
+.track .offensive { background: var(--offensive) }
+.track .defensive { background: var(--defensive) }
+.track .total { background: var(--ink); inset-block: 4px }
+.page .graph-legend tr:hover { background: none }
+
+.donut { margin-top: 36px }
+.donut h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600 }
+.donut > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start }
+.ring { position: relative; width: 160px; margin: 10px auto 0 }
+.ring svg { display: block; width: 100%; height: auto }
+.ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--soft); font-size: 13px; line-height: 1.3; pointer-events: none }
+.ring strong { color: var(--ink); font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1 }
+.ring path { stroke-width: 13; stroke-linecap: butt; cursor: pointer; transition: opacity .15s }
+.ring .skeleton { justify-self: center }
+.ring strong + .skeleton { margin-top: 4px; line-height: 13px }
+.ring circle { stroke-width: 13; stroke: color-mix(in srgb, var(--soft) 33%, transparent) }
+/* The gleam goes around the ring in the time that it goes over the rest, and fades at the top where it starts and ends */
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg }
+@property --shine { syntax: '<number>'; inherits: false; initial-value: .4 }
+.loading .ring svg {
+    mask: conic-gradient(from var(--turn), rgb(0 0 0 / var(--shine)), rgb(0 0 0 / .4) 70deg 290deg, rgb(0 0 0 / var(--shine)));
+    animation: around 2s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+@keyframes around {
+    from { --turn: 0deg; --shine: .4 }
+    18%, 52% { --shine: 1 }
+    70%, to { --turn: 360deg; --shine: .4 }
+}
+.donut tr { cursor: pointer; transition: opacity .15s }
+.page .donut td { padding: 10px 0 10px 12px; color: var(--soft); white-space: nowrap }
+.page .donut td:first-child { width: 100%; padding-left: 22px; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--ink) }
+.donut td:nth-child(2) { color: var(--ink); font-weight: 600 }
+.donut a { font-weight: 600 }
+.donut small { margin-left: 6px; color: var(--soft); font-size: 13px }
+.donut button { width: 12px; height: 12px; margin: 0 10px 0 -22px }
+.donut path.faded { opacity: .2 }
+.donut tr.faded { opacity: .5 }
+@media (prefers-reduced-motion: reduce) {
+    .drawn { animation: none }
+    .skeleton, .loading :is(.mock, .ring svg) { animation: none }
+    .graph * { transition: none }
+}
+@container (width > 520px) {
+    .page h1 { font-size: clamp(40px, 5.3cqw, 74px); margin: 26px 0 34px }
+    .page h2 { font-size: 30px }
+    .world-links { font-size: 16px; justify-content: normal; gap: clamp(16px, 3cqw, 42px) }
+    .world-links a { padding: 25px 0 19px }
+    .page .breadcrumb { margin: 22px 0; gap: 6px 12px; font-size: 14px }
+    .breadcrumb-item + li::before { padding-right: 12px }
+    .page .nav-tabs { font-size: 14px; margin-inline: -10px }
+    .nav-link { padding: 9px }
+    .page table { font-size: 15px }
+    .page :is(th, td) { padding: 15px 10px }
+    .world-summary :is(td, th), .rankings :is(td, th) { padding: 13px 7px }
+    .rankings .table :is(th, td) { white-space: normal }
+    .rankings .graph-keys { min-height: 54px }
+    .btn, .page-link { min-width: 40px; padding-inline: 10px; font-size: 15px }
+    .table-controls { gap: 16px }
+    .conquest-controls { display: flex }
+    .conquest-controls .choices { display: flex }
+    .conquest-controls .select-list { display: none }
+    .table-controls .table-search { gap: 8px }
+    .searchbar { padding-inline: 14px; font-size: 16px }
+    .table-notes nav { margin-left: auto }
+    .donut > div { grid-template-columns: auto minmax(0, 1fr); gap: 3cqw }
+    .ring { width: clamp(110px, 15cqw, 180px); margin-inline: 0 }
+}
+@container (width > 740px) {
+    .overview { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) }
+    .overview [data-graph=villages] { order: 0 }
+    .conquest-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    /* The parts of the gains start at the same heights as the losses' */
+    .conquest-stats > section { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start }
+    .conquest-stats > section + section { margin-top: 0 }
+    .table-controls .search-control { max-width: 420px }
+    .page .nav-tabs { font-size: 15px }
+    .nav-link { padding: 10px 12px }
+}
+@container (width > 980px) {
+    .world-summary { grid-template-columns: minmax(230px, 1fr) minmax(0, 3fr) }
+    .rankings { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .world-summary .table :is(td, th) { white-space: normal }
+}
+
+/* Pages of text */
+.prose { max-width: 72ch; margin-inline: auto; color: var(--soft); line-height: 1.65 }
+.prose h1 { color: var(--ink) }
+.prose h2 { display: block; margin: 40px 0 10px; color: var(--ink) }
+.prose :is(h3, strong) { color: var(--ink); font-size: inherit; font-weight: 600 }
+.prose h3 { margin: 22px 0 4px }
+.prose p { line-height: inherit }
+.page .prose ul { display: block; list-style: disc; margin: 12px 0; padding-left: 22px }
+.prose li { padding: 4px 0 }
+.prose li::marker { color: var(--accent) }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+.missing { display: grid; place-content: center; justify-items: center; text-align: center }
+.page.missing h1 { font-size: clamp(96px, 20cqw, 200px); margin: 0 }
+.missing p { color: var(--soft); font-size: 20px }
