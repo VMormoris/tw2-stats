@@ -211,6 +211,7 @@
 .graph :is(th:first-child) { text-align: left }
 .track { position: relative; height: 12px }
 .track > * { position: absolute; inset-block: 0; background: currentColor }
+.track .skeleton { background: var(--bar) }
 .track i { width: 1px; inset-block: -4px; background: var(--soft) }
 .page .graph-legend { margin-bottom: 18px }
 .page .graph-legend :is(th, td) { padding: 4px 10px; border: 0; background: none }
