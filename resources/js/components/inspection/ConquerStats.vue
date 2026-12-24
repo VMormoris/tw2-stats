@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import LoadingSpinner from '../layout/LoadingSpinner.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import ConquestGraph from '../graphs/ConquestGraph.vue';
 import { shares } from '../../charts';
-import { GET } from '@/lib/api';
+import { failed, GET } from '@/lib/api';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -65,7 +66,23 @@ const gains = computed(() => sources.value.Barbarians + sources.value.Players);
 
 <template>
 <h1>{{ props.name }}'s Conquer Stats</h1>
-<loading-spinner v-if="loading"></loading-spinner>
+<loading-spinner v-if="loading && failed"></loading-spinner>
+<div v-else-if="loading" class="conquest-stats" aria-busy="true">
+    <section>
+        <div class="loading">
+            <h2>Gains <span><skeleton-text text="100"></skeleton-text></span></h2>
+            <div class="sources skeleton"></div>
+            <p><skeleton-text text="Barbarians 100 50%"></skeleton-text></p>
+        </div>
+        <conquest-graph title="From tribes" :entries="[]" loading></conquest-graph>
+        <conquest-graph title="From players" :entries="[]" loading></conquest-graph>
+    </section>
+    <section>
+        <div class="loading"><h2>Losses <span><skeleton-text text="100"></skeleton-text></span></h2></div>
+        <conquest-graph title="To tribes" :entries="[]" loading></conquest-graph>
+        <conquest-graph title="To players" :entries="[]" loading></conquest-graph>
+    </section>
+</div>
 <div v-else class="conquest-stats">
     <section>
         <div>
