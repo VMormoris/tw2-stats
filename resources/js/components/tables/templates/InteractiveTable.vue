@@ -33,8 +33,8 @@ const data = ref<TableState>({
 });
 
 const route = useRoute();
-//Going back to the table shows again what was typed
-const search = ref<string>(history.state?.search ?? '');
+/** What is in the search bar */
+const search = ref('');
 
 const shows: Show[] = props.hasInternals ? ['all', 'gains', 'losses', 'internals'] : ['all', 'gains', 'losses'];
 
@@ -43,12 +43,18 @@ const expected = computed(() => Math.min(Math.max(Math.trunc(data.value['items']
 
 let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
-function TriggerUpdate()
+/** Leaves the skeleton until the next rows load */
+function Clear()
 {
-    clearTimeout(clockHandle);//The search button was faster
+    clearTimeout(clockHandle);
     cancel_requests();//A late answer would mix its rows with the new ones
     data.value['rows'] = [];
-    data.value['loading'] = true;  
+    data.value['loading'] = true;
+}
+
+function TriggerUpdate()
+{
+    Clear();
     emit('update', data.value);
 }
 
@@ -82,11 +88,9 @@ function onFilterChange(event: Event)
     {
         data.value['filter'] = str;
         data.value['page'] = 1;
-        clearTimeout(clockHandle);
-        clockHandle = setTimeout(() => {
-            data.value['total'] = 0;
-            TriggerUpdate();
-        }, 500);
+        data.value['total'] = 0;//The old pages aren't of these results
+        Clear();
+        clockHandle = setTimeout(TriggerUpdate, 500);
         history.replaceState({ ...history.state, 'search': search.value }, '');
     }
 }
@@ -109,6 +113,9 @@ onMounted(() => {
         data.value['items'] = typeof params.items === 'number' ? params.items : NaN;
     if(params.filter !== undefined)
         data.value['filter'] = params.filter;
+    //What was typed is as the visitor wrote it, the url has it in lower case
+    const typed: string = history.state?.search ?? '';
+    search.value = typed.toLowerCase() === data.value['filter'] ? typed : data.value['filter'];
     if(params.show !== undefined)
         data.value['show'] = params.show;
 

@@ -29,7 +29,7 @@ declare module 'vue-router'
     }
 }
 
-//Reloading a page empties its search bar
+//Reloading the list of worlds empties its search bar and shows every server
 if(history.state?.search || history.state?.server)
     history.replaceState({ ...history.state, 'search': '', 'server': '' }, '');
 //scroll_back does it, once the page has its answers
