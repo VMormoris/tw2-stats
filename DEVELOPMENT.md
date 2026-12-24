@@ -105,6 +105,8 @@ sail artisan make:migration add_example_to_worlds_table # Creates a migration
 
 Changes to the database are Laravel migrations in `database/migrations`. They run after `database/initdb.d/schema.sql`, which creates the first version of an empty database, so leave that file as it is. The website connects as the `api` role: a migration that creates a table must also grant it what it needs, usually `GRANT SELECT`. The tests migrate their own database.
 
+If `migrate` fails for lack of a password, the app container is older than the setting: `sail up -d` creates it again.
+
 ### Signing in to the admin pages
 
 ```sh
