@@ -29,14 +29,14 @@ const samples: Record<string, string> = {
                     <th v-for="header in props.headers" :key="header" scope="col"><template v-if="header">{{ header }}</template><skeleton-text v-else text="Victory Points"></skeleton-text></th>
                 </tr>
             </thead>
-            <tbody v-if="props.loading && failed"><tr><td :colspan="props.headers.length"><loading-spinner></loading-spinner></td></tr></tbody>
-            <tbody v-else-if="props.loading" class="loading" aria-busy="true">
+            <tbody v-if="props.loading && !failed" class="loading" aria-busy="true">
                 <tr v-for="row in props.items" :key="row">
                     <td v-for="header in props.headers" :key="header"><skeleton-text :text="samples[header ?? ''] ?? '10,000'"></skeleton-text></td>
                 </tr>
             </tbody>
             <table-content :rows="props.rows" v-if="!props.loading"></table-content>
         </table>
+        <loading-spinner v-if="props.loading && failed"></loading-spinner>
         <p v-if="!props.loading && !props.rows.length" class="table-empty">{{ props.empty }}</p>
     </div>
 </template>
