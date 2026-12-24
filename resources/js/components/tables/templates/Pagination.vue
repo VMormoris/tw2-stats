@@ -4,7 +4,7 @@ import { format } from '@/lib/format';
 
 const props = defineProps<{
     page: number;
-    total: number;
+    total: number;//Zero while it's loading
 }>();
 defineEmits<{ pageChange: [page: number] }>();
 
@@ -49,7 +49,10 @@ function UpdateComponent()
 
 <template>
     <nav aria-label="Pagination">
-        <ul class="pagination pages">
+        <ul v-if="!props.total" class="pagination loading" aria-hidden="true">
+            <li v-for="button in 7" :key="button" class="page-link skeleton"></li>
+        </ul>
+        <ul v-else class="pagination pages">
             <li :class="leftArrow ? 'page-item' : 'page-item disabled'">
                 <button type="button" class="page-link" :disabled="!leftArrow" @click="$emit('pageChange', props.page-1)">
                     <span>{{'\u00AB'}}</span>
