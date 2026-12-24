@@ -1,63 +1,45 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
+import LoadingSpinner from '../layout/LoadingSpinner.vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
-import { ScatterChart, BarChart, type Point } from '../../charts';
-import type { ChartData, ChartOptions } from 'chart.js';
-import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
-import { asString, createDateLabel, format } from '@/lib/format';
+import BashGraph from '../graphs/BashGraph.vue';
+import PointsGraph from '../graphs/PointsGraph.vue';
+import RankGraph from '../graphs/RankGraph.vue';
+import VillagesGraph from '../graphs/VillagesGraph.vue';
+import { time, type Point } from '../../charts';
+import { failed, GET } from '@/lib/api';
+import { link, named } from '@/lib/cells';
+import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import type { Endpoint, GraphsData, PlayerOverview, TribeOverview, VillageOverview } from '@/types/api';
 import type { Row } from '@/types/table';
 
-interface Graphs
-{
-    points: ChartData<'scatter', Point[]>;
-    rank: ChartData<'scatter', Point[]>;
-    bash: ChartData<'scatter', Point[]>;
-    villages: ChartData<'bar', Point[], number>;
-}
-
-interface GraphsOptions
-{
-    points: ChartOptions<'scatter'>;
-    rank?: ChartOptions<'scatter'>;
-    bash: ChartOptions<'scatter'>;
-    villages: ChartOptions<'bar'>;
-}
-
 const props = defineProps<{
     endpoint: Endpoint;
-    name: string;
+    name?: string;//Undefined while it's loading
     id?: number | string;
 }>();
 
+/** What is loading, with texts like the ones that load */
+const samples: Record<Endpoint, Row> = {
+    'tribe': {
+        'Rank': '10', 'Name': 'Tribe name', 'Points': '1,000,000', 'Members': '10', 'Average Points per Member': '10,000',
+        'Villages': '100', 'Average Points per Village': '1,000', 'Member Changes': '10', 'Conquers': '100(+100,-100) Internally: 10',
+        'OBP': '1,000,000', 'DBP': '1,000,000', 'TBP': '1,000,000', 'Victory Points': '100'
+    },
+    'player': {
+        'Rank': '10', 'Name': 'Player name', 'Tribe': 'Tribe name', 'Points': '100,000', 'Villages': '10', 'Average Points per Village': '1,000',
+        'Tribe Changes': '1', 'Conquers': '10(+10,-10)', 'OBP': '100,000', 'DBP': '100,000', 'TBP': '100,000', 'Victory Points': '10'
+    },
+    'village': {
+        'ID': '1000', 'Name': 'Barbarian village', 'Coordinates': '(500|500)', 'Owner': 'Player name', 'Points': '1,000', 'Conquers': '1', 'Province': 'Province name'
+    }
+};
 const info = ref<Row[]>([]);
 const loading = ref(true);
-const graphsData = ref<Graphs>({
-    'points': { 'datasets': [{ 'label': 'Points', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'fill': true, 'showLine': true, 'pointRadius': 0, 'data': [] }] },
-    'rank': { 'datasets': [{ 'label': 'Rank', 'backgroundColor': 'rgba(255, 99, 132, 0.2)', 'borderColor': 'rgb(225,99,132)', 'showLine': true, 'pointRadius': 0, 'data': [] }] },
-    'bash': {
-        'datasets':
-        [
-            { 'label': 'Offensive', 'backgroundColor': 'rgba(255, 66, 32, 0.2)', 'borderColor': 'rgb(225,66,32)', 'showLine': true, 'data': [] },
-            { 'label': 'Defensive', 'backgroundColor': 'rgba(75, 192, 102, 0.2)', 'borderColor': 'rgb(75, 192, 102)', 'showLine': true, 'data': [] },
-            { 'label': 'Total', 'backgroundColor': 'rgba(54, 162, 235, 0.2)', 'borderColor': 'rgb(54, 162, 235)', 'showLine': true, 'data': [] }
-        ]
-    },
-    'villages': { 'labels': [], 'datasets':
-        [
-            { 'label': 'Same number of villages', 'data': [], 'backgroundColor': 'rgb(255, 205, 86)' },
-            { 'label': 'Gain villages', 'data': [], 'backgroundColor': 'rgb(75, 192, 102)' },
-            { 'label': 'Lost villages', 'data': [], 'backgroundColor': 'rgb(225, 66, 32)' },
-        ]
-    }
-});
-const options = ref<GraphsOptions>({
-    'points': {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}}},
-    'bash': {scales:{x:{ticks:{callback: function(val, index) { return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : ''; }}}}, plugins:{tooltip:{callbacks:{label: function(ctx){const label = ctx.dataset.label || ''; return label + ': ' + format(ctx.parsed.y ?? 0) + ' at ' + asString(ctx.parsed.x ?? 0);}}}}},
-    'villages': {scales:{x:{ticks:{callback: function(val, index) { return createDateLabel(Number(this.getLabelForValue(Number(val)))); }}}, y:{ suggestedMin: -3, suggestedMax: 3 }},plugins:{tooltip:{callbacks:{title: function(ctx) { return ctx[0]?.dataset.label; },label: function(ctx){const timestamp = parseInt(ctx.label);return (ctx.parsed.y == 0.05 ? 0 : format(ctx.parsed.y ?? 0)) + ' villages at ' + asString(timestamp);}}}}}
-});
+const shown = computed(() => loading.value ? [{ ...samples[props.endpoint], ...(props.name && { 'Name': props.name }) }] : info.value);
+const graphs = ref<Record<'points' | 'rank' | 'offensive' | 'defensive' | 'total' | 'villages', Point[]>>({ 'points': [], 'rank': [], 'offensive': [], 'defensive': [], 'total': [], 'villages': [] });
 
 const world = use_world();
 
@@ -81,67 +63,26 @@ onMounted(() => {
         GET<VillageOverview>(url, reqobj, (resp) => {
             loading.value = false;
             VillageInfo(resp.details);
-            setData('points', [resp.graphs_data.map((obj) => ({ 'x': new Date(obj['timestamp']).getTime(), 'y': obj['points'] }))]);
+            graphs.value.points = series(resp.graphs_data, (obj) => obj['points']);
         });
 
-    /** Sets the data of a graph's datasets, in their order */
-    function setData(graph: keyof Graphs, data: Point[][])
+    /** Takes a value of each record */
+    function series<T extends { timestamp: string }>(records: T[], value: (record: T) => number): Point[]
     {
-        graphsData.value[graph].datasets.forEach((dataset, index) => { dataset.data = data[index] ?? []; });
+        return records.map((record) => ({ 'x': time(record['timestamp']), 'y': value(record) }));
     }
 
-    function UpdateGraphs(gd: GraphsData)
+    function UpdateGraphs({ general, villages }: GraphsData)
     {
-        const points: Point[] = [], rank: Point[] = [];
-        const offensive: Point[] = [], defensive: Point[] = [], total: Point[] = [];
-        const prevbash = { 'obp': 0, 'dbp': 0, 'tbp': 0 };
-        gd['general'].forEach((obj, index) => {
-            const timestamp = new Date(obj['timestamp']).getTime();
-            points.push({ 'x': timestamp, 'y': obj['points'] });
-            rank.push({ 'x': timestamp, 'y': obj['rankno'] });
-            if(index > 0)
-            {
-                offensive.push({ 'x': timestamp, 'y': obj['offbash'] - prevbash['obp'] });
-                defensive.push({ 'x': timestamp, 'y': obj['defbash'] - prevbash['dbp'] });
-                total.push({ 'x': timestamp, 'y': obj['totalbash'] - prevbash['tbp'] });
-            }
-            else
-            {
-                prevbash['obp'] = obj['offbash'];
-                prevbash['dbp'] = obj['defbash'];
-                prevbash['tbp'] = obj['totalbash'];
-            }
-        });
-
-        const labels: number[] = [];
-        const same: Point[] = [], gained: Point[] = [], lost: Point[] = [];
-        gd['villages'].forEach((obj, index) => {
-            const previous = gd['villages'][index-1];
-            if(!previous)
-                return;
-            const now = obj['villages'];
-            const yesterday = previous['villages'];
-            const timestamp = new Date(obj['timestamp']).getTime();
-            labels.push(timestamp);
-            if(now === yesterday)
-                same.push({ 'x': timestamp, 'y': 0.05 });
-            else if(now > yesterday)
-                gained.push({ 'x': timestamp, 'y': now - yesterday});
-            else
-                lost.push({ 'x': timestamp, 'y': now - yesterday});
-        });
-
-        setData('points', [points]);
-        setData('rank', [rank]);
-        setData('bash', [offensive, defensive, total]);
-        setData('villages', [same, gained, lost]);
-        graphsData.value.villages.labels = labels;
-
-        //Ranking graph options
-        const ranks = rank.map((point) => point.y);
-        const min = Math.max(Math.min(...ranks) - 3, 1);
-        const max = Math.max(Math.max(...ranks) + 2, 5);
-        options.value['rank'] = {scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, suggestedMin: min, suggestedMax: max, ticks:{ stepSize: 1 } }}};
+        const first = general[0];
+        graphs.value = {
+            'points': series(general, (obj) => obj['points']),
+            'rank': series(general, (obj) => obj['rankno']),
+            'offensive': series(general, (obj) => obj['offbash'] - first!['offbash']),
+            'defensive': series(general, (obj) => obj['defbash'] - first!['defbash']),
+            'total': series(general, (obj) => obj['totalbash'] - first!['totalbash']),
+            'villages': series(villages, (obj) => obj['villages'])
+        };
     }
 
     function TribeInfo(details: TribeOverview['details'])
@@ -149,14 +90,14 @@ onMounted(() => {
         const all = details['conquers']['gains'] + details['conquers']['losses'] - details['conquers']['internals'];
         const conquersendpoint = `/${world}/tribe?id=${props.id}&view=conquers`
         const conquers = [
-            link(conquersendpoint, all), '(',
-            link(`${conquersendpoint}&show=gains`, `+${details['conquers']['gains']}`), ',',
-            link(`${conquersendpoint}&show=losses`, `-${details['conquers']['losses']}`), ') Internally: ',
-            link(`${conquersendpoint}&show=internals`, details['conquers']['internals'])
+            link(conquersendpoint, format(all)), '(',
+            link(`${conquersendpoint}&show=gains`, `+${format(details['conquers']['gains'])}`), ',',
+            link(`${conquersendpoint}&show=losses`, `-${format(details['conquers']['losses'])}`), ') Internally: ',
+            link(`${conquersendpoint}&show=internals`, format(details['conquers']['internals']))
         ];
-        const members = details['members'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=members`, details['members']);
-        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=changes`, details['tchanges']);
-        info.value.push({ 'Rank': details['rankno'] });
+        const members = details['members'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=members`, format(details['members']));
+        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/tribe?id=${props.id}&view=changes`, format(details['tchanges']));
+        info.value.push({ 'Rank': format(details['rankno']) });
         info.value.push({ 'Name': details['name'] });
         info.value.push({ 'Points': format(details['points']) });
         info.value.push({ 'Members': members });
@@ -177,14 +118,14 @@ onMounted(() => {
         const all = details['conquers']['gains'] + details['conquers']['losses'];
         const conquersendpoint = `/${world}/player?id=${props.id}&view=conquers`
         const conquers = [
-            link(conquersendpoint, all), '(',
-            link(`${conquersendpoint}&show=gains`, `+${details['conquers']['gains']}`), ',',
-            link(`${conquersendpoint}&show=losses`, `-${details['conquers']['losses']}`), ')'
+            link(conquersendpoint, format(all)), '(',
+            link(`${conquersendpoint}&show=gains`, `+${format(details['conquers']['gains'])}`), ',',
+            link(`${conquersendpoint}&show=losses`, `-${format(details['conquers']['losses'])}`), ')'
         ];
-        const tribe = details['tid'] === 0 ? details['tname'] : link(`/${world}/tribe?id=${details['tid']}`, details['tname']);
-        const villages = details['villages'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=villages`, details['villages']);
-        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=changes`, details['tchanges']);
-        info.value.push({ 'Rank': details['rankno'] });
+        const tribe = details['tid'] === 0 ? details['tname'] : named(`/${world}/tribe?id=${details['tid']}`, details['tname']);
+        const villages = details['villages'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=villages`, format(details['villages']));
+        const changes = details['tchanges'] === 0 ? 0 : link(`/${world}/player?id=${props.id}&view=changes`, format(details['tchanges']));
+        info.value.push({ 'Rank': format(details['rankno']) });
         info.value.push({ 'Name': details['name'] });
         info.value.push({ 'Tribe': tribe });
         info.value.push({ 'Points': format(details['points']) });
@@ -204,7 +145,7 @@ onMounted(() => {
         info.value.push({ 'ID': details['id'] });
         info.value.push({ 'Name': details['name']});
         info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
-        info.value.push({ 'Owner': link(`/${world}/player?id=${details['pid']}`, details['owner']) });
+        info.value.push({ 'Owner': details['pid'] === 0 ? details['owner'] : named(`/${world}/player?id=${details['pid']}`, details['owner']) });
         info.value.push({ 'Points': format(details['points']) });
         info.value.push({ 'Conquers': conquers });
         info.value.push({ 'Province': details['provname'] });
@@ -214,32 +155,20 @@ onMounted(() => {
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Overview</h1>
-</div>
-<div  v-if="loading" class="text-center mt-2">
-    <a>
-        <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
-        <span class="sr-only">Loading...</span>
-    </a>
-</div>
-<div v-else class="mt-2">
-    <div class="d-flex flex-row">
-        <div class="container col">
-            <div class="center-content">
-                <info-table :info="info"></info-table>
-            </div>
-        </div>
-        <div class="container col">
-            <ScatterChart :data="graphsData.points" :options="options.points" style="height: 320px"/>
-            <ScatterChart v-if="props.endpoint!='village'" :data="graphsData.rank" :options="options.rank" style="height: 320px"/>
+<entity-title :name="props.name" page="Overview"></entity-title>
+<loading-spinner v-if="loading && failed"></loading-spinner>
+<template v-else>
+    <div class="overview">
+        <info-table :info="shown" :loading="loading"></info-table>
+        <div class="graphs">
+            <points-graph data-graph="points" :points="graphs.points" :loading="loading"></points-graph>
+            <rank-graph v-if="props.endpoint!='village'" data-graph="rank" :ranks="graphs.rank" :loading="loading"></rank-graph>
         </div>
     </div>
 
-    <div class="text-center">Differnce in bash points in last 3 days</div>
-    <ScatterChart :data="graphsData.bash" :options="options.bash"/>
-    <div class="mt-2 mb-2">
-        <BarChart :data="graphsData.villages" :options="options.villages"/>
+    <div v-if="props.endpoint!='village'" class="overview">
+        <villages-graph data-graph="villages" :villages="graphs.villages" :loading="loading"></villages-graph>
+        <bash-graph data-graph="bash" :offensive="graphs.offensive" :defensive="graphs.defensive" :total="graphs.total" :loading="loading"></bash-graph>
     </div>
-</div>
+</template>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
+import SelectList from '../../navigation/SelectList.vue';
 import ItemSelection from './ItemSelection.vue';
 import Pagination from './Pagination.vue';
 import TableComponent from './TableComponent.vue';
-import { cancel_requests } from '@/lib/api';
+import { cancel_requests, failed } from '@/lib/api';
+import { formalize } from '@/lib/format';
 import { get_params } from '@/lib/query';
 import type { Show } from '@/types/api';
 import type { TableState } from '@/types/table';
@@ -32,16 +34,28 @@ const data = ref<TableState>({
 });
 
 const route = useRoute();
-//Going back to the table shows again what was typed
-const search = ref<string>(history.state?.search ?? '');
+/** What is in the search bar */
+const search = ref('');
+
+const shows: Show[] = props.hasInternals ? ['all', 'gains', 'losses', 'internals'] : ['all', 'gains', 'losses'];
+
+/** Rows of the skeleton. The visitor may have typed any number in the url */
+const expected = computed(() => Math.min(Math.max(Math.trunc(data.value['items']) || 12, 1), 100));
 
 let clockHandle: ReturnType<typeof setTimeout> | undefined;
 
-function TriggerUpdate()
+/** Leaves the skeleton until the next rows load */
+function Clear()
 {
+    clearTimeout(clockHandle);
     cancel_requests();//A late answer would mix its rows with the new ones
     data.value['rows'] = [];
-    data.value['loading'] = true;  
+    data.value['loading'] = true;
+}
+
+function TriggerUpdate()
+{
+    Clear();
     emit('update', data.value);
 }
 
@@ -51,6 +65,7 @@ function onItemsChange(newitems: number)
     {
         const offset = data.value['items'] * (data.value['page'] - 1) + 1;
         data.value['items'] = newitems;
+        data.value['total'] = 0;
         data.value['page'] = Math.ceil(offset/newitems);
         TriggerUpdate();
     }
@@ -61,6 +76,7 @@ function onShowChange(newshow: Show)
     if(newshow != data.value['show'])
     {
         data.value['show'] = newshow;
+        data.value['total'] = 0;
         data.value['page'] = 1;
         TriggerUpdate();
     }
@@ -68,14 +84,16 @@ function onShowChange(newshow: Show)
 
 function onFilterChange(event: Event)
 {
-    const str = (event.target as HTMLInputElement).value.toLowerCase();
+    history.replaceState({ ...history.state, 'search': search.value }, '');
+    const typed = (event.target as HTMLInputElement).value.toLowerCase();
+    const str = typed.trim().length < 3 ? '' : typed;//Shorter ones match almost everything
     if(str != data.value['filter'])
     {
         data.value['filter'] = str;
         data.value['page'] = 1;
-        clearTimeout(clockHandle);
+        data.value['total'] = 0;//The old pages aren't of these results
+        Clear();
         clockHandle = setTimeout(TriggerUpdate, 500);
-        history.replaceState({ ...history.state, 'search': search.value }, '');
     }
 }
 
@@ -97,7 +115,10 @@ onMounted(() => {
         data.value['items'] = typeof params.items === 'number' ? params.items : NaN;
     if(params.filter !== undefined)
         data.value['filter'] = params.filter;
-    if(params.show !== undefined)
+    //What was typed is as the visitor wrote it, the url has it in lower case
+    const typed: string = history.state?.search ?? '';
+    search.value = typed.toLowerCase() === data.value['filter'] ? typed : data.value['filter'];
+    if(params.show)
         data.value['show'] = params.show;
 
     TriggerUpdate();
@@ -106,52 +127,38 @@ onMounted(() => {
 onUnmounted(() => { clearTimeout(clockHandle); });
 
 </script>
+
 <template>
-<div>
-    <div class="container mt-2">
-        <div class="row">
-            <div class="col">
-                <item-selection :items="data.items" @itemsChange="onItemsChange"></item-selection>
-            </div>
-            <div class="col" v-if="props.hasShow">
-                <div class="text-center">
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="all" autocomplete="off" @click="onShowChange('all')" :checked="data.show==='all'">
-                    <label class="btn btn-outline-primary cnqrs-type" for="all">all</label>
-
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="gains" autocomplete="off" @click="onShowChange('gains')" :checked="data.show==='gains'">
-                    <label class="btn btn-outline-success cnqrs-type ml-2" for="gains">gains</label>
-
-                    <input type="radio" class="btn-check conquers-type" name="conquers-type" id="losses" autocomplete="off" @click="onShowChange('losses')" :checked="data.show==='losses'">
-                    <label class="btn btn-outline-danger cnqrs-type ml-2" for="losses">losses</label>
-
-                    <input v-if="props.hasInternals" type="radio" class="btn-check conquers-type" name="conquers-type" id="internals" autocomplete="off" @click="onShowChange('internals')" :checked="data.show==='internals'">
-                    <label v-if="props.hasInternals" class="btn btn-outline-warning big-cnqrs-type ml-2" for="internals">internals</label>
-                </div>
-            </div>
-            <div class="col" v-if="props.hasSearchbar">
-                <div class="d-flex flex-row-reverse">
-                    <button type="submit" class="btn btn-primary ml-2" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
-                    <input type="search" v-model="search" :placeholder="props.searchBarHint" class="searchbar" @keyup="onFilterChange" style="width: 250px">
-                </div>
-            </div>
+<div class="table-controls" :class="{ 'conquest-controls': props.hasShow }">
+    <div>
+        <item-selection :items="data.items" @itemsChange="onItemsChange"></item-selection>
+    </div>
+    <div v-if="props.hasShow">
+        <div class="choices" role="group" aria-label="Conquest type">
+            <template v-for="show in shows" :key="show">
+                <input type="radio" class="btn-check" name="conquers-type" :id="show" autocomplete="off" @click="onShowChange(show)" :checked="data.show === show">
+                <label class="btn" :class="`show-${show}`" :for="show">{{ show }}</label>
+            </template>
+        </div>
+        <!-- Replaces the buttons on narrow screens -->
+        <select-list label="Conquest type" :value="data.show" :options="shows.map((show) => ({ 'value': show, 'text': show === 'all' ? 'All types' : formalize(show) }))" @change="onShowChange($event as Show)"></select-list>
+    </div>
+    <div class="search-control" v-if="props.hasSearchbar">
+        <div class="table-search">
+            <button type="submit" aria-label="Search" @click="TriggerUpdate"><i class="fa fa-search" aria-hidden="true"></i></button>
+            <input type="search" v-model="search" maxlength="49" :placeholder="props.searchBarHint" :aria-label="props.searchBarHint" class="searchbar" @input="onFilterChange">
         </div>
     </div>
+</div>
 
-    <div class="container mt-1">
-        <table-component :headers="headers" :rows="data.rows" :loading="data.loading"></table-component>
-        <div v-if="!data.loading" class="row mb-2">
-            <div v-if="props.hasDetails" class="col">
-                <div class="disclaimer">
-                    <a class="text-warning no-u"><span></span></a> Same as yesterday's max <br>
-                    <a class="text-success no-u">&uarr;</a> Greater than yesterday's max <br>
-                    <a class="text-danger no-u">&darr;</a> Less than yesterday's max <br>
-                </div>
-            </div>
-            <div v-else-if="props.isHistory" class="col">* The number inside the parenthesis represents the difference between two records</div>
-            <div class="col">
-                <pagination :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
-            </div>
-        </div>
+<table-component :headers="headers" :rows="data.rows" :loading="data.loading" :items="expected" :empty="data.filter ? 'No results' : undefined"></table-component>
+<div v-if="!data.loading || data.total || !failed" class="table-notes">
+    <div v-if="props.hasDetails">
+        <span class="text-warning"><span></span></span> Same as yesterday's max <br>
+        <span class="text-success">&uarr;</span> Greater than yesterday's max <br>
+        <span class="text-danger">&darr;</span> Less than yesterday's max <br>
     </div>
+    <div v-else-if="props.isHistory">* The number inside the parenthesis represents the difference between two records</div>
+    <pagination v-if="data.total || data.loading" :page="data.page" :total="data.total" @pageChange="onPageChange"></pagination>
 </div>
 </template>

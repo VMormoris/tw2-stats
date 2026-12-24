@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { changed, link } from '@/lib/cells';
+import { changed, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -12,7 +13,7 @@ import type { TableState } from '@/types/table';
 const props = defineProps<{
     endpoint: Endpoint;
     id?: number | string;
-    name: string;
+    name?: string;//Undefined while it's loading
 }>();
 
 //Constant(s)
@@ -54,7 +55,7 @@ function Update(obj: TableState)
     {
 
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'points': changed(row['points'], nextrow?.['points']),
             'members': changed(row['members'], nextrow?.['members']),
             'villages': changed(row['villages'], nextrow?.['villages']),
@@ -69,10 +70,10 @@ function Update(obj: TableState)
 
     function UpdatePlayer(row: PlayerHistoryRow, nextrow: PlayerHistoryRow | undefined, num: number)
     {
-        const tribestr = row['tid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
+        const tribestr = row['tid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['tid']}`, row['new tribe']);
 
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'tribe': tribestr,
             'points': changed(row['points'], nextrow?.['points']),
             'villages': changed(row['villages'], nextrow?.['villages']),
@@ -87,10 +88,10 @@ function Update(obj: TableState)
 
     function UpdateVillage(row: VillageHistoryRow, nextrow: VillageHistoryRow | undefined, num: number)
     {
-        const owner = row['pid'] === 0 ? row['owner'] : link(`/${world}/player?id=${row['pid']}`, row['owner']);
+        const owner = row['pid'] === 0 ? row['owner'] : named(`/${world}/player?id=${row['pid']}`, row['owner']);
         
         obj['rows'].push({
-            'num': num,
+            'num': format(num),
             'name': `${row['name']} (${row['x']}|${row['y']})`,
             'owmer': owner,
             'points': changed(row['points'], nextrow?.['points']),
@@ -102,9 +103,7 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s History</h1>
-</div>
+<entity-title :name="props.name" page="History"></entity-title>
 <interactive-table
     :headers="headers[props.endpoint]"
     :hasSearchbar="false"

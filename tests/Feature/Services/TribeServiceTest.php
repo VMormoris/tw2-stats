@@ -41,6 +41,8 @@ class TribeServiceTest extends ServiceTestCase
 
     public function test_overview_adds_the_member_changes_the_conquers_and_the_graphs(): void
     {
+        // The graphs end at the last dump the tribe was in, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaGrows(self::WORLD);
         $this->betaGrows(self::WORLD);
         $this->membersGrow(self::WORLD);
@@ -55,17 +57,17 @@ class TribeServiceTest extends ServiceTestCase
         // All the conquers counts the one inside Alpha once
         $this->assertSame(['all' => 6, 'losses' => 3, 'gains' => 4, 'internals' => 1], $overview['details']->conquers);
         $this->assertSame(['general', 'villages'], array_keys($overview['graphs_data']));
-        // Hourly from the 8th at 15:00, the first full hour of the past 3 days, to the
-        // last dump on the 11th at 12:00
+        // Hourly for the 3 days up to the last dump, on the 11th at 12:00
         $general = collect($this->arrays($overview['graphs_data']['general']));
-        $this->assertCount(70, $general);
-        $this->assertSame(['2026-01-08 15:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
+        $this->assertCount(72, $general);
+        $this->assertSame(['2026-01-08 13:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
         $this->assertSame(['2026-01-11 12:00:00', 400], [$general->last()['timestamp'], $general->last()['points']]);
-        // The midnights since Alpha's first dump
+        // The midnights since Alpha's first dump, and the one that ends the last dump's day
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
             ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
+            ['villages' => 4, 'timestamp' => '2026-01-12 00:00:00'],
         ], $this->arrays($overview['graphs_data']['villages']));
     }
 
@@ -186,6 +188,14 @@ class TribeServiceTest extends ServiceTestCase
             'gains vs players' => ['gvp', [['num' => 1, 'id' => 13, 'name' => 'Dan', 'gains' => 3], ['num' => 2, 'id' => 11, 'name' => 'Bob', 'gains' => 1]]],
             'losses vs players' => ['lvp', [['num' => 1, 'id' => 12, 'name' => 'Cid', 'losses' => 2], ['num' => 2, 'id' => 10, 'name' => 'Ann', 'losses' => 1]]],
         ];
+    }
+
+    public function test_stats_returns_the_number_of_barbarians(): void
+    {
+        $this->alphaGrows(self::WORLD);
+        Conquer::factory()->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 0, 'nexttid' => 1]);
+
+        $this->assertSame(['barbarians' => 1], $this->service->stats(self::WORLD, 1, 'barbarians'));
     }
 
     public function test_name_returns_the_name(): void

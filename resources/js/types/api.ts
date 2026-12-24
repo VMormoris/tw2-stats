@@ -74,7 +74,10 @@ export type PlayerYesterday = YesterdayStats;
 export interface ConquerRow
 {
     vid?: number;
+    /** The village's name when it was taken */
     name: string;
+    /** The village's name now, missing from its own conquers */
+    vname?: string;
     x: number;
     y: number;
     prevpid: number;
@@ -165,8 +168,8 @@ export interface StatsRow
     losses?: number;
 }
 
-/** Holds only the requested spec */
-export type StatsBySpec = Partial<Record<Spec, StatsRow[]>>;
+/** Holds only the requested spec, or how many villages were barbarian */
+export type StatsBySpec = Partial<Record<Spec, StatsRow[]> & { barbarians: number }>;
 
 //Overviews
 
@@ -211,6 +214,21 @@ export interface VillageOverview
 
 //World
 
+export interface WorldDirectory
+{
+    worlds: {
+        wid: string;
+        name: string;
+        server: string;
+        finished: boolean;
+        players: number;
+        /** Players with points, null when the world has no players to count */
+        active: number | null;
+        tribes: number;
+        villages: number;
+    }[];
+}
+
 export interface WorldOverview
 {
     world: {
@@ -248,5 +266,5 @@ export type TopPlayers = TopFive<TopRow>;
 
 export interface LatestConquers
 {
-    top5: (Omit<ConquerRow, 'name' | 'x' | 'y' | 'points'> & { vname: string })[];
+    top5: (Omit<ConquerRow, 'name' | 'vname' | 'points'> & { vname: string })[];
 }

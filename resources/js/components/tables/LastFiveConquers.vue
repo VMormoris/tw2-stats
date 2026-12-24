@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
 import TableComponent from './templates/TableComponent.vue';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { link, named } from '@/lib/cells';
 import { use_world } from '@/lib/query';
 import type { LatestConquers } from '@/types/api';
 import type { Row } from '@/types/table';
@@ -19,11 +19,11 @@ onMounted(() => {
         loading.value = false;
         resp['top5'].forEach((row, index) => {
             //Setup local variables
-            const villname = row['vid'] === 0 ? row['vname'] : link(`/${world}/village?id=${row['vid']}`, row['vname']);
-            const oldowner = row['prevpid'] === 0 ? row['old owner'] : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']);
-            const newowner = link(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
-            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
-            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
+            const villname = row['vid'] === 0 ? row['vname'] : link(`/${world}/village?id=${row['vid']}`, row['vname'], `${row['vname']} (${row['x']}|${row['y']})`);
+            const oldowner = row['prevpid'] === 0 ? row['old owner'] : named(`/${world}/player?id=${row['prevpid']}`, row['old owner']);
+            const newowner = named(`/${world}/player?id=${row['nextpid']}`, row['new owner']);
+            const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : named(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+            const newtribe = row['nexttid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
 
             rows.value.push({
                 'num': index+1,
@@ -39,12 +39,8 @@ onMounted(() => {
 
 
 <template>
-    <div class="container" style="width: 75%;">
-        <div class="text-center mt-2">
-            <strong><a style="font-size: 20px">Latest conquers </a></strong><page-link style="font-size: 20px" :to="showall">show all</page-link>
-        </div>
-        <div class="mt-2">
-            <table-component :headers="headers" :rows="rows" :loading="loading"></table-component>
-        </div>
-    </div>
+    <section class="conquest-summary">
+        <h2>Latest conquers <page-link :to="showall">Show all</page-link></h2>
+        <table-component :headers="headers" :rows="rows" :loading="loading" :items="5" empty="No conquers yet"></table-component>
+    </section>
 </template>

@@ -47,6 +47,22 @@ class PlayerRepository
     }
 
     /**
+     * Players that left a world keep their last points, so only those of its latest dump count
+     * @return Collection Number of players with points, by the world's id. Worlds without players are left out
+     */
+    public function active(): Collection
+    {
+        $players = Player::select('wid', 'points')
+            ->selectRaw('"timestamp" = MAX("timestamp") OVER (PARTITION BY wid) AS latest')
+            ->where('id', '<>', 0);
+
+        return Player::fromSub($players, 'players')->where('latest', true)
+            ->groupBy('wid')
+            ->selectRaw('wid, COUNT(*) FILTER (WHERE points > 0) AS active')
+            ->pluck('active', 'wid');
+    }
+
+    /**
      * Every field is its own MAX over the values the player held from $start to $end,
      * the value carried in from before $start included, so the fields are not one snapshot
      * @param string $world Name of the world (in game ID)
@@ -86,24 +102,23 @@ class PlayerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @param CarbonInterface $after Start of the period, not included
-     * @return Collection The player's points, rank and bash points at every hour after $after,
-     *                    the last held value carried forward up to the last dump the player was in
+     * @param int $hours Number of hours
+     * @return Collection The player's points, rank and bash points at every hour of the last $hours up to the last
+     *                    dump the player was in, the last held value carried forward
      */
-    public function hourly(string $world, int $id, CarbonInterface $after): Collection
+    public function hourly(string $world, int $id, int $hours): Collection
     {
-        return History::players($world)->hourly([$id], [
+        return History::players($world)->lastHours($id, [
             'points',
             'rankno',
             'offbash', 'defbash', 'totalbash'
-        ], $after)
-            ->orderBy('timestamp')->get();
+        ], $hours);
     }
 
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Player's id
-     * @return Collection The player's villages at the last 8 midnights up to the last dump the player was in
+     * @return Collection The player's villages at the last 8 midnights, the last one ending the day of the last dump the player was in
      */
     public function dailyVillages(string $world, int $id): Collection { return History::players($world)->daily($id, ['villages'], 8); }
 
@@ -188,17 +203,16 @@ class PlayerRepository
     }
 
     /**
-     * The rank at every hour after $after of the players ranked 5 or better now, rebuilt
-     * from their history (carried forward up to the last dump each was in). Only
-     * rankno <= 5 is checked, not the filters of top5()
+     * The rank at every hour after $after of the given players, rebuilt
+     * from their history (carried forward up to the last dump each was in)
      * @param string $world Name of the world (in game ID)
+     * @param array $ids Ids of the players
      * @param CarbonInterface $after Start of the period, not included
      * @return Collection The ranks, by time
      */
-    public function top5RankHistory(string $world, CarbonInterface $after): Collection
+    public function rankHistory(string $world, array $ids, CarbonInterface $after): Collection
     {
-        $top5 = DB::table('players')->select('id')->where('players.wid', $world)->where('rankno', '<=', 5);
-        return History::players($world)->hourly($top5, ['pid AS id', 'rankno'], $after)
+        return History::players($world)->hourly($ids, ['pid AS id', 'rankno'], $after)
             ->orderBy('timestamp')
             ->get();
     }

@@ -9,7 +9,6 @@
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.10",
         "@vue/tsconfig": "^0.9.1",
-        "bootstrap": "^5.3.8",
         "laravel-vite-plugin": "^3.2.0",
         "typescript": "^6.0.3",
         "vite": "^8.3.5",
@@ -18,9 +17,8 @@
         "vue-tsc": "^3.4.4"
     },
     "dependencies": {
-        "@popperjs/core": "^2.11.8",
-        "chart.js": "^4.5.1",
-        "fork-awesome": "^1.2.0",
-        "vue-chartjs": "^5.3.4"
+        "@fontsource-variable/figtree": "^5.3.1",
+        "@fontsource/cormorant-garamond": "^5.3.1",
+        "fork-awesome": "^1.2.0"
     }
 }

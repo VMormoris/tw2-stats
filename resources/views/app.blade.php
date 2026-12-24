@@ -2,7 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="utf-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <!-- Meta data for discord links -->
         <meta name="og:type" content="website" key="og_type"/>
         <meta name="og:title" content="{{ $title }}" key="title"/>
@@ -18,12 +18,10 @@
         <title>{{ $title }}</title>
         <!-- Favicon-->
         <link rel="icon" type="image/x-icon" href="/favicon.ico"/>
-        <!-- Core theme CSS -->
-        <link href="/css/general.css" rel="stylesheet"/>
         @vite('resources/js/app.ts')
     </head>
     <body>
-        <!-- The pages are laid out as children of the body -->
+        <!-- The sidebar and the page are laid out as children of the body -->
         <div id="app" style="display: contents"></div>
     </body>
 </html>

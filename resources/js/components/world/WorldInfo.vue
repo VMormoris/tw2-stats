@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import InfoTable from '../tables/templates/InfoTable.vue';
 import { format } from '@/lib/format';
 import type { WorldOverview } from '@/types/api';
@@ -6,29 +7,24 @@ import type { Row } from '@/types/table';
 
 const props = defineProps<{ overview?: WorldOverview['world'] }>();
 
-const info: Row[] = [];
-if(props.overview)
-{
-  //Setup local variables
-  const obj = props.overview;
-  const wcond = obj['win_condition'] === 'Domination' ? '' + obj['win_ammount'] + '% Domination' : '' + format(obj['win_ammount']) + ' VP';
-  const start = new Date(Date.parse(obj['start'])).toLocaleDateString('en-uk');
-  const end = obj['end'] === null ? 'TBA' : new Date(Date.parse(obj['end'])).toLocaleDateString('en-uk');
-
-  info.push({ 'Players': format(obj['players']) });
-  info.push({ 'Tribes': format(obj['tribes']) });
-  info.push({ 'Villages': format(obj['villages']) });
-  info.push({ 'Win Condition': wcond });
-  info.push({ 'Starting Date': start });
-  info.push({ 'Ending Date': end });
-}
+const info = computed<Row[]>(() => {
+    const obj = props.overview;
+    if(!obj)//Texts like the ones that load
+        return [{ 'Players': '1,000', 'Tribes': '100', 'Villages': '1,000', 'Win Condition': '1,000 VP', 'Starting Date': '2026-01-01', 'Ending Date': '2026-01-01' }];
+    return [{
+        'Players': format(obj['players']),
+        'Tribes': format(obj['tribes']),
+        'Villages': format(obj['villages']),
+        'Win Condition': obj['win_condition'] === 'Domination' ? `${obj['win_ammount']}% Domination` : `${format(obj['win_ammount'])} VP`,
+        'Starting Date': obj['start'],
+        'Ending Date': obj['end'] === null ? 'TBA' : obj['end']
+    }];
+});
 </script>
 
 <template>
-  <div class="container" style="width: 25%">
-    <div class="text-center mt-2">
-      <strong><a style="font-size: 20px">General Information</a></strong>
-    </div>
-    <info-table :info="info"></info-table>
-  </div>
+  <section>
+    <h2>General Information</h2>
+    <info-table :info="info" :loading="!props.overview"></info-table>
+  </section>
 </template>

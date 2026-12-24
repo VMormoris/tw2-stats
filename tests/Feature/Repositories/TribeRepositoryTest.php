@@ -162,7 +162,7 @@ class TribeRepositoryTest extends RepositoryTestCase
     {
         $this->alphaGrows(self::WORLD);
 
-        $points = $this->repository->hourly(self::WORLD, 1, CarbonImmutable::parse('2026-01-10 11:30:00'));
+        $points = $this->repository->hourly(self::WORLD, 1, 3);
 
         // 12:00 and 13:00 repeat the row of the 9th, 14:00 is the last dump
         $this->assertSame([
@@ -179,6 +179,18 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
+            ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
+        ], $this->arrays($this->repository->dailyVillages(self::WORLD, 1)));
+    }
+
+    public function test_daily_villages_ends_at_a_last_dump_at_midnight(): void
+    {
+        Tribe::factory()->create(['wid' => self::WORLD, 'id' => 1, 'villages' => 1, 'timestamp' => '2026-01-09 12:00:00']);
+        Tribe::where('wid', self::WORLD)->where('id', 1)->update(['villages' => 2, 'timestamp' => '2026-01-11 00:00:00']);
+
+        $this->assertSame([
+            ['villages' => 1, 'timestamp' => '2026-01-10 00:00:00'],
+            ['villages' => 2, 'timestamp' => '2026-01-11 00:00:00'],
         ], $this->arrays($this->repository->dailyVillages(self::WORLD, 1)));
     }
 
@@ -227,15 +239,14 @@ class TribeRepositoryTest extends RepositoryTestCase
         $this->assertSame(['rankno' => 1, 'id' => 1, 'name' => 'Alpha', 'points' => 300, 'members' => 3, 'villages' => 3, 'vp' => 7], $top5[0]->toArray());
     }
 
-    public function test_top5_rank_history_rebuilds_the_ranks_of_the_tribes_ranked_5_or_better(): void
+    public function test_rank_history_rebuilds_the_ranks_by_hour(): void
     {
         $this->alphaGrows(self::WORLD);
         $this->otherTribes(self::WORLD);
 
-        $rows = collect($this->arrays($this->repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))));
+        $rows = collect($this->arrays($this->repository->rankHistory(self::WORLD, [1, 2, 3, 4, 5], CarbonImmutable::parse('2026-01-10 11:30:00'))));
 
         $this->assertSame($rows->pluck('timestamp')->sort()->values()->all(), $rows->pluck('timestamp')->all());
-        // Only the rank is checked, so the disbanded Dead (8) is in, at rank 5
         $this->assertSame([
             ['id' => 1, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 1, 'rankno' => 2, 'timestamp' => '2026-01-10 13:00:00'],
@@ -243,7 +254,7 @@ class TribeRepositoryTest extends RepositoryTestCase
             ['id' => 2, 'rankno' => 2, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 3, 'rankno' => 3, 'timestamp' => '2026-01-10 12:00:00'],
             ['id' => 4, 'rankno' => 4, 'timestamp' => '2026-01-10 12:00:00'],
-            ['id' => 8, 'rankno' => 5, 'timestamp' => '2026-01-10 12:00:00'],
+            ['id' => 5, 'rankno' => 6, 'timestamp' => '2026-01-10 12:00:00'],
         ], $rows->sortBy(['id', 'timestamp'])->values()->all());
     }
 
@@ -280,11 +291,11 @@ class TribeRepositoryTest extends RepositoryTestCase
             'leaderboard' => [fn (TribeRepository $repository) => $repository->leaderboard(self::WORLD, '', 1, 12)],
             'maxBetween' => [fn (TribeRepository $repository) => $repository->maxBetween(self::WORLD, [1, 3], '2026-01-10 00:00:00', '2026-01-10 23:00:00')],
             'overview' => [fn (TribeRepository $repository) => $repository->overview(self::WORLD, 1)],
-            'hourly' => [fn (TribeRepository $repository) => $repository->hourly(self::WORLD, 1, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'hourly' => [fn (TribeRepository $repository) => $repository->hourly(self::WORLD, 1, 3)],
             'dailyVillages' => [fn (TribeRepository $repository) => $repository->dailyVillages(self::WORLD, 1)],
             'history' => [fn (TribeRepository $repository) => $repository->history(self::WORLD, 1, 1, 4)],
             'top5' => [fn (TribeRepository $repository) => $repository->top5(self::WORLD)],
-            'top5RankHistory' => [fn (TribeRepository $repository) => $repository->top5RankHistory(self::WORLD, CarbonImmutable::parse('2026-01-10 11:30:00'))],
+            'rankHistory' => [fn (TribeRepository $repository) => $repository->rankHistory(self::WORLD, [1, 2, 3, 4, 5], CarbonImmutable::parse('2026-01-10 11:30:00'))],
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\TribeRepository;
 use App\Repositories\VillageRepository;
+use App\Repositories\WorldRepository;
 use App\Repositories\TribeChangeRepository;
 use App\Services\Concerns\ComparesWithYesterday;
 
@@ -16,7 +17,7 @@ class TribeService
 {
     use ComparesWithYesterday;
 
-    public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
+    public function __construct(private TribeRepository $tribes, private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers, private WorldRepository $worlds) {}
 
     /**
      * Getter for a subset of tribes' leaderboard
@@ -30,7 +31,7 @@ class TribeService
     {
         $tribes = $this->tribes->leaderboard($world, $filter, $page, $items);
 
-        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday());
+        $details = $this->tribes->maxBetween($world, $tribes->pluck('id')->all(), ...$this->yesterday($world));
 
         return $tribes->toArray() + ['details' => $details];
     }
@@ -56,10 +57,11 @@ class TribeService
         //AUB = A+B-(A^B)
         $all = $gains + $losses - $internals;
         
-        //History data for graphs: the values at every hour of the past 3 days
-        $history = $this->tribes->hourly($world, $id, now()->subDays(3));
+        //History data for graphs: the values at every hour of the last 3 days, up to
+        //the last dump the tribe was in
+        $history = $this->tribes->hourly($world, $id, 3 * 24);
 
-        //The villages at the last 8 midnights
+        //The villages at the last 8 midnights, up to the end of the last dump's day
         $villages = $this->tribes->dailyVillages($world, $id);
         
         $tribe['conquers'] = array(
@@ -123,7 +125,7 @@ class TribeService
     {
         $members = $this->players->ofTribe($world, $id, $filter, $page, $items);
 
-        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday());
+        $details = $this->players->maxBetween($world, $members->pluck('id')->all(), ...$this->yesterday($world));
 
         return $members->toArray() + ['details' => $details];
     }
@@ -169,6 +171,7 @@ class TribeService
             'lvt' => $this->conquers->tribeVsTribeLosses($world, $id),
             'gvp' => $this->conquers->tribeVsPlayerGains($world, $id),
             'lvp' => $this->conquers->tribeVsPlayerLosses($world, $id),
+            'barbarians' => $this->conquers->countBarbariansGainedByTribe($world, $id),
         }];
     }
 

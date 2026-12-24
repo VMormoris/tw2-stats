@@ -1,6 +1,8 @@
-import 'bootstrap/dist/css/bootstrap.min.css';
 import 'fork-awesome/css/fork-awesome.min.css';
-import 'bootstrap';
+import '@fontsource-variable/figtree/index.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '../css/app.css';
+import '../css/statistics.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { router } from './router';

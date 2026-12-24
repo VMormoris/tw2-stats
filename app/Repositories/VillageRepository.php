@@ -5,7 +5,6 @@ namespace App\Repositories;
 use App\Models\Village;
 use App\Models\VillageHistory;
 use App\Repositories\Concerns\MatchesNames;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
@@ -39,15 +38,13 @@ class VillageRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
-     * @param CarbonInterface $after Start of the period, not included
-     * @return Collection The village's points at every hour after $after, the last held value
-     *                    carried forward up to the last dump the village was in
+     * @param int $hours Number of hours
+     * @return Collection The village's points at every hour of the last $hours up to the last
+     *                    dump the village was in, the last held value carried forward
      */
-    public function hourly(string $world, int $id, CarbonInterface $after): Collection
+    public function hourly(string $world, int $id, int $hours): Collection
     {
-        return History::villages($world)->hourly([$id], ['points'], $after)
-            ->orderBy('timestamp')
-            ->get();
+        return History::villages($world)->lastHours($id, ['points'], $hours);
     }
 
     /**

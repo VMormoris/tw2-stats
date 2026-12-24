@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { compared, comparedRank, link } from '@/lib/cells';
+import { compared, comparedRank, link, named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -54,14 +54,14 @@ function Update(obj: TableState)
 
     function UpdateVillages(row: ConquerRow, num: number)
     {
-        const oldowner = row['prevpid'] === 0 ? row['old owner'] : link(`/${world}/player?id=${row['prevpid']}`, row['old owner']);
-        const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : link(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
-        const newtribe = row['nexttid'] === 0 ? row['new tribe'] : link(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
+        const oldowner = row['prevpid'] === 0 ? row['old owner'] : named(`/${world}/player?id=${row['prevpid']}`, row['old owner']);
+        const oldtribe = row['prevtid'] === 0 ? row['old tribe'] : named(`/${world}/tribe?id=${row['prevtid']}`, row['old tribe']);
+        const newtribe = row['nexttid'] === 0 ? row['new tribe'] : named(`/${world}/tribe?id=${row['nexttid']}`, row['new tribe']);
         obj['rows'].push({
             'num': format(num),
-            'name': link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`),
+            'name': link(`/${world}/village?id=${row['vid']}`, `${row['name']} (${row['x']}|${row['y']})`, `${row['vname']} (${row['x']}|${row['y']})`),
             'points': format(row['points']),
-            'oldowner': oldowner, 'newowner': link(`/${world}/player?id=${row['nextpid']}`, row['new owner']),
+            'oldowner': oldowner, 'newowner': named(`/${world}/player?id=${row['nextpid']}`, row['new owner']),
             'oldtribe': oldtribe, 'newtribe': newtribe,
             'timestamp': row['timestamp']
         });
@@ -69,12 +69,12 @@ function Update(obj: TableState)
 
     function UpdatePlayers(row: PlayerRow, old?: PlayerYesterday)
     {
-        const villstr = row['villages'] === 0 ? '0' : link(`/${world}/player?id=${row['id']}&view=villages`, format(row['villages']));
-        const tribestr = row['tid'] === 0 ? row['tname'] : link(`/${world}/tribe?id=${row['tid']}`, row['tname']);
+        const villstr = row['villages'] === 0 ? '0' : link(`/${world}/player?id=${row['id']}&view=villages`, format(row['villages']), row['name']);
+        const tribestr = row['tid'] === 0 ? row['tname'] : named(`/${world}/tribe?id=${row['tid']}`, row['tname']);
 
         obj['rows'].push({
             'num': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
-            'name': link(`/${world}/player?id=${row['id']}`, row['name']),
+            'name': named(`/${world}/player?id=${row['id']}`, row['name']),
             'tribe': tribestr,
             'points': compared(format(row['points']), old?.oldpoints, row['points']),
             'villages': compared(villstr, old?.oldvillages, row['villages']),
@@ -85,11 +85,11 @@ function Update(obj: TableState)
 
     function UpdateTribes(row: TribeRow, old?: TribeYesterday)
     {
-        const memberstr = row['members'] === 0 ? '0' : link(`/${world}/tribe?id=${row['id']}&view=members`, row['members']);
+        const memberstr = row['members'] === 0 ? '0' : link(`/${world}/tribe?id=${row['id']}&view=members`, format(row['members']), row['name']);
         
         obj['rows'].push({
             'num': comparedRank(format(row['rankno']), old?.oldrank, row['rankno']),
-            'name': link(`/${world}/tribe?id=${row['id']}`, row['name']), 'tag': row['tag'],
+            'name': named(`/${world}/tribe?id=${row['id']}`, row['name']), 'tag': row['tag'],
             'points': compared(format(row['points']), old?.oldpoints, row['points']),
             'members': compared(memberstr, old?.oldmembers, row['members']),
             'villages': compared(format(row['villages']), old?.oldvillages, row['villages']),
@@ -102,16 +102,11 @@ function Update(obj: TableState)
 </script>
 
 <template>
-
-<div class="text-center mt-2">
-    <h1>{{ props.title }}</h1>
-</div>
-
+<h1>{{ props.title }}</h1>
 <interactive-table
     :headers="headers[props.endpoint]"
     :searchBarHint="props.placeholder"
     :hasDetails="props.endpoint!='villages'"
     @update="Update">
 </interactive-table>
-
 </template>

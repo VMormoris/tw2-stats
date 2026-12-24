@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRoute } from 'vue-router';
+import DropDown from './DropDown.vue';
 import PageLink from './PageLink.vue';
 import type { Endpoint, View } from '@/types/api';
 
@@ -27,28 +28,17 @@ const map = ref<Partial<Record<View, string>>>({
 </script>
 
 <template>
-<ul class="nav nav-tabs mt-4">
-    <li v-for="tab in tabs[props.endpoint]" :key="tab" :class="tab==='conquers' ? 'nav-item dropdown' : 'nav-item'">
-        <a v-if="tab==='conquers' && props.active === tab && props.endpoint==='village'" class="nav-link active" aria-current="page" href="#">Conquers</a>
-        <page-link v-else-if="tab==='conquers' && props.endpoint === 'village'" class="nav-link" :to="`${url}&view=conquers`">Conquers</page-link>
-        <a v-else-if="tab==='conquers' && props.active === tab"
-            class="nav-link dropdown-toggle active"
-            data-bs-toggle="dropdown"
-            :href="`${url}&view=conquers`"
-            role="button"
-            aria-haspopup="true"
-            aria-expanded="false">
-            Conquers
-        </a>
-        <a v-else-if="tab==='conquers'" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" :href="`${url}&view=conquers`" role="button" aria-haspopup="true" aria-expanded="false">Conquers</a>
-        <a v-else-if="props.active===tab" class="nav-link active" aria-current="page" href="#">{{ map[tab] }}</a>
-        <page-link v-else class="nav-link" :to="tab==='overview' ? url : `${url}&view=${tab}`">{{ map[tab] }}</page-link>
-        <div v-if="tab==='conquers' && props.endpoint != 'village'" class="dropdown-menu">
+<ul class="nav-tabs">
+    <li v-for="tab in tabs[props.endpoint]" :key="tab" class="nav-item">
+        <drop-down v-if="tab==='conquers' && props.endpoint != 'village'" :toggleClass="props.active===tab ? 'nav-link active' : 'nav-link'">
+            <template #toggle>Conquers</template>
             <page-link class="dropdown-item" :to="`${url}&view=conquers`">All</page-link>
             <page-link class="dropdown-item" :to="`${url}&view=conquers&show=gains`">Gains</page-link>
             <page-link class="dropdown-item" :to="`${url}&view=conquers&show=losses`">Losses</page-link>
             <page-link v-if="props.endpoint==='tribe'" class="dropdown-item" :to="`${url}&view=conquers&show=internals`">Internals</page-link>
-        </div>
+        </drop-down>
+        <a v-else-if="props.active===tab" class="nav-link active" aria-current="page" href="#">{{ map[tab] }}</a>
+        <page-link v-else class="nav-link" :to="tab==='overview' ? url : `${url}&view=${tab}`">{{ map[tab] }}</page-link>
     </li>
 </ul>
 </template>

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Repositories\ConquerRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\VillageRepository;
+use App\Repositories\WorldRepository;
 use App\Repositories\TribeChangeRepository;
 use App\Services\Concerns\ComparesWithYesterday;
 
@@ -15,7 +16,7 @@ class PlayerService
 {
     use ComparesWithYesterday;
 
-    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers) {}
+    public function __construct(private PlayerRepository $players, private TribeChangeRepository $tribeChanges, private VillageRepository $villages, private ConquerRepository $conquers, private WorldRepository $worlds) {}
 
     /**
      * Getter for a subset of players' leaderboard
@@ -29,7 +30,7 @@ class PlayerService
     {
         $players = $this->players->leaderboard($world, $filter, $page, $items);
 
-        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), ...$this->yesterday());
+        $details = $this->players->maxBetween($world, $players->pluck('id')->all(), ...$this->yesterday($world));
 
         return $players->toArray() + ['details' => $details];
     }
@@ -50,10 +51,10 @@ class PlayerService
         $gains = $this->conquers->countGainedByPlayer($world, $id);
         $player['conquers'] = array('losses' => $losses, 'gains' => $gains);
 
-        //Get history data for graphs: the values at every hour of the past 3 days (the
-        //last held value carried forward, up to the last dump the player was in) and,
-        //for the villages, the values at the last 8 midnights
-        $history = $this->players->hourly($world, $id, now()->subDays(3));
+        //Get history data for graphs: the values at every hour of the last 3 days
+        //(the last held value carried forward) and, for the villages, the values at the
+        //last 8 midnights, up to the end of the day of the last dump the player was in
+        $history = $this->players->hourly($world, $id, 3 * 24);
         $villages = $this->players->dailyVillages($world, $id);
 
         return array(
@@ -138,6 +139,7 @@ class PlayerService
             'lvt' => $this->conquers->playerVsTribeLosses($world, $id),
             'gvp' => $this->conquers->playerVsPlayerGains($world, $id),
             'lvp' => $this->conquers->playerVsPlayerLosses($world, $id),
+            'barbarians' => $this->conquers->countBarbariansGainedByPlayer($world, $id),
         }];
     }
 

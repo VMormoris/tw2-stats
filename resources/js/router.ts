@@ -1,18 +1,19 @@
-import { nextTick, ref, watch } from 'vue';
-import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { nextTick, ref, shallowRef, watch } from 'vue';
+import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, START_LOCATION, type RouteLocation, type RouteLocationNormalized } from 'vue-router';
 import Home from './pages/Home.vue';
-import { ask, cancel_requests, missing, settled } from '@/lib/api';
-import { get_params, page_query, type QueryArgs } from '@/lib/query';
+import NotFound from './pages/NotFound.vue';
+import { cancel_requests, GET, missing, settled } from '@/lib/api';
+import { get_params, join, page_query, type QueryArgs } from '@/lib/query';
 import type { Endpoint, Named, WorldOverview } from '@/types/api';
 
-/** What the API answered about the world or entity of a page, before the page opened */
+/** What is known about the world or entity of a page */
 interface Answer
 {
     url: string;
-    /** Status of the response, 0 when there was none */
-    status: number;
     world?: WorldOverview['world'];
     name?: string;
+    /** Whether the API said it, instead of the link to the page */
+    sure?: boolean;
 }
 
 declare module 'vue-router'
@@ -23,17 +24,17 @@ declare module 'vue-router'
         page?: string;
         /** Kind of entity that the page is about, if it's about one */
         entity?: Endpoint;
-        answer?: Answer;
         /** Whether the visitor went back or forward to the page */
         travelled?: boolean;
     }
 }
 
-//Reloading a page empties its search bar
-if(history.state?.search)
-    history.replaceState({ ...history.state, 'search': '' }, '');
+//Reloading the list of worlds empties its search bar and shows every server
+if(history.state?.search || history.state?.server)
+    history.replaceState({ ...history.state, 'search': '', 'server': '' }, '');
+//scroll_back does it, once the page has its answers
+history.scrollRestoration = 'manual';
 
-const NotFound = () => import('./pages/NotFound.vue');
 const Leaderboards = () => import('./pages/Leaderboards.vue');
 
 export const router = createRouter({
@@ -41,7 +42,8 @@ export const router = createRouter({
     sensitive: true,
     routes: [
         { path: '/', component: Home, meta: { page: 'Home' } },
-        { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { page: 'privacy' } },
+        { path: '/worlds', component: () => import('./pages/Worlds.vue'), meta: { page: 'World Statistics' } },
+        { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { page: 'Privacy Policy' } },
         { path: '/:world', name: 'world', component: () => import('./pages/World.vue') },
         { path: '/:world/tribes', component: Leaderboards, props: { endpoint: 'tribes' }, meta: { page: 'Tribes' } },
         { path: '/:world/players', component: Leaderboards, props: { endpoint: 'players' }, meta: { page: 'Players' } },
@@ -53,10 +55,14 @@ export const router = createRouter({
     ]
 });
 
+/** What the open page is about, undefined until its name is known */
+export const answer = shallowRef<Answer>();
+/** Names of the worlds and entities that were seen so far, by the url that the API has them at */
+const names = new Map<string, string>();
 /** Counts the pages opened so far. Every page is built from scratch, even when only the url's parameters differ */
 export const opened = ref(0);
-/** How far each entry of the browser's history was scrolled when the visitor left it. The body scrolls, not the window */
-const tops = new Map<number, number>();
+/** How far each entry of the browser's history was scrolled when the visitor left it */
+const scrolls = new Map<number, ScrollToOptions[]>();
 /** Entry of the open page in the browser's history */
 let entry = 0;
 /** Whether the navigation that is about to start goes back or forward */
@@ -66,33 +72,51 @@ let next: RouteLocationNormalized | undefined;
 /** Url that update_url is setting */
 let updating = '';
 
+/** What scrolls on the open page: the worlds have their own box as well */
+const scrollers = () => [document.documentElement, document.querySelector('.world-list')];
 const without_hash = (route: RouteLocationNormalized) => route.fullPath.split('#')[0];
 
-/**
- * Asks the API about the world or entity of a page
- * @param from The page that the visitor leaves, whose answer can be used again
- * @returns The answer, undefined for the pages that need none
- */
-async function look_up(to: RouteLocationNormalized, from?: RouteLocationNormalized): Promise<Answer | undefined>
+/** What to ask the API for the name of a page's world or entity, if it's about one */
+function subject(page: RouteLocation): { url: string; args: QueryArgs } | undefined
 {
-    const url = `/api/${encodeURIComponent(String(to.params.world))}`;
-    if(to.name === 'world')
-    {
-        const { status, data } = await ask<WorldOverview>(url, {});
-        return { url, status, world: data?.world };
-    }
-    if(!to.meta.entity)
+    const url = `/api/${encodeURIComponent(String(page.params.world))}`;
+    if(page.name === 'world')
+        return { url, 'args': {} };
+    if(!page.meta.entity)
         return undefined;
-
     //Reads the id like PHP does for the link preview: it's 0 without a number, and 1e2 is 100.
     //The page's own requests carry what the visitor typed
-    const id = Math.trunc(parseFloat(String(get_params(to.fullPath).id))) || 0;
-    const entity = `${url}/${to.meta.entity}?id=${id}`;
+    const id = Math.trunc(parseFloat(String(get_params(page.fullPath).id))) || 0;
+    return { 'url': `${url}/${page.meta.entity}`, 'args': { 'id': id, 'view': 'name' } };
+}
+
+/** Keeps the name that a link has for its page, to show it as soon as the page opens */
+export function remember(to: string, name: string): void
+{
+    const about = subject(router.resolve(to));
+    if(about)
+        names.set(join(about.url, about.args), name);
+}
+
+/** Asks the API about the world or entity of a page, even when its name is known: it may have changed, or be missing */
+function look_up(page: RouteLocation): void
+{
+    const about = subject(page);
+    if(!about)
+    {
+        answer.value = undefined;
+        return;
+    }
+    const url = join(about.url, about.args);
     //The tabs of an entity share its name
-    if(from?.meta.answer?.url === entity && from.meta.answer.name !== undefined)
-        return from.meta.answer;
-    const { status, data } = await ask<Named>(`${url}/${to.meta.entity}`, { 'id': id, 'view': 'name' });
-    return { url: entity, status, name: data && (data.name ?? '') };
+    if(page.meta.entity && answer.value?.url === url && answer.value.sure)
+        return;
+    const known = names.get(url);
+    answer.value = known === undefined ? undefined : { url, 'name': known };
+    GET<Partial<WorldOverview & Named>>(about.url, about.args, ({ world, name }) => {
+        answer.value = { url, world, 'name': world?.name ?? name ?? '', 'sure': true };
+        names.set(url, answer.value.name!);
+    }, true);
 }
 
 router.options.history.listen(() => { travels = true; });
@@ -101,7 +125,6 @@ router.beforeEach((to) => {
     to.meta.travelled = travels;
     travels = false;
 });
-router.beforeResolve(async (to, from) => { to.meta.answer = await look_up(to, from); });
 
 router.afterEach((to, from, failure) => {
     if(next === to)
@@ -114,7 +137,8 @@ router.afterEach((to, from, failure) => {
     if(isNavigationFailure(failure, NavigationFailureType.duplicated))
     {
         next = undefined;//The visitor stays, wherever they were going
-        reload();
+        answer.value = undefined;
+        open(router.currentRoute.value);//Again, after a click on a link to it
     }
     if(failure)
         return;
@@ -123,45 +147,33 @@ router.afterEach((to, from, failure) => {
     entry = history.state.position;
     if(from !== START_LOCATION && without_hash(to) === without_hash(from))
         return;
-    tops.set(left, document.body.scrollTop);
+    scrolls.set(left, scrollers().map((box) => ({ 'left': box?.scrollLeft, 'top': box?.scrollTop })));
     open(to);
     if(to.meta.travelled)
-        scroll_back(tops.get(entry) ?? 0);
+        scroll_back(scrolls.get(entry) ?? []);
 });
 
 /** Shows a page from its start, or that it's missing */
 function open(page: RouteLocationNormalized): void
 {
-    cancel_requests();
-    const status = page.meta.answer?.status;
-    //422: an id that no entity can have
-    missing.value = page.name === 'missing' || status === 404 || status === 422;
+    cancel_requests(true);
+    missing.value = page.name === 'missing';
     if(!missing.value)
         document.title = `${page.meta.page ?? page.params.world} - tw2 stats`;
     opened.value++;
-    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
     sessionStorage.removeItem('reloaded');
-}
-
-/** Opens the open page again, after a click on a link to it */
-async function reload(): Promise<void>
-{
-    const count = opened.value;
-    const answer = await look_up(router.currentRoute.value);
-    if(next || count !== opened.value)
-        return;
-    router.currentRoute.value.meta.answer = answer;
-    open(router.currentRoute.value);
+    look_up(page);
 }
 
 /** Scrolls a page that opened again to where the visitor left it, once it's as long as it was */
-async function scroll_back(top: number): Promise<void>
+async function scroll_back(places: ScrollToOptions[]): Promise<void>
 {
     const page = opened.value;
     await nextTick();
     await settled();
     if(page === opened.value)
-        document.body.scrollTop = top;
+        scrollers().forEach((box, index) => { box?.scrollTo(places[index]); });
 }
 
 //A page's code couldn't be loaded, e.g. because a deploy replaced it: load the page from the server, with the new code
@@ -194,7 +206,8 @@ export function update_url(args: QueryArgs): void
     //The visitor is leaving: a late answer must not keep them here
     if(next && updating === '')
         return;
-    const url = router.currentRoute.value.path + page_query(args);
-    updating = router.resolve(url).fullPath;
-    router.replace(url);
+    //The router writes some characters of the query, e.g. the colon, in its own way: ask it for the url it will open
+    const { path, query } = router.resolve(router.currentRoute.value.path + page_query(args));
+    updating = router.resolve({ path, query }).fullPath;
+    router.replace({ path, query });
 }

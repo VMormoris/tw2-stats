@@ -24,6 +24,17 @@ class WorldServiceTest extends ServiceTestCase
         $this->service = $this->app->make(WorldService::class);
     }
 
+    public function test_directory_adds_the_active_players(): void
+    {
+        World::factory()->create(['wid' => 'zz0']);
+        Player::factory()->create(['wid' => self::WORLD, 'points' => 10]);
+
+        $active = array_column($this->service->directory(), 'active', 'wid');
+
+        $this->assertSame(1, $active[self::WORLD]);
+        $this->assertNull($active['zz0']);
+    }
+
     public function test_overview_holds_the_world(): void
     {
         World::where('wid', self::WORLD)->update(['tribes' => 3]);
@@ -36,24 +47,31 @@ class WorldServiceTest extends ServiceTestCase
 
     public function test_tribes_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
+        // The graphs end at the world's last update, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaLeads(self::WORLD);
 
         $tribes = $this->service->tribes(self::WORLD);
 
         $this->assertSame(['top5', 'history', 'count'], array_keys($tribes));
         $this->assertSame([1, 2, 3], $tribes['top5']->pluck('id')->all());
+        // Gamma (3) too, whose rank isn't among the first 5
+        $this->assertSame([1, 2, 3], $tribes['history']->pluck('id')->unique()->sort()->values()->all());
         $this->assertWeek($tribes['history'], 1);
         $this->assertSame(3, $tribes['count']);
     }
 
     public function test_players_holds_the_top5_their_ranks_of_the_past_7_days_and_how_many_villages_the_top10_tribes_hold(): void
     {
+        // The graphs end at the world's last update, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->alphaLeads(self::WORLD);
 
         $players = $this->service->players(self::WORLD);
 
         $this->assertSame(['top5', 'history', 'count'], array_keys($players));
         $this->assertSame([10, 11, 12], $players['top5']->pluck('id')->all());
+        $this->assertSame([10, 11, 12], $players['history']->pluck('id')->unique()->sort()->values()->all());
         $this->assertWeek($players['history'], 10);
         // How many villages the top 10 tribes hold, as for tribes: Dan's is left out
         $this->assertSame(3, $players['count']);
@@ -92,7 +110,7 @@ class WorldServiceTest extends ServiceTestCase
         $this->alphaLeads('zz0');
         $this->cidTakesSixVillages('zz0');
         Tribe::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1]);
-        Player::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1]);
+        Player::where('wid', 'zz0')->where('id', '<>', 0)->update(['name' => DB::raw("'Z' || name"), 'rankno' => 1, 'timestamp' => '2026-01-11 12:00:00']);
         Village::factory()->create(['wid' => 'zz0', 'tid' => 2]);
 
         $this->assertEquals($expected, $call($this->service));
@@ -110,9 +128,8 @@ class WorldServiceTest extends ServiceTestCase
     }
 
     /**
-     * Checks Alpha's or Ann's ranks in a rank history: hourly from the 4th at 15:00,
-     * the first full hour of the past 7 days, to the last dump on the 10th at 12:00,
-     * where rank 2 passes to rank 1
+     * Checks Alpha's or Ann's ranks in a rank history: hourly for the 7 days up
+     * to the last dump, on the 10th at 12:00, where rank 2 passes to rank 1
      * @param iterable $history The ranks, by time
      * @param int $id Alpha's or Ann's id
      */
@@ -120,8 +137,8 @@ class WorldServiceTest extends ServiceTestCase
     {
         $rows = collect($this->arrays($history))->where('id', $id)->values();
 
-        $this->assertCount(142, $rows);
-        $this->assertSame(['id' => $id, 'rankno' => 2, 'timestamp' => '2026-01-04 15:00:00'], $rows->first());
+        $this->assertCount(168, $rows);
+        $this->assertSame(['id' => $id, 'rankno' => 2, 'timestamp' => '2026-01-03 13:00:00'], $rows->first());
         $this->assertSame(['id' => $id, 'rankno' => 1, 'timestamp' => '2026-01-10 12:00:00'], $rows->last());
     }
 

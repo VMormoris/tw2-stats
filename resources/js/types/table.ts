@@ -4,6 +4,8 @@ export interface Piece
     text: string;
     /** Page it links to */
     to?: string;
+    /** Name of the tribe, player or village that the page is about */
+    name?: string;
     /** CSS classes */
     style?: string;
     bold?: boolean;
