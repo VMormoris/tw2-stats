@@ -85,7 +85,8 @@ function onShowChange(newshow: Show)
 function onFilterChange(event: Event)
 {
     history.replaceState({ ...history.state, 'search': search.value }, '');
-    const str = (event.target as HTMLInputElement).value.toLowerCase();
+    const typed = (event.target as HTMLInputElement).value.toLowerCase();
+    const str = typed.trim().length < 3 ? '' : typed;//Shorter ones match almost everything
     if(str != data.value['filter'])
     {
         data.value['filter'] = str;
