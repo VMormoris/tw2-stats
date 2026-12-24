@@ -68,7 +68,7 @@ class VillageService
      */
     public function conquers(string $world, int $id, string $filter, int $page, int $items): array
     {        
-        return $this->conquers->ofVillage($world, $id, $page, $items)->toArray();
+        return $this->conquers->ofVillage($world, $id, $filter, $page, $items)->toArray();
     }
 
     /**

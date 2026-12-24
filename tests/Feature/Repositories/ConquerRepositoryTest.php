@@ -167,20 +167,29 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         $this->conquers(self::WORLD);
 
-        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
-        $this->assertSame(array_diff_key(self::row(7), ['vid' => true, 'vname' => true]), $this->repository->ofVillage(self::WORLD, 100, 1, 12)->items()[0]->toArray());
-        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
-        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
+        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, '', 1, 12)));
+        $this->assertSame(array_diff_key(self::row(7), ['vid' => true, 'vname' => true]), $this->repository->ofVillage(self::WORLD, 100, '', 1, 12)->items()[0]->toArray());
+        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, '', 1, 12)));
+        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, '', 1, 12)));
+    }
+
+    public function test_of_village_filters_on_the_lowercase_names(): void
+    {
+        $this->conquers(self::WORLD);
+
+        foreach (['fort_one' => [7, 1], 'cid' => [7], 'barbarians' => [1], 'beta' => [7], 'not in tribe' => [1], 'bob' => [], 'v100' => []] as $filter => $days) {
+            $this->assertSame($days, $this->days($this->repository->ofVillage(self::WORLD, 100, $filter, 1, 12)), $filter);
+        }
     }
 
     public function test_of_village_pages(): void
     {
         $this->conquers(self::WORLD);
 
-        $page = $this->repository->ofVillage(self::WORLD, 100, 2, 1);
+        $page = $this->repository->ofVillage(self::WORLD, 100, '', 2, 1);
         $this->assertSame(2, $page->total());
         $this->assertSame([1], $this->days($page));
-        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, 3, 1)));
+        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, '', 3, 1)));
     }
 
     public function test_counts_the_conquers_of_a_player_or_tribe(): void
@@ -332,7 +341,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'lossesOfTribe' => [fn (ConquerRepository $repository) => $repository->lossesOfTribe(self::WORLD, 1, '', 1, 12)],
             'gainsOfTribe' => [fn (ConquerRepository $repository) => $repository->gainsOfTribe(self::WORLD, 1, '', 1, 12)],
             'internalsOfTribe' => [fn (ConquerRepository $repository) => $repository->internalsOfTribe(self::WORLD, 1, '', 1, 12)],
-            'ofVillage' => [fn (ConquerRepository $repository) => $repository->ofVillage(self::WORLD, 100, 1, 12)],
+            'ofVillage' => [fn (ConquerRepository $repository) => $repository->ofVillage(self::WORLD, 100, '', 1, 12)],
             'countLostByPlayer' => [fn (ConquerRepository $repository) => $repository->countLostByPlayer(self::WORLD, 10)],
             'countGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countGainedByPlayer(self::WORLD, 10)],
             'countLostByTribe' => [fn (ConquerRepository $repository) => $repository->countLostByTribe(self::WORLD, 1)],

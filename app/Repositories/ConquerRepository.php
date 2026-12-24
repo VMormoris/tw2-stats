@@ -325,12 +325,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
-     * @return LengthAwarePaginator The village's takeovers, newest first
+     * @return LengthAwarePaginator The village's takeovers, newest first, matched on the name it had, the player and tribe names
      */
-    public function ofVillage(string $world, int $id, int $page, int $items): LengthAwarePaginator
+    public function ofVillage(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.name',
             'villages.x', 'villages.y',
@@ -346,6 +349,13 @@ class ConquerRepository
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->where('conquers.vid', '=', $id)
+            ->where(function($query) use ($filter){
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr2.nname', $filter, caseSensitive: true);
+            })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
             ->paginate($items, ['*'], 'page', $page)->withQueryString();

@@ -73,11 +73,12 @@ class VillageServiceTest extends ServiceTestCase
         $this->assertPage($this->service->history(self::WORLD, 100, 1, 2), 3, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00', '2026-01-08 12:00:00']);
     }
 
-    public function test_conquers_returns_the_page_whatever_the_filter(): void
+    public function test_conquers_returns_the_page(): void
     {
         $this->bobThenAnnTakeFort(self::WORLD);
 
-        $this->assertPage($this->service->conquers(self::WORLD, 100, 'nobody', 1, 10), 2, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00']);
+        $this->assertPage($this->service->conquers(self::WORLD, 100, '', 1, 10), 2, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00']);
+        $this->assertPage($this->service->conquers(self::WORLD, 100, 'ann', 1, 10), 1, 'timestamp', ['2026-01-10 14:00:00']);
     }
 
     public function test_name_adds_the_coordinates(): void
