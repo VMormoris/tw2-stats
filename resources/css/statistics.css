@@ -103,8 +103,8 @@
 /* What stands where something is loading, as high as what loads. A gleam goes over each one, and all of them start and finish together whatever their size */
 /* !important: over the colors of the texts it stands for */
 .skeleton { --bar: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--soft) 20%, transparent) 50%, transparent 70%) 0 0 / 300% 100% color-mix(in srgb, var(--soft) 13%, transparent); color: transparent !important; background: var(--bar); border-radius: 4px; user-select: none; box-decoration-break: clone }
-.loading :is(.mock, .ring svg) { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
-.skeleton, .loading :is(.mock, .ring svg) { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
+.loading .mock { mask: linear-gradient(100deg, rgb(0 0 0 / .55) 30%, #000 50%, rgb(0 0 0 / .55) 70%) 0 0 / 300% 100% }
+.skeleton, .loading .mock { animation: gleam 2s cubic-bezier(.65, 0, .35, 1) infinite }
 /* Rests before it starts again */
 @keyframes gleam {
     from { background-position: 100% 0; mask-position: 100% 0 }
@@ -233,7 +233,19 @@
 .ring path { stroke-width: 13; stroke-linecap: butt; cursor: pointer; transition: opacity .15s }
 .ring .skeleton { justify-self: center }
 .ring strong + .skeleton { margin-top: 4px; line-height: 13px }
-.ring circle { stroke-width: 13; stroke: color-mix(in srgb, var(--soft) 17%, transparent) }
+.ring circle { stroke-width: 13; stroke: color-mix(in srgb, var(--soft) 33%, transparent) }
+/* The gleam goes around the ring in the time that it goes over the rest, and fades at the top where it starts and ends */
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg }
+@property --shine { syntax: '<number>'; inherits: false; initial-value: .4 }
+.loading .ring svg {
+    mask: conic-gradient(from var(--turn), rgb(0 0 0 / var(--shine)), rgb(0 0 0 / .4) 70deg 290deg, rgb(0 0 0 / var(--shine)));
+    animation: around 2s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+@keyframes around {
+    from { --turn: 0deg; --shine: .4 }
+    18%, 52% { --shine: 1 }
+    70%, to { --turn: 360deg; --shine: .4 }
+}
 .donut tr { cursor: pointer; transition: opacity .15s }
 .page .donut td { padding: 10px 0 10px 12px; color: var(--soft); white-space: nowrap }
 .page .donut td:first-child { width: 100%; padding-left: 22px; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--ink) }
