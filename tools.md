@@ -7,7 +7,6 @@
 * [Vue3](https://vuejs.org/)
 * [Vue Router](https://router.vuejs.org/)
 * [TypeScript](https://www.typescriptlang.org/)
-* [Bootstrap](https://getbootstrap.com/)
 * [ForkAwesome](https://forkaweso.me/Fork-Awesome/)
 * [Figtree](https://github.com/erikdkennedy/figtree)
 * [Cormorant](https://github.com/CatharsisFonts/Cormorant)

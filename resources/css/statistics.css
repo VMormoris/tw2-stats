@@ -54,6 +54,7 @@
     position: absolute;
     z-index: 2;
     display: none;
+    margin-block: 2px;
     padding: 4px;
     min-width: 144px;
     background: var(--rail);
