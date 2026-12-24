@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import SiteIcon from '../components/layout/SiteIcon.vue';
+import SkeletonText from '../components/layout/SkeletonText.vue';
 import PageLink from '../components/navigation/PageLink.vue';
 import ServerPicker from '../components/world/ServerPicker.vue';
 import { ask } from '@/lib/api';
@@ -76,15 +77,14 @@ watch([server, search], () => {
 <section class="browser" aria-labelledby="worlds-heading">
     <h1 id="worlds-heading">World Statistics</h1>
     <div id="directory">
-        <p v-if="state === 'loading'" role="status">Loading worlds…</p>
-        <p v-else-if="state === 'failed'" role="alert">Couldn't load worlds. <button type="button" @click="load">Try again</button></p>
-        <p v-else-if="!worlds.length">No worlds are available yet.</p>
+        <p v-if="state === 'failed'" role="alert">Couldn't load worlds. <button type="button" @click="load">Try again</button></p>
+        <p v-else-if="state === 'ready' && !worlds.length">No worlds are available yet.</p>
         <template v-else>
             <div class="filters">
                 <server-picker v-model="server" :servers="servers"></server-picker>
                 <input v-model="search" type="search" aria-label="Search worlds" placeholder="Name or ID">
             </div>
-            <p v-if="!results.length" role="status">No matching worlds. Try a different name or server.</p>
+            <p v-if="state === 'ready' && !results.length" role="status">No matching worlds. Try a different name or server.</p>
             <div v-else class="world-list" @scroll="popover = undefined">
                 <table aria-label="Worlds">
                     <thead>
@@ -96,7 +96,17 @@ watch([server, search], () => {
                             <th></th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody v-if="state === 'loading'" class="loading" aria-busy="true">
+                        <tr v-for="row in 20" :key="row">
+                            <td class="status"></td>
+                            <th scope="row"><b><skeleton-text text="EN100"></skeleton-text></b><skeleton-text text="World name"></skeleton-text></th>
+                            <td><skeleton-text text="1,000"></skeleton-text><span class="meter unknown"></span></td>
+                            <td><skeleton-text text="100"></skeleton-text></td>
+                            <td><skeleton-text text="1,000"></skeleton-text></td>
+                            <td><site-icon name="arrow"></site-icon></td>
+                        </tr>
+                    </tbody>
+                    <tbody v-else>
                         <tr v-for="world in results" :key="world.wid">
                             <td class="status" :class="{ active: !world.finished }">
                                 <span class="sr-only">{{ status(world) }}</span>
