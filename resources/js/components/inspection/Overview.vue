@@ -145,7 +145,7 @@ onMounted(() => {
         info.value.push({ 'ID': details['id'] });
         info.value.push({ 'Name': details['name']});
         info.value.push({ 'Coordinates': `(${details['x']}|${details['y']})` });
-        info.value.push({ 'Owner': named(`/${world}/player?id=${details['pid']}`, details['owner']) });
+        info.value.push({ 'Owner': details['pid'] === 0 ? details['owner'] : named(`/${world}/player?id=${details['pid']}`, details['owner']) });
         info.value.push({ 'Points': format(details['points']) });
         info.value.push({ 'Conquers': conquers });
         info.value.push({ 'Province': details['provname'] });
