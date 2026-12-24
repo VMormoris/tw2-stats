@@ -51,7 +51,7 @@ const faded = (index: number) => selected.value !== undefined && selected.value 
 <figure class="graph donut" :class="{ loading }" :aria-busy="loading">
     <h3>{{ title }}</h3>
     <div v-if="loading">
-        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/></svg></div>
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/></svg><p><strong><skeleton-text text="10"></skeleton-text></strong><skeleton-text text="villages"></skeleton-text></p></div>
         <table>
             <tbody>
                 <tr v-for="row in 7" :key="row"><td><button type="button" class="skeleton" disabled></button><skeleton-text text="Player name"></skeleton-text></td><td><skeleton-text text="10"></skeleton-text></td><td><skeleton-text text="10%"></skeleton-text></td></tr>
