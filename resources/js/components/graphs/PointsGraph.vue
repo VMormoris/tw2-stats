@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TimeGraph from './TimeGraph.vue';
+import SkeletonText from '../layout/SkeletonText.vue';
 import { area, line, signed, steps, tickLabels, ticks, trend, type Point } from '../../charts';
 import { format } from '@/lib/format';
 
-const props = defineProps<{ points: Point[] }>();
+const props = defineProps<{ points: Point[]; loading?: boolean }>();
 
 const height = 225;
 const values = computed(() => props.points.map((point) => point.y));
@@ -21,10 +22,11 @@ const y = (value: number) => bottom - (value - lowest.value) / (axis.value.at(-1
 </script>
 
 <template>
-<time-graph title="Points" :times="points.map((point) => point.x)" :values="values" :hours="72" :height="height" :gutter="gutter">
+<time-graph title="Points" :times="points.map((point) => point.x)" :values="values" :hours="72" :height="height" :gutter="gutter" :loading="loading">
     <template #value="{ at }">
         <span v-if="points.length > 1" :class="trend(change(at))">{{ change(at) ? signed(change(at)) : 'No change' }}</span>
     </template>
+    <template #loading-legend><p class="graph-reading"><strong><skeleton-text text="1,000,000"></skeleton-text></strong></p></template>
     <template #legend="{ at }">
         <p class="graph-reading">
             <strong>{{ format(values[at ?? values.length - 1]!) }}</strong>
