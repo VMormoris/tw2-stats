@@ -83,7 +83,7 @@ class WorldDumper:
         self.__world = settings['world']
         self.__timestamp = None
         self.__state = False
-        #Set when the dump is finished or has failed
+        #Set when the dump is ready to be saved or has failed
         self.__done = threading.Event()
         self.__failed = False
         self.__command = { 
@@ -120,6 +120,8 @@ class WorldDumper:
                     elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
                         break
                     elif not self.__failed:
+                        self.__save()
+                        self.__state = True
                         return
                 if time.monotonic() + retry >= deadline:
                     break
@@ -271,58 +273,61 @@ class WorldDumper:
             self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset + 150, 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
     
     def __finish(self):
-        '''Finish taking dump update db
+        '''Finish taking dump, start() saves it
         '''
         self.__client.disconnect()
-        self.__state = True
-        
+        self.__done.set()
+
+    def __save(self):
+        '''Writes the dump to the db in one transaction
+        '''
         tribes = self.__data['tribes']
         players = self.__data['players']
         villages = self.__data['villages']
         print('Starting updating databases')
         #Connects with the PG* environment variables
         conn = pgdb.connect('')
-        cur = conn.cursor()
-        cur.execute(update_world, (len(tribes), len(players), len(villages), self.__world))
-        conn.commit()
+        try:
+            cur = conn.cursor()
+            cur.execute(update_world, (len(tribes), len(players), len(villages), self.__world))
 
-        #Update tribes
-        query = 'UPDATE tribes SET active = false WHERE wid = %s;'
-        cur.execute(query, (self.__world,))
-        for tribe in tribes:
-            params = (
-                self.__world, tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp,
-                tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp
-            )
-            cur.execute(upsert_tribes, params)
+            #Update tribes
+            query = 'UPDATE tribes SET active = false WHERE wid = %s;'
+            cur.execute(query, (self.__world,))
+            for tribe in tribes:
+                params = (
+                    self.__world, tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp,
+                    tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp
+                )
+                cur.execute(upsert_tribes, params)
 
-        #Update players
-        for player in players:
-            tid = 0
-            if player['tribe_id']:
-                tid = player['tribe_id']
-            params = (
-                self.__world, player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp,
-                player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp
-            )
-            cur.execute(upsert_players, params)
+            #Update players
+            for player in players:
+                tid = 0
+                if player['tribe_id']:
+                    tid = player['tribe_id']
+                params = (
+                    self.__world, player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp,
+                    player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp
+                )
+                cur.execute(upsert_players, params)
         
-        #Update villages
-        for village in villages:
-            tid = 0
-            pid = 0
-            if village['tribe_id']:
-                tid = village['tribe_id']
-            if village['character_id']:
-                pid = village['character_id']
-            params = (
-                self.__world, village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
-                village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
-            )
-            cur.execute(upsert_villages, params)
+            #Update villages
+            for village in villages:
+                tid = 0
+                pid = 0
+                if village['tribe_id']:
+                    tid = village['tribe_id']
+                if village['character_id']:
+                    pid = village['character_id']
+                params = (
+                    self.__world, village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
+                    village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
+                )
+                cur.execute(upsert_villages, params)
 
-        conn.commit()
-        cur.close()
-        conn.close()
+            conn.commit()
+        finally:
+            #Rolls back unless everything was committed
+            conn.close()
         print('Done updating databases')
-        self.__done.set()

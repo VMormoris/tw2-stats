@@ -171,6 +171,27 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.assertLessEqual(self.clock.now, TIMEOUT)
         self.assertFalse(dumper.isFinished())
 
+    def test_failed_save_commits_nothing_and_skips_the_world(self):
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
+            'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
+        })
+        with mock.patch('builtins.open', mock.mock_open()), mock.patch.object(WorldDumper.pgdb, 'connect') as connect:
+            conn = connect.return_value
+            #The world's totals are written, the tribes aren't
+            conn.cursor.return_value.execute.side_effect = [None, WorldDumper.pgdb.OperationalError('broken write')]
+            dumper = self.dumper()
+            with self.assertRaises(WorldDumper.pgdb.OperationalError):
+                dumper.start()
+        conn.commit.assert_not_called()
+        conn.close.assert_called_once_with()
+        self.assertFalse(dumper.isFinished())
+        self.assertEqual(self.connections, [0.0])
+        self.assertLess(self.clock.now, 60.0)
+
     def test_failed_player_ranking_resumes_at_its_page(self):
         def players(offset):
             return {'type': 'Ranking/character', 'data': {'total': 300, 'offset': offset, 'ranking': [{
@@ -196,6 +217,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.assertEqual([r['data']['offset'] for r in self.emitted('Ranking/getCharacterRanking')], [0, 150, 150])
         self.assertEqual(len(self.emitted('Map/getVillagesByArea')), 1)
         self.assertTrue(dumper.isFinished())
+        connect.return_value.commit.assert_called_once_with()
         connect.return_value.cursor.return_value.execute.assert_any_call(WorldDumper.update_world, (0, 300, 0, 'en1'))
 
     def test_unexpected_error_closes_the_connection(self):
