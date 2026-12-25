@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import socket
+import threading
 import time
 import types
 import unittest
@@ -154,6 +155,62 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.assertLessEqual(self.clock.now, TIMEOUT)
         self.assertFalse(dumper.isFinished())
         self.assertEqual(self.sio.method_calls[-1], mock.call.disconnect())
+
+    def test_unanswered_login_disconnects_before_the_wait(self):
+        last_calls = []
+        sleep = self.clock.sleep
+        def record(seconds):
+            if seconds == WorldDumper.FIRST_RETRY:
+                last_calls.append(self.sio.method_calls[-1])
+            sleep(seconds)
+        with mock.patch.object(WorldDumper.time, 'sleep', record):
+            self.dumper().start()
+        self.assertEqual(last_calls, [mock.call.disconnect()])
+
+    def test_dump_finished_during_the_login_wait_is_not_retried(self):
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
+            'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
+        })
+        main = threading.current_thread()
+        #The callbacks have ended, or are held up in a slow disconnect
+        settled = threading.Event()
+        checked = threading.Event()
+        threads = []
+        def answer(event, msg):
+            self.emit(event, msg)
+            settled.set()
+        def emit(event, msg):
+            if threading.current_thread() is main:
+                threads.append(threading.Thread(target=answer, args=(event, msg)))
+                threads[-1].start()
+            else:
+                self.emit(event, msg)
+        def disconnect():
+            if threading.current_thread() is not main:
+                settled.set()
+                checked.wait(5)
+        sleep = self.clock.sleep
+        def main_sleep(seconds):
+            if threading.current_thread() is main:
+                if seconds == 10:
+                    settled.wait(5)
+                else:
+                    #start() has made its check and is retrying
+                    checked.set()
+                    threads[-1].join(5)
+            sleep(seconds)
+        self.sio.emit.side_effect = emit
+        self.sio.disconnect.side_effect = disconnect
+        with mock.patch('builtins.open', mock.mock_open()), mock.patch.object(WorldDumper.pgdb, 'connect'), \
+                mock.patch.object(WorldDumper.time, 'sleep', main_sleep):
+            dumper = self.dumper()
+            dumper.start()
+        self.assertEqual(self.connections, [0.0])
+        self.assertTrue(dumper.isFinished())
 
     def test_failed_dump_backs_off_and_resumes_where_it_stopped(self):
         self.answers.update({

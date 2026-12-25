@@ -117,9 +117,12 @@ class WorldDumper:
                     time.sleep(10)
                     if self.__client.totalEmits() <= 2 and not self.__done.is_set():
                         print('Queue empty!!!')
+                        #A late answer would carry on with the dump during the wait
+                        self.__client.disconnect()
                     elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
                         break
                     elif not self.__failed:
+                        self.__client.disconnect()
                         self.__save()
                         self.__state = True
                         return
@@ -273,9 +276,8 @@ class WorldDumper:
             self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset + 150, 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
     
     def __finish(self):
-        '''Finish taking dump, start() saves it
+        '''Finish taking dump, start() disconnects and saves it
         '''
-        self.__client.disconnect()
         self.__done.set()
 
     def __save(self):
