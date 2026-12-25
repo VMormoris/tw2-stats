@@ -283,9 +283,10 @@ class WorldDumper:
     def __save(self):
         '''Writes the dump to the db in one transaction
         '''
-        tribes = self.__data['tribes']
-        players = self.__data['players']
-        villages = self.__data['villages']
+        #By id, as a retry can receive a page again
+        tribes = {tribe['tribe_id']: tribe for tribe in self.__data['tribes']}.values()
+        players = {player['character_id']: player for player in self.__data['players']}.values()
+        villages = {village['id']: village for village in self.__data['villages']}.values()
         print('Starting updating databases')
         #Connects with the PG* environment variables
         conn = pgdb.connect('')

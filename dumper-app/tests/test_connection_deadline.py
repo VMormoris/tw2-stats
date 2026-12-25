@@ -249,6 +249,24 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.assertEqual(self.connections, [0.0])
         self.assertLess(self.clock.now, 60.0)
 
+    def test_rows_received_twice_are_saved_once(self):
+        village = {'id': 1, 'name': 'v', 'character_id': 3, 'tribe_id': 2, 'x': 1, 'y': 1, 'points': 1, 'province_name': 'p'}
+        ranked = {'name': 'n', 'tag': 't', 'members': 1, 'points': 1, 'bash_points_off': 0, 'bash_points_def': 0,
+            'bash_points_total': 0, 'rank': 1, 'villages': 1, 'victory_points': 0, 'tribe_id': 2, 'character_id': 3}
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': [village, village]}},
+            'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 2, 'offset': 0, 'ranking': [ranked, ranked]}},
+            'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 2, 'offset': 0, 'ranking': [ranked, ranked]}},
+        })
+        with mock.patch('builtins.open', mock.mock_open()), mock.patch.object(WorldDumper.pgdb, 'connect') as connect:
+            self.dumper().start()
+        execute = connect.return_value.cursor.return_value.execute
+        execute.assert_any_call(WorldDumper.update_world, (1, 1, 1, 'en1'))
+        #The world, the tribes' reset and one row of each kind
+        self.assertEqual(execute.call_count, 5)
+
     def test_failed_player_ranking_resumes_at_its_page(self):
         def players(offset):
             return {'type': 'Ranking/character', 'data': {'total': 300, 'offset': offset, 'ranking': [{
