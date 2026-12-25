@@ -4,7 +4,10 @@ import threading
 import time
 
 #A dump that takes longer is given up until the next hour
-TIMEOUT = 30 * 60.0
+TIMEOUT = 10 * 60.0
+#Waits between attempts, doubling from the first up to the max
+FIRST_RETRY = 15.0
+MAX_RETRY = 4 * 60.0
 
 upsert_tribes = '''
 INSERT INTO tribes(wid, id, name, nname, tag, active, members, points, offbash, defbash, totalbash, rankno, villages, vp, timestamp)
@@ -72,13 +75,15 @@ class WorldDumper:
         self.__startX = 500 - 2 * 125
         self.__startY = 500 - 2 * 125
         self.__endX = 500 + 2 * 125
-        self.__client = tw2c(settings['server'], settings['token'])
+        #Connects in start(), within the dump's deadline
+        self.__server = settings['server']
+        self.__client = tw2c(token=settings['token'])
         self.__name = settings['name']
         self.__pass = settings['pass']
         self.__world = settings['world']
         self.__timestamp = None
         self.__state = False
-        #Set when the dump is finished or has failed
+        #Set when the dump is ready to be saved or has failed
         self.__done = threading.Event()
         self.__failed = False
         self.__command = { 
@@ -93,34 +98,44 @@ class WorldDumper:
         return self.__state
 
     def start(self):
-        '''Take a dump, retrying until it's finished or has taken longer than TIMEOUT
+        '''Take a dump, retrying with backoff until it's finished or no retry
+        would start before TIMEOUT
         '''
         deadline = time.monotonic() + TIMEOUT
-        while True:
-            ts = time.localtime()
-            self.__state = False
-            self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
-            self.__done.clear()
-            self.__failed = False
-            print('Attempting loggin')
-            self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
-            time.sleep(10)
-            if self.__client.totalEmits() <= 2 and not self.__done.is_set():
-                print('Queue empty!!!')
+        retry = FIRST_RETRY
+        try:
+            connected = self.__client.connect(self.__server)
+            while True:
+                if connected:
+                    ts = time.localtime()
+                    self.__state = False
+                    self.__timestamp = time.strftime('%Y-%m-%d %H:00:00', ts)
+                    self.__done.clear()
+                    self.__failed = False
+                    print('Attempting loggin')
+                    self.__client.emit('Authentication/login', { 'name': self.__name, 'pass': self.__pass }, self.__onlogin)
+                    time.sleep(10)
+                    if self.__client.totalEmits() <= 2 and not self.__done.is_set():
+                        print('Queue empty!!!')
+                        #A late answer would carry on with the dump during the wait
+                        self.__client.disconnect()
+                    elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
+                        break
+                    elif not self.__failed:
+                        self.__client.disconnect()
+                        self.__save()
+                        self.__state = True
+                        return
+                if time.monotonic() + retry >= deadline:
+                    break
+                print('Retrying', self.__world, 'in', retry, 'seconds')
+                time.sleep(retry)
+                retry = min(2 * retry, MAX_RETRY)
                 self.__state = False
-                self.__client.restart(deadline)
-            elif not self.__done.wait(max(deadline - time.monotonic(), 0)):
-                break
-            elif not self.__failed:
-                return
-            else:
-                time.sleep(120.0)
-                self.__state = False
-                self.__client.restart(deadline)
-            if time.monotonic() >= deadline:
-                break
-        print('Giving up on', self.__world, 'until the next hour')
-        self.__client.disconnect()
+                connected = self.__client.restart()
+            print('Giving up on', self.__world, 'until the next hour')
+        finally:
+            self.__client.disconnect()
 
     def __fail(self):
         '''Has start() retry the dump
@@ -135,7 +150,7 @@ class WorldDumper:
             self.__player_id = obj['data']['player_id']
             self.__client.emit('Authentication/selectCharacter', { 'id': self.__player_id, 'world_id': self.__world }, self.__onworld_selection)
         elif obj['type'] == 'System/error' or obj['type'] == 'Exception/ErrorException':
-            print('Login failed')
+            print('Login failed:', obj)
             self.__client.disconnect()
         else:
             print('Ignoring:', obj)
@@ -157,7 +172,7 @@ class WorldDumper:
         elif self.__command['type'] == 'Ranking/getTribeRanking':
             offset = self.__command['offset']
             self.__client.emit('Ranking/getTribeRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset, 'order_by': 'rank', 'order_dir': 0, 'query': '' }, self.__ontribes)
-        elif self.__command['type'] == 'getCharacterRanking':
+        elif self.__command['type'] == 'Ranking/getCharacterRanking':
             offset = self.__command['offset']
             self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset, 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
 
@@ -243,7 +258,7 @@ class WorldDumper:
             
         if obj['type'] != 'Ranking/character':
             print(obj)
-            if self.__command['type'] == 'Ranking/getPlayerRanking':
+            if self.__command['type'] == 'Ranking/getCharacterRanking':
                 self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': self.__command['offset'], 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
                 return
         total = obj['data']['total']
@@ -261,58 +276,61 @@ class WorldDumper:
             self.__client.emit('Ranking/getCharacterRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': offset + 150, 'order_by': 'rank', 'order_dir': 0, 'query': ''}, self.__onplayers)
     
     def __finish(self):
-        '''Finish taking dump update db
+        '''Finish taking dump, start() disconnects and saves it
         '''
-        self.__client.disconnect()
-        self.__state = True
-        
-        tribes = self.__data['tribes']
-        players = self.__data['players']
-        villages = self.__data['villages']
+        self.__done.set()
+
+    def __save(self):
+        '''Writes the dump to the db in one transaction
+        '''
+        #By id, as a retry can receive a page again
+        tribes = {tribe['tribe_id']: tribe for tribe in self.__data['tribes']}.values()
+        players = {player['character_id']: player for player in self.__data['players']}.values()
+        villages = {village['id']: village for village in self.__data['villages']}.values()
         print('Starting updating databases')
         #Connects with the PG* environment variables
         conn = pgdb.connect('')
-        cur = conn.cursor()
-        cur.execute(update_world, (len(tribes), len(players), len(villages), self.__world))
-        conn.commit()
+        try:
+            cur = conn.cursor()
+            cur.execute(update_world, (len(tribes), len(players), len(villages), self.__world))
 
-        #Update tribes
-        query = 'UPDATE tribes SET active = false WHERE wid = %s;'
-        cur.execute(query, (self.__world,))
-        for tribe in tribes:
-            params = (
-                self.__world, tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp,
-                tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp
-            )
-            cur.execute(upsert_tribes, params)
+            #Update tribes
+            query = 'UPDATE tribes SET active = false WHERE wid = %s;'
+            cur.execute(query, (self.__world,))
+            for tribe in tribes:
+                params = (
+                    self.__world, tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp,
+                    tribe['tribe_id'], tribe['name'], tribe['name'].lower(), tribe['tag'], True, tribe['members'], tribe['points'], tribe['bash_points_off'], tribe['bash_points_def'], tribe['bash_points_total'], tribe['rank'], tribe['villages'], tribe['victory_points'], self.__timestamp
+                )
+                cur.execute(upsert_tribes, params)
 
-        #Update players
-        for player in players:
-            tid = 0
-            if player['tribe_id']:
-                tid = player['tribe_id']
-            params = (
-                self.__world, player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp,
-                player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp
-            )
-            cur.execute(upsert_players, params)
+            #Update players
+            for player in players:
+                tid = 0
+                if player['tribe_id']:
+                    tid = player['tribe_id']
+                params = (
+                    self.__world, player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp,
+                    player['character_id'], player['name'], player['name'].lower(), tid, player['villages'], player['points'], player['bash_points_off'], player['bash_points_def'], player['bash_points_total'], player['rank'], player['victory_points'], self.__timestamp
+                )
+                cur.execute(upsert_players, params)
         
-        #Update villages
-        for village in villages:
-            tid = 0
-            pid = 0
-            if village['tribe_id']:
-                tid = village['tribe_id']
-            if village['character_id']:
-                pid = village['character_id']
-            params = (
-                self.__world, village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
-                village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
-            )
-            cur.execute(upsert_villages, params)
+            #Update villages
+            for village in villages:
+                tid = 0
+                pid = 0
+                if village['tribe_id']:
+                    tid = village['tribe_id']
+                if village['character_id']:
+                    pid = village['character_id']
+                params = (
+                    self.__world, village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
+                    village['id'], village['name'], village['name'].lower(), pid, tid, village['x'], village['y'], village['points'], village['province_name'], self.__timestamp,
+                )
+                cur.execute(upsert_villages, params)
 
-        conn.commit()
-        cur.close()
-        conn.close()
+            conn.commit()
+        finally:
+            #Rolls back unless everything was committed
+            conn.close()
         print('Done updating databases')
-        self.__done.set()
