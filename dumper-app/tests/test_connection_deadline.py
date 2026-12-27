@@ -74,8 +74,9 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.connections = []
         self.sio.connect.side_effect = self.connect
         self.down = set()
-        #The game server: message type -> answer, unanswered when missing
+        #The game server: message type -> answer or a function of the message, unanswered when missing
         self.answers = {}
+        self.unhandled = []
         self.handlers = {}
         self.sio.on.side_effect = lambda event: lambda handler: self.handlers.setdefault(event, handler)
         self.sio.emit.side_effect = self.emit
@@ -88,8 +89,22 @@ class ConnectionDeadlineTest(unittest.TestCase):
     def emit(self, event, msg):
         #tw2Client registers the message's callback right before each emit
         handler = self.handlers.pop('msg')
-        if msg['type'] in self.answers:
-            handler(self.answers[msg['type']])
+        if msg['type'] not in self.answers:
+            return
+        answer = self.answers[msg['type']]
+        self.unhandled.append((handler, answer(msg) if callable(answer) else answer))
+        #An emit from inside a handler only queues its answer
+        if len(self.unhandled) == 1:
+            while self.unhandled:
+                handler, answer = self.unhandled[0]
+                for message in answer if isinstance(answer, list) else [answer]:
+                    handler(message)
+                self.unhandled.pop(0)
+
+    def area(self, villages):
+        '''Answers a map request with the given villages
+        '''
+        return lambda msg: {'type': 'Map/villageData', 'data': {'x': msg['data']['x'], 'y': msg['data']['y'], 'villages': villages}}
 
     def dumper(self, world='en1'):
         return WorldDumper.WorldDumper({
@@ -171,7 +186,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.answers.update({
             'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
             'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
-            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Map/getVillagesByArea': self.area([]),
             'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
             'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
         })
@@ -232,7 +247,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.answers.update({
             'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
             'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
-            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Map/getVillagesByArea': self.area([]),
             'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
             'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
         })
@@ -247,7 +262,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         conn.close.assert_called_once_with()
         self.assertFalse(dumper.isFinished())
         self.assertEqual(self.connections, [0.0])
-        self.assertLess(self.clock.now, 60.0)
+        self.assertLess(self.clock.now, TIMEOUT / 2)
 
     def test_rows_received_twice_are_saved_once(self):
         village = {'id': 1, 'name': 'v', 'character_id': 3, 'tribe_id': 2, 'x': 1, 'y': 1, 'points': 1, 'province_name': 'p'}
@@ -256,7 +271,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.answers.update({
             'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
             'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
-            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': [village, village]}},
+            'Map/getVillagesByArea': self.area([village, village]),
             'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 2, 'offset': 0, 'ranking': [ranked, ranked]}},
             'Ranking/getCharacterRanking': {'type': 'Ranking/character', 'data': {'total': 2, 'offset': 0, 'ranking': [ranked, ranked]}},
         })
@@ -267,6 +282,42 @@ class ConnectionDeadlineTest(unittest.TestCase):
         #The world, the tribes' reset and one row of each kind
         self.assertEqual(execute.call_count, 5)
 
+    def test_repeated_answers_leave_nothing_out(self):
+        #An unrelated message makes the dumper send its request again, so it's answered twice
+        def interrupted(answer):
+            seen = []
+            def answers(msg):
+                position = (msg['data'].get('x'), msg['data'].get('y'), msg['data'].get('offset'))
+                if position in seen:
+                    return answer(msg)
+                seen.append(position)
+                return [{'type': 'GameGuard/getInfo', 'data': {}}, answer(msg)]
+            return answers
+        def area(msg):
+            (x, y) = msg['data']['x'], msg['data']['y']
+            return self.area([{'id': 1000 * x + y, 'name': 'v', 'character_id': 3, 'tribe_id': 2, 'x': x, 'y': y,
+                'points': 1, 'province_name': 'p'}])(msg)
+        def ranking(type):
+            def page(msg):
+                offset = msg['data']['offset']
+                return {'type': type, 'data': {'total': 450, 'offset': offset, 'ranking': [{
+                    'character_id': id, 'tribe_id': id, 'name': 'n', 'tag': 't', 'members': 1, 'villages': 1, 'points': 1,
+                    'bash_points_off': 0, 'bash_points_def': 0, 'bash_points_total': 0, 'rank': id, 'victory_points': 0,
+                } for id in range(offset + 1, offset + 151)]}}
+            return page
+        self.answers.update({
+            'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
+            'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
+            'Map/getVillagesByArea': interrupted(area),
+            'Ranking/getTribeRanking': interrupted(ranking('Ranking/tribe')),
+            'Ranking/getCharacterRanking': interrupted(ranking('Ranking/character')),
+        })
+        with mock.patch('builtins.open', mock.mock_open()), mock.patch.object(WorldDumper.pgdb, 'connect') as connect:
+            dumper = self.dumper()
+            dumper.start()
+        self.assertTrue(dumper.isFinished())
+        connect.return_value.cursor.return_value.execute.assert_any_call(WorldDumper.update_world, (450, 450, 100, 'en1'))
+
     def test_failed_player_ranking_resumes_at_its_page(self):
         def players(offset):
             return {'type': 'Ranking/character', 'data': {'total': 300, 'offset': offset, 'ranking': [{
@@ -276,8 +327,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
         self.answers.update({
             'Authentication/login': {'type': 'Login/success', 'data': {'player_id': 7}},
             'Authentication/selectCharacter': {'type': 'Authentication/characterSelected', 'data': {'tokenEmit': 'token'}},
-            #The bottom of the map, so the villages are done
-            'Map/getVillagesByArea': {'type': 'Map/villageData', 'data': {'x': 0, 'y': 1000, 'villages': []}},
+            'Map/getVillagesByArea': self.area([]),
             'Ranking/getTribeRanking': {'type': 'Ranking/tribe', 'data': {'total': 0, 'offset': 0, 'ranking': []}},
         })
         pages = iter([players(0), {'type': 'System/error', 'data': {}}, players(150)])
@@ -290,7 +340,7 @@ class ConnectionDeadlineTest(unittest.TestCase):
             dumper = self.dumper()
             dumper.start()
         self.assertEqual([r['data']['offset'] for r in self.emitted('Ranking/getCharacterRanking')], [0, 150, 150])
-        self.assertEqual(len(self.emitted('Map/getVillagesByArea')), 1)
+        self.assertEqual(len(self.emitted('Map/getVillagesByArea')), 100)
         self.assertTrue(dumper.isFinished())
         connect.return_value.commit.assert_called_once_with()
         connect.return_value.cursor.return_value.execute.assert_any_call(WorldDumper.update_world, (0, 300, 0, 'en1'))

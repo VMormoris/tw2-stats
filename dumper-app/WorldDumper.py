@@ -195,6 +195,9 @@ class WorldDumper:
                 self.__client.emit('Ranking/getTribeRanking', { 'area_id': None, 'area_type': 'world', 'count': 150, 'offset': 0, 'order_by': 'rank', 'order_dir': 0, 'query': '' }, self.__ontribes)
             return
 
+        if self.__command != { 'type': 'Map/getVillagesByArea', 'data': { 'x': obj['data']['x'], 'y': obj['data']['y'] } }:
+            print('Ignoring a repeated area')
+            return
         villages = obj['data']['villages']
         for village in villages:
             self.__data['villages'].append(village)
@@ -233,6 +236,9 @@ class WorldDumper:
         total = obj['data']['total']
         tribes = obj['data']['ranking']
         offset = obj['data']['offset']
+        if self.__command != { 'type': 'Ranking/getTribeRanking', 'offset': offset }:
+            print('Ignoring a repeated page')
+            return
         for tribe in tribes:
             self.__data['tribes'].append(tribe)
         if len(self.__data['tribes']) >= total:
@@ -264,6 +270,9 @@ class WorldDumper:
         total = obj['data']['total']
         players = obj['data']['ranking']
         offset = obj['data']['offset']
+        if self.__command != { 'type': 'Ranking/getCharacterRanking', 'offset': offset }:
+            print('Ignoring a repeated page')
+            return
         for player in players:
             self.__data['players'].append(player)
         if len(self.__data['players']) >= total:
