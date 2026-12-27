@@ -7,6 +7,7 @@ use App\Services\UserService;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -73,32 +74,32 @@ class AuthTest extends DatabaseTestCase
 
     public function test_a_new_user_sets_a_password_once(): void
     {
-        [$user, $link] = $this->invite('new+admin@example.com');
+        [$user, $uuid] = $this->invite('new@example.com');
+        $this->assertNotSame($uuid, $user->password_token);
 
         $this->get('/set-password')->assertOk()->assertViewHas('form', ['error' => null]);
-        $this->setPassword($link, 'battery staple', 'other')->assertRedirect('/set-password')->assertSessionHasErrors('password')->assertSessionMissing('_old_input.signature');
-        $this->setPassword($link, 'short')->assertSessionHasErrors('password');
+        $this->setPassword($uuid, 'battery staple', 'other')->assertRedirect('/set-password')->assertSessionHasErrors('password')->assertSessionMissing('_old_input.token');
+        $this->setPassword($uuid, 'short')->assertSessionHasErrors('password');
         $this->assertNull($user->fresh()->password);
 
-        $this->setPassword($link, 'battery staple')->assertRedirect('/login');
+        $this->setPassword($uuid, 'battery staple')->assertRedirect('/login');
         $this->assertTrue(Hash::check('battery staple', $user->fresh()->password));
 
-        $this->assertRefused($link, 'another one');
+        $this->assertRefused($uuid, 'another one');
         $this->assertTrue(Hash::check('battery staple', $user->fresh()->password));
     }
 
-    public function test_password_links_must_be_signed_and_recent(): void
+    public function test_refuses_password_links_that_are_wrong_replaced_or_old(): void
     {
-        [$user, $link] = $this->invite('new@example.com');
-        [$other] = $this->invite('other@example.com');
-        $this->assertRefused([]);
-        $this->assertRefused(['signature' => null] + $link);
-        $this->assertRefused(['email' => $other->email] + $link);
-        $this->assertRefused(['expires' => (string) ($link['expires'] + 1)] + $link);
+        [$user, $first] = $this->invite('new@example.com');
+        [, $second] = $this->invite('new@example.com');
+        User::factory()->create(['password' => null]);
+        foreach ([null, '', (string) Str::uuid(), $user->fresh()->password_token, $first] as $uuid) {
+            $this->assertRefused($uuid);
+        }
         $this->travel(25)->hours();
-        $this->assertRefused($link);
-        $this->assertNull($user->fresh()->password);
-        $this->assertNull($other->fresh()->password);
+        $this->assertRefused($second);
+        $this->assertSame(0, User::whereNotNull('password')->whereKeyNot($this->user->id)->count());
     }
 
     public function test_signs_in_with_google(): void
@@ -165,35 +166,33 @@ class AuthTest extends DatabaseTestCase
         $this->get('/auth/google/redirect')->assertNotFound();
         $this->get('/auth/google/callback?code=1')->assertNotFound();
 
-        [, $link] = $this->invite('new@example.com');
+        [, $uuid] = $this->invite('new@example.com');
         config(['auth.method' => 'google']);
         $this->login('admin@example.com', 'correct horse')->assertNotFound();
         $this->get('/set-password')->assertNotFound();
-        $this->setPassword($link, 'battery staple')->assertNotFound();
+        $this->setPassword($uuid, 'battery staple')->assertNotFound();
         $this->assertGuest();
     }
 
     private function login(string $email, string $password) { return $this->post('/login', ['email' => $email, 'password' => $password]); }
 
-    /** A user without a password, and the parameters of the link to set it */
+    /** A user without a password, and the uuid of the link to set it */
     private function invite(string $email): array
     {
-        $user = User::factory()->create(['email' => $email, 'password' => null]);
-        $link = parse_url(app(UserService::class)->passwordLink($user));
-        $this->assertSame('/set-password', $link['path']);
-        $this->assertArrayNotHasKey('query', $link);
-        parse_str($link['fragment'], $parameters);
-        return [$user, $parameters];
+        $user = User::firstOrCreate(['email' => $email]);
+        $link = app(UserService::class)->passwordLink($user);
+        $this->assertMatchesRegularExpression('~^http://[^/]+/set-password#[0-9a-f-]{36}$~', $link);
+        return [$user, Str::after($link, '#')];
     }
 
-    private function setPassword(array $link, string $password, ?string $repeated = null)
+    private function setPassword(?string $uuid, string $password, ?string $repeated = null)
     {
-        return $this->from('/set-password')->post('/set-password', $link + ['password' => $password, 'password_confirmation' => $repeated ?? $password]);
+        return $this->from('/set-password')->post('/set-password', ['token' => $uuid, 'password' => $password, 'password_confirmation' => $repeated ?? $password]);
     }
 
-    private function assertRefused(array $link, string $password = 'battery staple'): void
+    private function assertRefused(?string $uuid, string $password = 'battery staple'): void
     {
-        $this->setPassword($link, $password)->assertRedirect('/set-password')->assertSessionHasErrors(['link' => trans('auth.link')]);
+        $this->setPassword($uuid, $password)->assertRedirect('/set-password')->assertSessionHasErrors(['link' => trans('auth.link')]);
     }
 
     private function google(array $account): void

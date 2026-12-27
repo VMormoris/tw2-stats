@@ -17,10 +17,8 @@ class SetPasswordRequest extends FormRequest
     {
         return [
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            // From the link, whose signature covers them
-            'email' => ['nullable', 'string'],
-            'expires' => ['nullable', 'string'],
-            'signature' => ['nullable', 'string'],
+            // The uuid of the link
+            'token' => ['nullable', 'string'],
         ];
     }
 
@@ -30,7 +28,7 @@ class SetPasswordRequest extends FormRequest
     public function password(): string { return $this->validated('password'); }
 
     /**
-     * @return array<string, string|null> The parameters of the link
+     * @return string The uuid of the link, empty without one
      */
-    public function link(): array { return $this->safe(['email', 'expires', 'signature']); }
+    public function token(): string { return (string) $this->validated('token'); }
 }

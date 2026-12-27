@@ -28,12 +28,12 @@ class PasswordController extends Controller
 
     /**
      * Handles the page's form
-     * @param SetPasswordRequest $req Validated password, with what the link holds
+     * @param SetPasswordRequest $req Validated password, with the uuid of the link
      * @return RedirectResponse To the login page, or back to the form with an error
      */
     public function store(SetPasswordRequest $req): RedirectResponse
     {
-        if (!$this->service->setPassword($req->link(), $req->password())) {
+        if (!$this->service->setPassword($req->token(), $req->password())) {
             return back()->withErrors(['link' => trans('auth.link')]);
         }
         return redirect()->route('login');

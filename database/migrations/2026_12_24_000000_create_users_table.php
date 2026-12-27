@@ -14,6 +14,9 @@ return new class extends Migration
             $table->string('email')->unique();
             // Empty until the user sets it, and for those who only use Google
             $table->string('password')->nullable();
+            // Of the link where the user sets the password
+            $table->string('password_token')->nullable()->unique();
+            $table->timestamp('password_token_expires_at')->nullable();
             $table->timestamps();
         });
 

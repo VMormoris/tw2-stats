@@ -115,7 +115,7 @@ sail artisan user:create you@example.com
 
 There is no sign-up, and nothing on the site links to `/login` or `/admin`: open them by typing the URL. `AUTH_METHOD` in `.env` picks the only way to sign in.
 
-- `password`: the command prints a link, which works for a day, where the user sets a password. Run it again for a new link.
+- `password`: the command prints a link, which works for a day, where the user sets a password. Run it again for a new link, which replaces the earlier one.
 - `google`: the user signs in with the Google account that has the email. Create an OAuth client in the Google Cloud console with `http://localhost:8000/auth/google/callback` as its redirect URI, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and open the site at `localhost`, not `127.0.0.1`.
 
 ### Inspecting and maintaining the app

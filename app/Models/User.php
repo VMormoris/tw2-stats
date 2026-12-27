@@ -24,7 +24,7 @@ class User extends Authenticatable
      *
      * @var array
      */
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'password_token'];
 
     /**
      * The attributes that should be cast.

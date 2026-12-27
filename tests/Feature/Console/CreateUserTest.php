@@ -24,7 +24,7 @@ class CreateUserTest extends DatabaseTestCase
         $user = User::on('world-admin')->sole();
         $this->assertSame('new@example.com', $user->email);
         $this->assertNull($user->password);
-        $this->assertStringContainsString('/set-password#email=new%40example.com&expires=', Artisan::output());
+        $this->assertStringContainsString('/set-password#', Artisan::output());
     }
 
     public function test_an_existing_user_gets_a_new_link_only_without_a_password(): void

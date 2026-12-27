@@ -4,8 +4,6 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Repositories\UserRepository;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -23,29 +21,29 @@ class UserService
     public function create(string $email): User { return $this->users->firstOrCreate(Str::lower($email)); }
 
     /**
-     * Creates the link where a user without a password sets one
-     * @param User $user The user
-     * @return string A link that works for a day, until the password is set. Its parameters
-     *  follow a #, so browsers don't send them and no log on the way can have them
+     * Creates the link where a user without a password sets one, instead of the user's earlier link
+     * @param User $user The user, from create()
+     * @return string A link that works for a day, until the password is set. Its uuid follows
+     *  a #, so browsers don't send it and no log on the way can have it
      */
     public function passwordLink(User $user): string
     {
-        // Signed without the host, so it works at every address of the site
-        $link = URL::temporarySignedRoute('password.setup', now()->addDay(), ['email' => $user->email], false);
-        return url(Str::replaceFirst('?', '#', $link));
+        $uuid = (string) Str::uuid();
+        $this->users->setPasswordToken($user, $this->hash($uuid), now()->addDay());
+        return route('password.setup') . "#$uuid";
     }
 
     /**
      * Sets the password of a user who has none
-     * @param array<string, string|null> $link Parameters of the link from passwordLink()
+     * @param string $uuid The uuid of the link from passwordLink()
      * @param string $password The password
      * @return bool Whether it was set: false when the link is wrong, too old or already used
      */
-    public function setPassword(array $link, string $password): bool
+    public function setPassword(string $uuid, string $password): bool
     {
-        if (!URL::hasValidSignature(Request::create(route('password.setup', $link, false)), false)) {
-            return false;
-        }
-        return $this->users->setFirstPassword($link['email'], $password);
+        return $this->users->setFirstPassword($this->hash($uuid), $password);
     }
+
+    /** What the database has of a link's uuid, so that reading it doesn't give a link that works */
+    private function hash(string $uuid): string { return hash('sha256', $uuid); }
 }
