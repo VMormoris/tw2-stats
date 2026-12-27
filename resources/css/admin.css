@@ -8,5 +8,6 @@ main > .brand { padding-inline: var(--gap) }
 .login label input { display: block; width: 100%; margin-top: 6px; padding: 12px 10px; background: var(--rail); border: 1px solid var(--line); border-radius: 7px; color: var(--ink); font-size: 16px; font-weight: 400 }
 .login input:read-only { color: var(--soft) }
 .login .submit, .login .submit:hover { padding: 13px 20px; border-radius: 7px; background: var(--accent); color: var(--base); font-weight: 600; text-align: center }
-.login .submit svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; fill: currentColor; stroke: none }
+.login .google { align-self: flex-start; border-radius: 4px }
+.login .google img { display: block }
 .login .error { margin-bottom: 18px; color: var(--loss) }
