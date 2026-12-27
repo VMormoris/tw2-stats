@@ -24,7 +24,8 @@ Route::middleware('guest')->group(function () {
     Route::middleware('auth.method:password')->group(function () {
         Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
         Route::get('/set-password', [PasswordController::class, 'show'])->name('password.setup');
-        Route::post('/set-password', [PasswordController::class, 'store']);
+        // Hashes the password even with a wrong link, which is slow on purpose
+        Route::post('/set-password', [PasswordController::class, 'store'])->middleware('throttle:5,1');
     });
     Route::middleware('auth.method:google')->group(function () {
         Route::get('/auth/google/redirect', [GoogleLoginController::class, 'redirect']);

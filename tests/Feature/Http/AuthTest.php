@@ -102,6 +102,17 @@ class AuthTest extends DatabaseTestCase
         $this->assertSame(0, User::whereNotNull('password')->whereKeyNot($this->user->id)->count());
     }
 
+    public function test_limits_the_attempts_to_set_a_password(): void
+    {
+        [$user, $uuid] = $this->invite('new@example.com');
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->assertRefused((string) Str::uuid());
+        }
+        // The login form is limited by email too, which this one must ignore
+        $this->post('/set-password', ['email' => 'other@example.com', 'token' => $uuid, 'password' => 'battery staple', 'password_confirmation' => 'battery staple'])->assertTooManyRequests();
+        $this->assertNull($user->fresh()->password);
+    }
+
     public function test_signs_in_with_google(): void
     {
         config(['auth.method' => 'google']);
