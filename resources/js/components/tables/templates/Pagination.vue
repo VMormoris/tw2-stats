@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
+import { format } from '@/lib/format';
 
 const props = defineProps<{
     page: number;
-    total: number;
+    total: number;//Zero while it's loading
 }>();
 defineEmits<{ pageChange: [page: number] }>();
 
@@ -47,25 +48,28 @@ function UpdateComponent()
 </script>
 
 <template>
-    <nav aria-label="...">
-        <ul class="pagination justify-content-end pages">
+    <nav aria-label="Pagination">
+        <ul v-if="!props.total" class="pagination loading" aria-hidden="true">
+            <li v-for="button in 7" :key="button" class="page-link skeleton"></li>
+        </ul>
+        <ul v-else class="pagination pages">
             <li :class="leftArrow ? 'page-item' : 'page-item disabled'">
-                <a class="page-link" :disabled="leftArrow" @click="$emit('pageChange', props.page-1)">
+                <button type="button" class="page-link" :disabled="!leftArrow" @click="$emit('pageChange', props.page-1)">
                     <span>{{'\u00AB'}}</span>
                     <span class="sr-only">Previous</span>
-                </a>
+                </button>
             </li>
             <li v-for="page, index in pages" :key="index"
                 :class="page.active ? 'page-item active' : (page.flag ? 'page-item' : 'page-item disabled')">
-                <a class="page-link" @click="page.txt !== '...' && $emit('pageChange', page.txt)">
-                    {{ page.txt }}
-                </a>
+                <button type="button" class="page-link" :disabled="!page.flag" @click="page.txt !== '...' && $emit('pageChange', page.txt)">
+                    {{ page.txt === '...' ? page.txt : format(page.txt) }}
+                </button>
             </li>
             <li :class="rightArrow ? 'page-item' : 'page-item disabled'">
-                <a class="page-link" :disabled="rightArrow" @click="$emit('pageChange', props.page+1)">
+                <button type="button" class="page-link" :disabled="!rightArrow" @click="$emit('pageChange', props.page+1)">
                     <span>{{'\u00BB'}}</span>
                     <span class="sr-only">Next</span>
-                </a>
+                </button>
             </li>
         </ul>
     </nav>

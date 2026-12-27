@@ -6,8 +6,7 @@ use Tests\Feature\Repositories\RepositoryTestCase;
 
 /**
  * Runs the services on the testing database, like the repository tests, with
- * the time frozen on the 11th at 14:00: yesterday is the 10th, now-3d the 8th
- * at 14:00 and now-7d the 4th at 14:00
+ * the time frozen on the 11th at 14:00: yesterday is the 10th
  */
 abstract class ServiceTestCase extends RepositoryTestCase
 {

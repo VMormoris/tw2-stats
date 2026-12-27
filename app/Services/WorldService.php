@@ -16,6 +16,21 @@ class WorldService
     public function __construct(private WorldRepository $worlds, private TribeRepository $tribes, private PlayerRepository $players, private VillageRepository $villages, private ConquerRepository $conquers) {}
 
     /**
+     * Getter for the list of worlds
+     * @return array The worlds, those with the most players first, with how many of the
+     *  players are active: null when the world has no players to count
+     */
+    public function directory(): array
+    {
+        $active = $this->players->active();
+
+        return array_map(
+            fn (array $world) => [...$world, 'active' => $active->get($world['wid'])],
+            $this->worlds->directory()
+        );
+    }
+
+    /**
      * Getter for all data that need from tw2-stats Db for world Overview
      * @param string $world Name of the world that we are intrested
      * @return array json object containing world's overview information
@@ -34,9 +49,9 @@ class WorldService
     {
         //Top 5 tribes
         $best5 = $this->tribes->top5($world);
-        //History data for graphs: the rank at every hour of the past 7 days of the tribes
-        //ranked 5 or better now
-        $history = $this->tribes->top5RankHistory($world, now()->subDays(7));
+        //History data for graphs: the rank at every hour of the 7 days before the
+        //world's last update of the same tribes
+        $history = $this->tribes->rankHistory($world, $best5->pluck('id')->all(), $this->worlds->lastUpdate($world)->subDays(7));
 
         return array(
             'top5' => $best5,
@@ -53,7 +68,7 @@ class WorldService
     public function players(string $world): array
     {
         $best5 = $this->players->top5($world);
-        $history = $this->players->top5RankHistory($world, now()->subDays(7));
+        $history = $this->players->rankHistory($world, $best5->pluck('id')->all(), $this->worlds->lastUpdate($world)->subDays(7));
 
         return array(
             'top5' => $best5,

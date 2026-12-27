@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import LoadingSpinner from '../components/layout/LoadingSpinner.vue';
 import Breadcrumb from '../components/navigation/Breadcrumb.vue';
@@ -9,16 +10,20 @@ import Conquers from '../components/tables/Conquers.vue';
 import ConquerStats from '../components/inspection/ConquerStats.vue';
 import Members from '../components/tables/Members.vue';
 import MemberChanges from '../components/tables/MemberChanges.vue';
+import { failed } from '@/lib/api';
 import { get_params } from '@/lib/query';
+import { answer } from '@/router';
 
 const route = useRoute();
 const { id, view = 'overview' } = get_params(route.fullPath);
-const name = route.meta.answer?.name;
+const name = computed(() => answer.value?.name);
+/** Without a name, the page has nothing to show */
+const broken = computed(() => failed.value && name.value === undefined);
 </script>
 
 <template>
-<loading-spinner v-if="name === undefined"></loading-spinner>
-<div v-else class="container">
+<loading-spinner v-if="broken"></loading-spinner>
+<div v-show="!broken">
     
     <breadcrumb :name="name"></breadcrumb>
     

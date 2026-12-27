@@ -1,20 +1,19 @@
 <script setup lang="ts">
+import SelectList from '../../navigation/SelectList.vue';
+
 const props = defineProps<{ items: number }>();
 defineEmits<{ itemsChange: [items: number] }>();
+
+const sizes = [12, 25, 50, 100];
 </script>
 
 <template>
-<div>
-    <input type="radio" class="btn-check ipp" name="options-outlined" id="ipp12" autocomplete="off" @click="$emit('itemsChange', 12)" :checked="props.items == 12">
-    <label class="btn btn-outline-primary" for="ipp12">12</label>
-            
-    <input type="radio" class="btn-check ipp" name="options-outlined" id="ipp25" autocomplete="off" @click="$emit('itemsChange', 25)" :checked="props.items == 25">
-    <label class="btn btn-outline-primary ml-2" for="ipp25">25</label>
-            
-    <input type="radio" class="btn-check ipp" name="options-outlined" id="ipp50" autocomplete="off" @click="$emit('itemsChange', 50)" :checked="props.items == 50">
-    <label class="btn btn-outline-primary ml-2" for="ipp50">50</label>
-            
-    <input type="radio" class="btn-check ipp" name="options-outlined" id="ipp100" autocomplete="off" @click="$emit('itemsChange', 100)" :checked="props.items == 100">
-    <label class="btn btn-outline-primary ml-2" for="ipp100">100</label>
+<div class="choices" role="group" aria-label="Rows per page">
+    <template v-for="size in sizes" :key="size">
+        <input type="radio" class="btn-check" name="options-outlined" :id="`ipp${size}`" autocomplete="off" @click="$emit('itemsChange', size)" :checked="props.items === size">
+        <label class="btn" :for="`ipp${size}`">{{ size }}</label>
+    </template>
 </div>
+<!-- Replaces the buttons on narrow screens -->
+<select-list label="Rows per page" :value="props.items" :options="sizes.map((size) => ({ 'value': size, 'text': `${size} per page` }))" @change="$emit('itemsChange', $event)"></select-list>
 </template>

@@ -167,20 +167,29 @@ class ConquerRepositoryTest extends RepositoryTestCase
     {
         $this->conquers(self::WORLD);
 
-        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, 1, 12)));
-        $this->assertSame(array_diff_key(self::row(7), ['vid' => true]), $this->repository->ofVillage(self::WORLD, 100, 1, 12)->items()[0]->toArray());
-        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, 1, 12)));
-        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, 1, 12)));
+        $this->assertSame([7, 1], $this->days($this->repository->ofVillage(self::WORLD, 100, '', 1, 12)));
+        $this->assertSame(array_diff_key(self::row(7), ['vid' => true, 'vname' => true]), $this->repository->ofVillage(self::WORLD, 100, '', 1, 12)->items()[0]->toArray());
+        $this->assertSame([6], $this->days($this->repository->ofVillage(self::WORLD, 105, '', 1, 12)));
+        $this->assertSame([5], $this->days($this->repository->ofVillage(self::WORLD, 104, '', 1, 12)));
+    }
+
+    public function test_of_village_filters_on_the_lowercase_names(): void
+    {
+        $this->conquers(self::WORLD);
+
+        foreach (['fort_one' => [7, 1], 'cid' => [7], 'barbarians' => [1], 'beta' => [7], 'not in tribe' => [1], 'bob' => [], 'v100' => []] as $filter => $days) {
+            $this->assertSame($days, $this->days($this->repository->ofVillage(self::WORLD, 100, $filter, 1, 12)), $filter);
+        }
     }
 
     public function test_of_village_pages(): void
     {
         $this->conquers(self::WORLD);
 
-        $page = $this->repository->ofVillage(self::WORLD, 100, 2, 1);
+        $page = $this->repository->ofVillage(self::WORLD, 100, '', 2, 1);
         $this->assertSame(2, $page->total());
         $this->assertSame([1], $this->days($page));
-        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, 3, 1)));
+        $this->assertSame([], $this->days($this->repository->ofVillage(self::WORLD, 100, '', 3, 1)));
     }
 
     public function test_counts_the_conquers_of_a_player_or_tribe(): void
@@ -224,7 +233,7 @@ class ConquerRepositoryTest extends RepositoryTestCase
         $this->assertSame(['2026-01-07 12:00:00', '2026-01-06 12:00:00', '2026-01-05 12:00:00', '2026-01-04 12:00:00', '2026-01-03 12:00:00'], $latest->pluck('timestamp')->all());
         // The village's name now, not the name it had when taken (Ruin)
         $this->assertSame([
-            'vid' => 105, 'vname' => 'V105',
+            'vid' => 105, 'vname' => 'V105', 'x' => 505, 'y' => 605,
             'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 20, 'new owner' => 'Cid',
             'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta',
             'timestamp' => '2026-01-06 12:00:00',
@@ -266,6 +275,17 @@ class ConquerRepositoryTest extends RepositoryTestCase
             ),
             $this->arrays($stats($this->repository, 50))
         );
+    }
+
+    public function test_barbarians_are_counted_apart_from_the_stats(): void
+    {
+        $this->rivals(true, 1);
+        Conquer::factory()->count(9)->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 50, 'nexttid' => 50]);
+
+        $this->assertSame(9, $this->repository->countBarbariansGainedByPlayer(self::WORLD, 50));
+        $this->assertSame(9, $this->repository->countBarbariansGainedByTribe(self::WORLD, 50));
+        $this->assertSame([51], $this->repository->tribeVsTribeGains(self::WORLD, 50)->pluck('id')->all());
+        $this->assertSame([51], $this->repository->tribeVsPlayerGains(self::WORLD, 50)->pluck('id')->all());
     }
 
     public function test_stats_without_conquers_are_empty(): void
@@ -321,10 +341,12 @@ class ConquerRepositoryTest extends RepositoryTestCase
             'lossesOfTribe' => [fn (ConquerRepository $repository) => $repository->lossesOfTribe(self::WORLD, 1, '', 1, 12)],
             'gainsOfTribe' => [fn (ConquerRepository $repository) => $repository->gainsOfTribe(self::WORLD, 1, '', 1, 12)],
             'internalsOfTribe' => [fn (ConquerRepository $repository) => $repository->internalsOfTribe(self::WORLD, 1, '', 1, 12)],
-            'ofVillage' => [fn (ConquerRepository $repository) => $repository->ofVillage(self::WORLD, 100, 1, 12)],
+            'ofVillage' => [fn (ConquerRepository $repository) => $repository->ofVillage(self::WORLD, 100, '', 1, 12)],
             'countLostByPlayer' => [fn (ConquerRepository $repository) => $repository->countLostByPlayer(self::WORLD, 10)],
             'countGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countGainedByPlayer(self::WORLD, 10)],
             'countLostByTribe' => [fn (ConquerRepository $repository) => $repository->countLostByTribe(self::WORLD, 1)],
+            'countBarbariansGainedByPlayer' => [fn (ConquerRepository $repository) => $repository->countBarbariansGainedByPlayer(self::WORLD, 10)],
+            'countBarbariansGainedByTribe' => [fn (ConquerRepository $repository) => $repository->countBarbariansGainedByTribe(self::WORLD, 1)],
             'countGainedByTribe' => [fn (ConquerRepository $repository) => $repository->countGainedByTribe(self::WORLD, 1)],
             'countInternalOfTribe' => [fn (ConquerRepository $repository) => $repository->countInternalOfTribe(self::WORLD, 1)],
             'countTakeoversOfVillage' => [fn (ConquerRepository $repository) => $repository->countTakeoversOfVillage(self::WORLD, 100)],
@@ -401,11 +423,11 @@ class ConquerRepositoryTest extends RepositoryTestCase
     private static function row(int $day): array
     {
         return [
-            4 => ['vid' => 103, 'name' => 'Keep', 'x' => 503, 'y' => 603, 'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 10, 'new owner' => 'Ann',
+            4 => ['vid' => 103, 'name' => 'Keep', 'vname' => 'V103', 'x' => 503, 'y' => 603, 'prevpid' => 11, 'old owner' => 'Bob', 'nextpid' => 10, 'new owner' => 'Ann',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 400, 'timestamp' => '2026-01-04 12:00:00'],
-            5 => ['vid' => 104, 'name' => 'Tower', 'x' => 504, 'y' => 604, 'prevpid' => 20, 'old owner' => 'Cid', 'nextpid' => 10, 'new owner' => 'Ann',
+            5 => ['vid' => 104, 'name' => 'Tower', 'vname' => 'V104', 'x' => 504, 'y' => 604, 'prevpid' => 20, 'old owner' => 'Cid', 'nextpid' => 10, 'new owner' => 'Ann',
                 'prevtid' => 2, 'old tribe' => 'Beta', 'nexttid' => 1, 'new tribe' => 'Alpha', 'points' => 500, 'timestamp' => '2026-01-05 12:00:00'],
-            7 => ['vid' => 100, 'name' => 'Fort_One', 'x' => 500, 'y' => 600, 'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 20, 'new owner' => 'Cid',
+            7 => ['vid' => 100, 'name' => 'Fort_One', 'vname' => 'V100', 'x' => 500, 'y' => 600, 'prevpid' => 10, 'old owner' => 'Ann', 'nextpid' => 20, 'new owner' => 'Cid',
                 'prevtid' => 1, 'old tribe' => 'Alpha', 'nexttid' => 2, 'new tribe' => 'Beta', 'points' => 700, 'timestamp' => '2026-01-07 12:00:00'],
         ][$day];
     }

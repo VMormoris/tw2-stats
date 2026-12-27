@@ -17,6 +17,7 @@ use App\Http\Controllers\WorldsController;
 |
 */
 
+Route::get('/worlds/directory', [WorldsController::class, 'directory']);
 Route::get('/{world}/tribes', [TribesController::class, 'leaderboard']);
 Route::get('/{world}/tribe', [TribesController::class, 'details']);
 Route::get('/{world}/players', [PlayersController::class, 'leaderboard']);

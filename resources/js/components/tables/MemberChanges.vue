@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EntityTitle from '../layout/EntityTitle.vue';
 import InteractiveTable from './templates/InteractiveTable.vue';
 import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
+import { named } from '@/lib/cells';
 import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import { update_url } from '@/router';
@@ -11,7 +12,7 @@ import type { Piece, TableState } from '@/types/table';
 
 const props = defineProps<{
     id?: number | string;
-    name: string;
+    name?: string;//Undefined while it's loading
 }>();
 
 //Constant(s)
@@ -34,10 +35,10 @@ function Update(obj: TableState)
 
         const offset = (obj['page'] - 1) * obj['items'] + 1;
         rows.forEach((row, index) => {
-            const playername = row['pid'] == 0 ? row['player'] : link(`/${world}/player?id=${row['pid']}`, row['player']);
+            const playername = row['pid'] == 0 ? row['player'] : named(`/${world}/player?id=${row['pid']}`, row['player']);
             const action = row['nexttid'] == props.id ? joined : left;
             obj['rows'].push({
-                'num': offset + index,
+                'num': format(offset + index),
                 'player': playername,
                 'action': action,
                 'points': format(row['points']),
@@ -55,9 +56,7 @@ function Update(obj: TableState)
 </script>
 
 <template>
-<div class="text-center" style="padding-top: 1rem">
-    <h1>{{ props.name }}'s Member Changes</h1>
-</div>
+<entity-title :name="props.name" page="Member Changes"></entity-title>
 <interactive-table
     :headers="headers"
     :hasSearchbar="false"

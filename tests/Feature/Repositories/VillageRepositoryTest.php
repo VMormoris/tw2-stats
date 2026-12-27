@@ -7,7 +7,6 @@ use App\Models\Tribe;
 use App\Models\Village;
 use App\Models\World;
 use App\Repositories\VillageRepository;
-use Carbon\CarbonImmutable;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -48,7 +47,7 @@ class VillageRepositoryTest extends RepositoryTestCase
         Village::factory()->create(['wid' => self::WORLD, 'id' => 100, 'points' => 100, 'timestamp' => '2026-01-10 12:00:00']);
         Village::where('wid', self::WORLD)->where('id', 100)->update(['points' => 200, 'timestamp' => '2026-01-10 14:00:00']);
 
-        $points = $this->repository->hourly(self::WORLD, 100, CarbonImmutable::parse('2026-01-10 10:30:00'));
+        $points = $this->repository->hourly(self::WORLD, 100, 4);
 
         // No point at 11:00, before the village's first row. No row at 13:00,
         // so the graph repeats the points of 12:00. 14:00 is the last dump.
@@ -190,7 +189,7 @@ class VillageRepositoryTest extends RepositoryTestCase
     {
         return [
             'overview' => [fn (VillageRepository $repository) => $repository->overview(self::WORLD, 100)],
-            'hourly' => [fn (VillageRepository $repository) => $repository->hourly(self::WORLD, 100, CarbonImmutable::parse('2026-01-10 10:30:00'))],
+            'hourly' => [fn (VillageRepository $repository) => $repository->hourly(self::WORLD, 100, 4)],
             'history' => [fn (VillageRepository $repository) => $repository->history(self::WORLD, 100, 1, 3)],
             'ofPlayer' => [fn (VillageRepository $repository) => $repository->ofPlayer(self::WORLD, 10, '', 1, 12)],
             'ofTribe' => [fn (VillageRepository $repository) => $repository->ofTribe(self::WORLD, 1, '', 1, 12)],

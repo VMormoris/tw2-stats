@@ -13,6 +13,12 @@ class WorldsController extends Controller
     public function __construct(private WorldService $service) {}
 
     /**
+     * Handles the api requests for the list of worlds
+     * @return array json object containing every world
+     */
+    public function directory(): array { return ['worlds' => $this->service->directory()]; }
+
+    /**
      * Handles all api requests for world's details
      * @param string $world Name of the world
      * @param WorldDetailsRequest $req Validated view

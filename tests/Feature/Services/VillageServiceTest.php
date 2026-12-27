@@ -31,17 +31,19 @@ class VillageServiceTest extends ServiceTestCase
 
     public function test_overview_adds_the_takeovers_and_the_points_of_the_past_3_days(): void
     {
+        // The graphs end at the last dump the village was in, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->bobThenAnnTakeFort(self::WORLD);
 
         $overview = $this->service->overview(self::WORLD, 100);
 
         $this->assertSame(['details', 'graphs_data'], array_keys($overview));
         $this->assertSame(['id' => 100, 'name' => 'Fort', 'x' => 500, 'y' => 600, 'pid' => 10, 'owner' => 'Ann', 'points' => 200, 'provname' => null, 'conquers' => 2], $overview['details']->toArray());
-        // Hourly from the 8th at 15:00, the first full hour of the past 3 days, to the
-        // last dump on the 10th at 14:00
+        // Hourly since the village's first dump, on the 8th at 12:00, to the last one, on
+        // the 10th at 14:00
         $points = collect($this->arrays($overview['graphs_data']));
-        $this->assertCount(48, $points);
-        $this->assertSame(['points' => 100, 'timestamp' => '2026-01-08 15:00:00'], $points->first());
+        $this->assertCount(51, $points);
+        $this->assertSame(['points' => 100, 'timestamp' => '2026-01-08 12:00:00'], $points->first());
         $this->assertSame(['points' => 200, 'timestamp' => '2026-01-10 14:00:00'], $points->last());
     }
 
@@ -71,11 +73,12 @@ class VillageServiceTest extends ServiceTestCase
         $this->assertPage($this->service->history(self::WORLD, 100, 1, 2), 3, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00', '2026-01-08 12:00:00']);
     }
 
-    public function test_conquers_returns_the_page_whatever_the_filter(): void
+    public function test_conquers_returns_the_page(): void
     {
         $this->bobThenAnnTakeFort(self::WORLD);
 
-        $this->assertPage($this->service->conquers(self::WORLD, 100, 'nobody', 1, 10), 2, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00']);
+        $this->assertPage($this->service->conquers(self::WORLD, 100, '', 1, 10), 2, 'timestamp', ['2026-01-10 14:00:00', '2026-01-09 12:00:00']);
+        $this->assertPage($this->service->conquers(self::WORLD, 100, 'ann', 1, 10), 1, 'timestamp', ['2026-01-10 14:00:00']);
     }
 
     public function test_name_adds_the_coordinates(): void

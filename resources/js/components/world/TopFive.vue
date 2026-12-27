@@ -1,71 +1,68 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, onMounted, ref, watchEffect } from 'vue';
 import PageLink from '../navigation/PageLink.vue';
 import TableComponent from '../tables/templates/TableComponent.vue';
-import { ScatterChart, type Point } from '../../charts';
-import type { ChartData, ChartOptions } from 'chart.js';
-import { GET } from '@/lib/api';
-import { link } from '@/lib/cells';
-import { createDateLabel, format } from '@/lib/format';
+import TopRanks from '../graphs/TopRanks.vue';
+import { time, type Point } from '../../charts';
+import { failed, GET } from '@/lib/api';
+import { link, named } from '@/lib/cells';
+import { format } from '@/lib/format';
 import { use_world } from '@/lib/query';
 import type { TopPlayers, TopTribes, WinCondition } from '@/types/api';
 import type { Row } from '@/types/table';
 
-type Ranked = 'tribe' | 'player';
+const ranked = ['tribe', 'player'] as const;
+type Ranked = typeof ranked[number];
 
 const props = defineProps<{ wcond?: WinCondition }>();
 
 const world = use_world();
 const showall = { 'tribe': `/${world}/tribes`, 'player': `/${world}/players` };
 const rows = ref<Record<Ranked, Row[]>>({ 'tribe': [], 'player': []});
-const headers = ref({
-    'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', 'Domination/VP'],
-    'player': ['#', 'Name', 'Points', 'Villages', 'Domination/VP']
+const headers = computed(() => {
+    const score = props.wcond && (props.wcond === 'Domination' ? 'Domination' : 'Victory Points');
+    return {
+        'tribe': ['#', 'Name', 'Points', 'Members', 'Villages', score],
+        'player': ['#', 'Name', 'Points', 'Villages', score]
+    };
 });
 
-const loadingTribe = ref(true);
-const loadingPlayer = ref(true);
-const graphdata = ref<Record<Ranked, ChartData<'scatter', Point[]>>>({'tribe': { 'datasets': [] }, 'player': { 'datasets': [] } });
-const options = ref<ChartOptions<'scatter'>>({scales:{x:{ticks:{callback: function(val, index){ return index % 3 === 0 ? createDateLabel(Math.trunc(Number(val))) : '';}}}, y:{ reverse: true, ticks:{ stepSize: 1 } }}});
+const loading = ref<Record<Ranked, boolean>>({ 'tribe': true, 'player': true });
+const top = ref<Record<Ranked, { name: string; ranks: Point[] }[]>>({ 'tribe': [], 'player': [] });
+
+const answers = ref<{ player?: TopPlayers; tribe?: TopTribes }>({});
 
 onMounted(() => {
-    GET<TopPlayers>(`/api/${world}`, {'view': 'players'}, (resp) => { updateRankAndGraph('player', resp); });
-    GET<TopTribes>(`/api/${world}`, {'view': 'tribes'}, (resp) => { updateRankAndGraph('tribe', resp); });
+    GET<TopPlayers>(`/api/${world}`, {'view': 'players'}, (resp) => { answers.value.player = resp; });
+    GET<TopTribes>(`/api/${world}`, {'view': 'tribes'}, (resp) => { answers.value.tribe = resp; });
+});
 
+//The last column depends on the world's win condition, which may load after the rows
+watchEffect(() => {
+    if(!props.wcond)
+        return;
+    ranked.forEach((type) => {
+        const resp = answers.value[type];
+        if(resp && loading.value[type])
+            updateRankAndGraph(type, resp);
+    });
 });
 
 function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
 {
-    if(props.wcond === 'Domination')
-    {
-        headers.value['tribe'][5] = 'Domination';
-        headers.value['player'][4] = 'Domination';
-    }
-    else
-    {
-        headers.value['tribe'][5] = 'Victory Points';
-        headers.value['player'][4] = 'Victory Points';
-    }
+    loading.value[endpoint] = false;
 
-    if(endpoint === 'player')
-        loadingPlayer.value = false;
-    else if(endpoint === 'tribe')
-        loadingTribe.value = false;
-
-    const colorpalette = ['rgb(255, 99, 132)', 'rgb(255, 159, 64)', 'rgb(255, 205, 86)', 'rgb(75, 192, 192)', 'rgb(54, 162, 235)'];
     //Setup local variables
     const top5: (TopPlayers['top5'][number] & { members?: number })[] = obj['top5'];//Only tribes have members
     const history = obj['history'];
     const count = obj['count'];
-    const datasets: ChartData<'scatter', Point[]>['datasets'] = [];
-    const points: Record<number, Point[]> = {};//Data of each dataset, by id
+    const ranks: Record<number, Point[]> = {};//By id
 
     //Setup table
     top5.forEach((obj) => {
         //Setup local variables
-        const name = link(`/${world}/${endpoint}?id=${obj['id']}`, obj['name']);
-        const villages =  endpoint === 'tribe' ? format(obj['villages']) : link(`/${world}/${endpoint}?id=${obj['id']}&view=villages`, format(obj['villages']));
-        const index = obj['rankno'] - 1;
+        const name = named(`/${world}/${endpoint}?id=${obj['id']}`, obj['name']);
+        const villages =  endpoint === 'tribe' ? format(obj['villages']) : link(`/${world}/${endpoint}?id=${obj['id']}&view=villages`, format(obj['villages']), obj['name']);
 
         const row: Row = {
             'num': obj['rankno'],
@@ -74,61 +71,27 @@ function updateRankAndGraph(endpoint: Ranked, obj: TopTribes | TopPlayers)
         };
 
         if(obj['members'] !== undefined)
-            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, obj['members']);
+            row['members'] = link(`/${world}/${endpoint}?id=${obj['id']}&view=members`, format(obj['members']), obj['name']);
         row['villages'] = villages;
         row['domination'] = props.wcond === 'Domination' ? format(obj['villages']/count*100) + '%' : format(obj['vp']);
         rows.value[endpoint].push(row);
-        
-        const data: Point[] = points[obj['id']] = [];
-        datasets.push({
-            'label': obj['name'] ?? '',
-            'data': data,
-            'backgroundColor': colorpalette[index],
-            'borderColor': colorpalette[index],
-            'showLine': true,
-            'pointRadius': 0
-        });
+        ranks[obj['id']] = [];
     });
 
     history.forEach((obj) => {
-        const timestamp = new Date(obj['timestamp']).getTime();
-        points[obj['id']]?.push({ 'x': timestamp, 'y': obj['rankno']});
+        const timestamp = time(obj['timestamp']);
+        ranks[obj['id']]?.push({ 'x': timestamp, 'y': obj['rankno']});
     });
 
-    graphdata.value[endpoint]['datasets'] = datasets;
+    top.value[endpoint] = top5.map((obj) => ({ 'name': obj['name'] ?? 'Unknown', 'ranks': ranks[obj['id']]! }));
 }
 
 </script>
 
 <template>
-    <div class="container" style="width: 50%;">
-        
-        <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 tribes </a></strong><page-link style="font-size: 20px" :to="showall.tribe">show all</page-link>
-        </div>
-
-        <div class="mt-2">
-            <table-component :headers="headers.tribe" :rows="rows.tribe" :loading="loadingTribe"></table-component>
-        </div>
-
-        <div class="mt-5 mb-2" v-if="!loadingTribe">
-            <ScatterChart :data="graphdata.tribe" :options="options"/>
-        </div>
-
-    </div>
-
-    <div class="container" style="width: 50%;">
-        
-        <div class="text-center">
-            <strong><a style="font-size: 20px">Top 5 players </a></strong><page-link style="font-size: 20px" :to="showall.player">show all</page-link>
-        </div>
-
-        <div class="mt-2">
-            <table-component :headers="headers.player" :rows="rows.player" :loading="loadingPlayer"></table-component>
-        </div>
-        <div class="mt-5 mb-2" v-if="!loadingPlayer">
-            <ScatterChart :data="graphdata.player" :options="options"/>
-        </div>
-
-    </div>
+    <section v-for="type in ranked" :key="type">
+        <h2>Top 5 {{ type }}s <page-link :to="showall[type]">Show all</page-link></h2>
+        <table-component :headers="headers[type]" :rows="rows[type]" :loading="loading[type]" :items="5" :empty="`No ${type}s yet`"></table-component>
+        <top-ranks v-if="loading[type] ? !failed : top[type].length" :data-graph="`top-${type}s`" :top="top[type]" :loading="loading[type]"></top-ranks>
+    </section>
 </template>

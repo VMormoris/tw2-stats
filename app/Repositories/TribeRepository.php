@@ -86,25 +86,23 @@ class TribeRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @param CarbonInterface $after Start of the period, not included
-     * @return Collection The tribe's points, rank and bash points at every hour after $after,
-     *                    the last held value carried forward up to the last dump the tribe was in
+     * @param int $hours Number of hours
+     * @return Collection The tribe's points, rank and bash points at every hour of the last $hours up to the last
+     *                    dump the tribe was in, the last held value carried forward
      */
-    public function hourly(string $world, int $id, CarbonInterface $after): Collection
+    public function hourly(string $world, int $id, int $hours): Collection
     {
-        return History::tribes($world)->hourly([$id], [
+        return History::tribes($world)->lastHours($id, [
             'points',
             'rankno',
             'offbash', 'defbash', 'totalbash'
-        ], $after)
-            ->orderBy('timestamp')
-            ->get();
+        ], $hours);
     }
 
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Tribe's id
-     * @return Collection The tribe's villages at the last 8 midnights up to the last dump the tribe was in
+     * @return Collection The tribe's villages at the last 8 midnights, the last one ending the day of the last dump the tribe was in
      */
     public function dailyVillages(string $world, int $id): Collection { return History::tribes($world)->daily($id, ['villages'], 8); }
 
@@ -166,17 +164,16 @@ class TribeRepository
     }
 
     /**
-     * The rank at every hour after $after of the tribes ranked 5 or better now, rebuilt
-     * from their history (carried forward up to the last dump each was in). Only
-     * rankno <= 5 is checked, not the filters of top5()
+     * The rank at every hour after $after of the given tribes, rebuilt
+     * from their history (carried forward up to the last dump each was in)
      * @param string $world Name of the world (in game ID)
+     * @param array $ids Ids of the tribes
      * @param CarbonInterface $after Start of the period, not included
      * @return Collection The ranks, by time
      */
-    public function top5RankHistory(string $world, CarbonInterface $after): Collection
+    public function rankHistory(string $world, array $ids, CarbonInterface $after): Collection
     {
-        $top5 = DB::table('tribes')->select('id')->where('tribes.wid', $world)->where('rankno', '<=', 5);
-        return History::tribes($world)->hourly($top5, ['tid AS id', 'rankno'], $after)
+        return History::tribes($world)->hourly($ids, ['tid AS id', 'rankno'], $after)
             ->orderBy('timestamp')
             ->get();
     }

@@ -9,8 +9,12 @@ const decrease: Piece = { 'text': '\u2193', 'style': 'text-danger no-u' };
  * Creates a link to a page of the site
  * @param to The page's url
  * @param text What the link says
+ * @param name Name of the tribe, player or village that the page is about, when it's known
  */
-export function link(to: string, text: string | number | null | undefined): Piece { return { 'text': String(text), 'to': to }; }
+export function link(to: string, text: string | number | null | undefined, name?: string | null): Piece { return { 'text': String(text), 'to': to, 'name': name ?? undefined }; }
+
+/** Creates a link to the page of a tribe, player or village, that says its name */
+export function named(to: string, name: string | null | undefined): Piece { return link(to, name, name); }
 
 /**
  * Creates a cell that shows how a value compares with yesterday's best

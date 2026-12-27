@@ -39,11 +39,27 @@ class PlayerServiceTest extends ServiceTestCase
         $this->assertSame([[11, 50]], $details($second));
     }
 
+    public function test_leaderboard_of_a_finished_world_compares_with_the_day_before_it_ended(): void
+    {
+        $this->travelTo('2026-03-01 09:00:00');
+        $this->annGrows(self::WORLD);
+        World::where('wid', self::WORLD)->update(['finished' => true, 'end' => '2026-01-11']);
+
+        $page = $this->service->leaderboard(self::WORLD, '', 1, 1);
+
+        $this->assertSame(300, $page['details'][0]->oldpoints);
+    }
+
     public function test_overview_adds_the_tribe_changes_the_conquers_and_the_graphs(): void
     {
+        // The graphs end at the last dump the player was in, however long ago it was
+        $this->travelTo('2026-03-01 09:00:00');
         $this->annGrows(self::WORLD);
         $this->bobGrows(self::WORLD);
         $this->annTakesFromBobAndLosesToCid(self::WORLD);
+
+        // The world went on after Ann left it
+        Player::factory()->create(['wid' => self::WORLD, 'timestamp' => '2026-02-20 12:00:00']);
 
         $overview = $this->service->overview(self::WORLD, 10);
 
@@ -52,17 +68,17 @@ class PlayerServiceTest extends ServiceTestCase
         $this->assertSame(1, $overview['details']->tchanges);
         $this->assertSame(['losses' => 1, 'gains' => 2], $overview['details']->conquers);
         $this->assertSame(['general', 'villages'], array_keys($overview['graphs_data']));
-        // Hourly from the 8th at 15:00, the first full hour of the past 3 days, to the
-        // last dump on the 11th at 12:00
+        // Hourly for the 3 days up to the last dump, on the 11th at 12:00
         $general = collect($this->arrays($overview['graphs_data']['general']));
-        $this->assertCount(70, $general);
-        $this->assertSame(['2026-01-08 15:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
+        $this->assertCount(72, $general);
+        $this->assertSame(['2026-01-08 13:00:00', 100], [$general->first()['timestamp'], $general->first()['points']]);
         $this->assertSame(['2026-01-11 12:00:00', 400], [$general->last()['timestamp'], $general->last()['points']]);
-        // The midnights since Ann's first dump
+        // The midnights since Ann's first dump, and the one that ends the last dump's day
         $this->assertSame([
             ['villages' => 1, 'timestamp' => '2026-01-09 00:00:00'],
             ['villages' => 2, 'timestamp' => '2026-01-10 00:00:00'],
             ['villages' => 3, 'timestamp' => '2026-01-11 00:00:00'],
+            ['villages' => 4, 'timestamp' => '2026-01-12 00:00:00'],
         ], $this->arrays($overview['graphs_data']['villages']));
     }
 
@@ -160,6 +176,14 @@ class PlayerServiceTest extends ServiceTestCase
             'gains vs players' => ['gvp', ['num' => 1, 'id' => 11, 'name' => 'Bob', 'gains' => 2]],
             'losses vs players' => ['lvp', ['num' => 1, 'id' => 12, 'name' => 'Cid', 'losses' => 1]],
         ];
+    }
+
+    public function test_stats_returns_the_number_of_barbarians(): void
+    {
+        $this->annGrows(self::WORLD);
+        Conquer::factory()->create(['wid' => self::WORLD, 'prevpid' => 0, 'prevtid' => 0, 'nextpid' => 10, 'nexttid' => 1]);
+
+        $this->assertSame(['barbarians' => 1], $this->service->stats(self::WORLD, 10, 'barbarians'));
     }
 
     public function test_name_returns_the_name(): void

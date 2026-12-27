@@ -10,7 +10,7 @@ const pieces = computed(() => Array.isArray(props.cell) ? props.cell : [props.ce
 <template>
     <template v-for="(piece, index) in pieces" :key="index">
         <template v-if="piece === null || typeof piece !== 'object'">{{ piece }}</template>
-        <page-link v-else-if="piece.to" :to="piece.to">{{ piece.text }}</page-link>
+        <page-link v-else-if="piece.to" :to="piece.to" :name="piece.name">{{ piece.text }}</page-link>
         <b v-else-if="piece.bold && !piece.style">{{ piece.text }}</b>
         <b v-else-if="piece.bold"><a :class="piece.style">{{ piece.text }}</a></b>
         <a v-else-if="piece.dash" :class="piece.style"><span></span></a>

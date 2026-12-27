@@ -29,7 +29,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name AS name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -68,7 +68,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -109,7 +109,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid',
             'conquers.nextpid', 'players.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -145,7 +145,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'players.name AS old owner',
             'conquers.nextpid',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -181,7 +181,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -224,7 +224,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid',
@@ -262,7 +262,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tribes.name AS old tribe',
@@ -300,7 +300,7 @@ class ConquerRepository
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.vid',
             'conquers.name',
-            'villages.x', 'villages.y',
+            'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid',
@@ -325,12 +325,15 @@ class ConquerRepository
     /**
      * @param string $world Name of the world (in game ID)
      * @param int $id Village's id
+     * @param string $filter Text to look for in names
      * @param int $page Number of the page
      * @param int $items Number of conquers per page
-     * @return LengthAwarePaginator The village's takeovers, newest first
+     * @return LengthAwarePaginator The village's takeovers, newest first, matched on the name it had, the player and tribe names
      */
-    public function ofVillage(string $world, int $id, int $page, int $items): LengthAwarePaginator
+    public function ofVillage(string $world, int $id, string $filter, int $page, int $items): LengthAwarePaginator
     {
+        $filter = $this->contains($filter);
+
         return Conquer::where('conquers.wid', $world)->select(
             'conquers.name',
             'villages.x', 'villages.y',
@@ -346,6 +349,13 @@ class ConquerRepository
             ->join('tribes AS tr1', fn ($join) => $join->on('tr1.id', '=', 'conquers.prevtid')->where('tr1.wid', '=', $world))
             ->join('tribes AS tr2', fn ($join) => $join->on('tr2.id', '=', 'conquers.nexttid')->where('tr2.wid', '=', $world))
             ->where('conquers.vid', '=', $id)
+            ->where(function($query) use ($filter){
+                $query->whereLike('conquers.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('pl2.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr1.nname', $filter, caseSensitive: true)
+                    ->orWhereLike('tr2.nname', $filter, caseSensitive: true);
+            })
             ->orderBy('conquers.timestamp', 'DESC')
             ->orderBy('conquers.id', 'ASC')
             ->paginate($items, ['*'], 'page', $page)->withQueryString();
@@ -379,6 +389,26 @@ class ConquerRepository
     public function countLostByTribe(string $world, int $id): int
     {
         return Conquer::where('conquers.wid', $world)->where('prevtid', '=', $id)->count();
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @param int $id Player's id
+     * @return int Number of conquers by the player from the barbarians
+     */
+    public function countBarbariansGainedByPlayer(string $world, int $id): int
+    {
+        return Conquer::where('conquers.wid', $world)->where('nextpid', '=', $id)->where('prevpid', '=', 0)->count();
+    }
+
+    /**
+     * @param string $world Name of the world (in game ID)
+     * @param int $id Tribe's id
+     * @return int Number of conquers by the tribe from the barbarians
+     */
+    public function countBarbariansGainedByTribe(string $world, int $id): int
+    {
+        return Conquer::where('conquers.wid', $world)->where('nexttid', '=', $id)->where('prevpid', '=', 0)->count();
     }
 
     /**
@@ -418,7 +448,7 @@ class ConquerRepository
     public function latest5(string $world): Collection
     {
         return Conquer::where('conquers.wid', $world)->select(
-            'conquers.vid', 'villages.name AS vname',
+            'conquers.vid', 'villages.name AS vname', 'villages.x', 'villages.y',
             'conquers.prevpid', 'pl1.name AS old owner',
             'conquers.nextpid', 'pl2.name AS new owner',
             'conquers.prevtid', 'tr1.name AS old tribe',
@@ -515,7 +545,8 @@ class ConquerRepository
     }
 
     /**
-     * Ranks the counterparts of a player or tribe by number of conquers.
+     * Ranks the counterparts of a player or tribe by number of conquers, without the
+     * villages of the barbarians (player 0), which countBarbariansGainedBy...() count.
      * Actual queries we want to execute, with :world and :id the bound values,
      * for example with $name = 'pvt_gains', $subject = 'nextpid' and $counterpart = 'prevtid'
      * (one CTE row per tribe the player conquered villages from):
@@ -527,7 +558,7 @@ class ConquerRepository
      *           prevtid AS tid,
      *           COUNT(*) AS gains
      *       FROM conquers
-     *       WHERE conquers.wid = :world AND nextpid = :id
+     *       WHERE conquers.wid = :world AND nextpid = :id AND prevpid <> 0
      *       GROUP BY prevtid
      *       ORDER BY gains DESC
      *   )
@@ -571,6 +602,7 @@ class ConquerRepository
             "$counterpart AS $key",
             DB::raw("COUNT(*) AS $value")
         )->where($subject, '=', $id)
+            ->where('prevpid', '<>', 0)
             ->groupBy($counterpart)
             ->orderBy($value, 'DESC');
 
