@@ -2,9 +2,15 @@ from sqlite3 import connect
 from typing import Callable
 import socketio
 import time
+import websocket
 
 EXIT_FAILURE = 1
 EXIT_SUCCESS = 0
+
+#Longest silence, in seconds, while connecting or between messages. socketio sets
+#none, so a server that never finishes the handshake would block forever. It has
+#to be longer than the server's ping interval, usually 25 seconds
+websocket.setdefaulttimeout(60.0)
 
 class tw2Client:
     '''Class that handles a connection with tw2 servers
@@ -51,20 +57,22 @@ class tw2Client:
         })
         self.__id += 1
 
-    def connect(self, url: str, deadline: float = float('inf')):
-        '''Create a connection with the given tw2 - server
+    def connect(self, url: str):
+        '''Create a connection with the given tw2 - server, the caller retries
 
         Parameters: 
             url (str): String containing the url of the specified server
-            deadline (float): time.monotonic() after which it stops trying
+
+        Returns:
+            bool: Whether it connected
         '''
         self.__url = url
-        while time.monotonic() < deadline:
-            try:
-                self.__sio.connect(url, transports = ["websocket", "polling", "polling-jsonp", "polling-xhr"])
-                return
-            except socketio.exceptions.ConnectionError:
-                time.sleep(60.0)
+        try:
+            self.__sio.connect(url, transports = ["websocket", "polling", "polling-jsonp", "polling-xhr"])
+            return True
+        except socketio.exceptions.ConnectionError as error:
+            print('Could not connect to', url + ':', error)
+            return False
 
     def disconnect(self):
         '''Disconects from the server that was last connected to
@@ -111,9 +119,9 @@ class tw2Client:
         '''
         self.__tokenEmit = token
 
-    def restart(self, deadline: float = float('inf')):
+    def restart(self):
         self.disconnect()
-        self.connect(self.__url, deadline)
+        return self.connect(self.__url)
 
     def totalEmits(self):
         return self.__id - 1

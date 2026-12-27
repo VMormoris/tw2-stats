@@ -71,6 +71,7 @@ sail test # Runs the tests
 sail exec -u postgres db bash /docker-entrypoint-initdb.d/testing.sh # Creates the tests' database again, e.g. after a schema change
 sail exec -u postgres db psql -d tw2-stats # Opens psql as the postgres superuser
 sail --profile dumper up -d # Starts the dumper too (needs docker/dumper/accounts.json)
+docker run --rm -v ./dumper-app:/dumper:ro -w /dumper -e PYTHONDONTWRITEBYTECODE=1 python:3.13-slim sh -c 'pip install -qr requirements.txt && python -m unittest discover -s tests' # Runs the dumper's tests
 sail build --no-cache # Rebuilds the app image, e.g. after a Sail update
 ```
 
