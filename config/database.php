@@ -46,7 +46,7 @@ return [
             'sslmode' => 'prefer',
         ],
 
-        // Used by world:create, which asks for the password if it isn't set
+        // Used by the migrations, and by world:create and user:create, which ask for the password if it isn't set
         'world-admin' => [
             'driver' => 'pgsql',
             'host' => env('DB_HOST'),

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\ConnectsAsAdmin;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class CreateWorld extends Command
 {
+    use ConnectsAsAdmin;
+
     protected $signature = 'world:create
         {wid : World\'s id in game, e.g. en120}
         {--name= : World\'s name in game}
@@ -41,9 +44,7 @@ class CreateWorld extends Command
             return self::FAILURE;
         }
 
-        $admin = config('database.connections.world-admin');
-        $admin['password'] ??= $this->secret("Password of the {$admin['username']} database role");
-        config(['database.connections.world-admin' => $admin]);
+        $this->connectAsAdmin();
         $db = DB::connection('world-admin');
 
         if ($db->table('worlds')->where('wid', $wid)->exists()) {

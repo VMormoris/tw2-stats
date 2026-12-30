@@ -1,7 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\GoogleLoginController;
+use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PagesController;
+use App\Http\Controllers\PasswordController;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,6 +16,27 @@ use App\Http\Controllers\PagesController;
 | contains the "web" middleware group. Now create something great!
 |
 */
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+
+    // Only the routes of the method in AUTH_METHOD exist
+    Route::middleware('auth.method:password')->group(function () {
+        Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
+        Route::get('/set-password', [PasswordController::class, 'show'])->name('password.setup');
+        // Hashes the password even with a wrong link, which is slow on purpose
+        Route::post('/set-password', [PasswordController::class, 'store'])->middleware('throttle:5,1');
+    });
+    Route::middleware('auth.method:google')->group(function () {
+        Route::get('/auth/google/redirect', [GoogleLoginController::class, 'redirect']);
+        Route::get('/auth/google/callback', [GoogleLoginController::class, 'callback']);
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::view('/admin', 'admin', ['page' => 'admin', 'title' => 'Admin'])->name('admin');
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+});
 
 // Vue routes the pages (resources/js/router.ts). A wrong API path or a missing
 // asset stays a 404 instead of a page
