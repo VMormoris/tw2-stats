@@ -18,13 +18,14 @@ class CreateUserTest extends DatabaseTestCase
         return $app;
     }
 
-    public function test_creates_a_user_who_sets_the_password_at_the_link(): void
+    public function test_creates_a_user_and_prints_the_link_to_set_the_password(): void
     {
         $this->assertSame(0, Artisan::call('user:create', ['email' => 'New@Example.com']));
         $user = User::on('world-admin')->sole();
         $this->assertSame('new@example.com', $user->email);
         $this->assertNull($user->password);
-        $this->assertStringContainsString('/set-password#', Artisan::output());
+        $this->assertSame(1, preg_match('~/set-password#(\S+)~', Artisan::output(), $link));
+        $this->assertSame(hash('sha256', $link[1]), $user->password_token);
     }
 
     public function test_an_existing_user_gets_a_new_link_only_without_a_password(): void
@@ -43,6 +44,7 @@ class CreateUserTest extends DatabaseTestCase
     {
         config(['auth.method' => 'google']);
         $this->artisan('user:create', ['email' => 'new@example.com'])->doesntExpectOutputToContain('/set-password#')->assertSuccessful();
+        $this->assertSame('new@example.com', User::on('world-admin')->sole()->email);
     }
 
     public function test_refuses_an_invalid_email(): void
