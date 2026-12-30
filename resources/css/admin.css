@@ -11,3 +11,5 @@ main > .brand { padding-inline: var(--gap) }
 .login .google { align-self: flex-start; border-radius: 4px }
 .login .google img { display: block }
 .login .error { margin-bottom: 18px; color: var(--loss) }
+.login form .error { margin: 0 }
+.login .submit:disabled { opacity: .5 }

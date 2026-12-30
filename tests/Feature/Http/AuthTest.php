@@ -89,6 +89,24 @@ class AuthTest extends DatabaseTestCase
         $this->assertTrue(Hash::check('battery staple', $user->fresh()->password));
     }
 
+    public function test_refuses_a_password_longer_than_bcrypt_reads(): void
+    {
+        [$user, $uuid] = $this->invite('new@example.com');
+        // Bcrypt reads 72 bytes, and an é takes two
+        foreach ([str_repeat('a', 73), str_repeat('é', 37)] as $password) {
+            $this->setPassword($uuid, $password)->assertRedirect('/set-password')->assertSessionHasErrors(['password' => trans('auth.password_too_long')]);
+        }
+        $this->assertNull($user->fresh()->password);
+
+        $this->setPassword($uuid, str_repeat('é', 36))->assertRedirect('/login');
+        $this->assertTrue(Hash::check(str_repeat('é', 36), $user->fresh()->password));
+    }
+
+    public function test_a_password_that_is_not_text_is_refused(): void
+    {
+        $this->post('/set-password', ['token' => 'x', 'password' => ['battery staple'], 'password_confirmation' => ['battery staple']])->assertSessionHasErrors('password');
+    }
+
     public function test_refuses_password_links_that_are_wrong_replaced_or_old(): void
     {
         [$user, $first] = $this->invite('new@example.com');
