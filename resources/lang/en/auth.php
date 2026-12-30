@@ -17,7 +17,7 @@ return [
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
-    'password_too_long' => 'This password is too long: use at most 72 characters, or fewer with accents or emoji.',
+    'password_too_long' => 'This password is too long.',
     'link' => 'This link is wrong, too old or already used.',
     'google' => 'Google couldn\'t sign you in. Please try again.',
     'google_unknown' => 'This Google account can\'t sign in here.',

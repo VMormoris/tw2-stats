@@ -18,7 +18,7 @@ const tooLong = computed(() => new TextEncoder().encode(password.value).length >
         <input type="hidden" name="_token" :value="csrf">
         <input type="hidden" name="token" :value="hash.slice(1)">
         <label>Password <input v-model="password" type="password" name="password" autocomplete="new-password" minlength="8" required></label>
-        <p v-if="tooLong" class="error" role="alert">This password is too long: use at most 72 characters, or fewer with accents or emoji.</p>
+        <p v-if="tooLong" class="error" role="alert">This password is too long.</p>
         <label>Repeat password <input type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required></label>
         <button class="submit" :disabled="tooLong">Set password</button>
     </form>
